@@ -100,7 +100,7 @@ You don't always need to upload files first. Most models take a public URL in pl
 
 ## How Long Files Are Kept
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
 
 ## Code Examples
 

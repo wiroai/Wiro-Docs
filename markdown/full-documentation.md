@@ -8808,7 +8808,7 @@ You don't always need to upload files first. Most models take a public URL in pl
 
 ## How Long Files Are Kept
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
 
 ## Code Examples
 
@@ -13572,7 +13572,7 @@ Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the mo
 
 ## How long does Wiro keep my files?
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## Are generated file URLs public?
 
@@ -14134,7 +14134,7 @@ Title and description are changed only when you send a non-empty value. The resp
 - **Concurrent edits.** When `loadedUpdatetime` no longer matches, the update is refused with `This workflow was modified by another user. Reload to see latest changes or save to overwrite.` and the response carries `currentUpdatetime`. Read the workflow again and redo the change on top, or send `force: true` to overwrite.
 - **Published workflows.** Changing the title, description, tags or graph of a workflow in the gallery sends it back to review, and it leaves the gallery until it is approved again.
 - **Clones.** A clone of a protected workflow keeps its steps hidden: you can change its title, description and tags, and its saved Start values with `input`, but not its `contents`.
-- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Like every upload, a file uploaded into a workflow is deleted once nobody has used it for 1 month, so a workflow that hasn't run for a month may need its files uploaded again (see [How Long Files Are Kept](/docs/files#files-retention)).
+- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists (see [How Long Files Are Kept](/docs/files#files-retention)).
 
 ## **POST** /Workflow/Clone
 

@@ -6811,7 +6811,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                   <section id="files-retention">
                     <h2>How Long Files Are Kept</h2>
-                    <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. To delete a run's files sooner, call <a href="/docs/tasks#task-inputoutputdelete">Task/InputOutputDelete</a>.</p>
+                    <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. To delete a run's files sooner, call <a href="/docs/tasks#task-inputoutputdelete">Task/InputOutputDelete</a>.</p>
                   </section>
                 </article>
 
@@ -9868,7 +9868,7 @@ if (!data.result) {
                       <button class="faq-question">How long does Wiro keep my files?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
-                          <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
+                          <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
                         </div>
                       </div>
                     </div>
@@ -13538,7 +13538,7 @@ import type {
 <li><strong>Concurrent edits.</strong> When <code>loadedUpdatetime</code> no longer matches, the update is refused with <code>This workflow was modified by another user. Reload to see latest changes or save to overwrite.</code> and the response carries <code>currentUpdatetime</code>. Read the workflow again and redo the change on top, or send <code>force: true</code> to overwrite.</li>
 <li><strong>Published workflows.</strong> Changing the title, description, tags or graph of a workflow in the gallery sends it back to review, and it leaves the gallery until it is approved again.</li>
 <li><strong>Clones.</strong> A clone of a protected workflow keeps its steps hidden: you can change its title, description and tags, and its saved Start values with <code>input</code>, but not its <code>contents</code>.</li>
-<li>When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Like every upload, a file uploaded into a workflow is deleted once nobody has used it for 1 month, so a workflow that hasn't run for a month may need its files uploaded again (see <a href="/docs/files#files-retention">How Long Files Are Kept</a>).</li>
+<li>When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists (see <a href="/docs/files#files-retention">How Long Files Are Kept</a>).</li>
 </ul>
 <h2 id="post-workflowclone"><strong>POST</strong> /Workflow/Clone</h2>
 <p>Copies a workflow from the public gallery into the key's workspace.</p>
