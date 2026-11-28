@@ -22,9 +22,9 @@ No. If a task fails (non-zero `pexit`), you are not charged. Only successfully c
 
 Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the model's pricing information. If you're using the [MCP server](/docs/wiro-mcp-server), the `search_models` and `get_model_schema` tools also return pricing.
 
-## How long are generated files stored?
+## How long does Wiro keep my files?
 
-Output files are stored on Wiro's CDN and available for a limited time. Download and store any files you need to keep long-term. See [Files](/docs/files) for details on file management.
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## Are generated file URLs public?
 

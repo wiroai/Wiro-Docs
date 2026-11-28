@@ -454,7 +454,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 }
 ```
 
-Delete a finished run's files with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
 
 ## **POST** /Studio/Transactions
 

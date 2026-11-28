@@ -3441,7 +3441,7 @@ console.log(providerMetadata.wiro.videos[0]); // { taskId, cost, url, mediaType 
 
                   <section id="gateway-files">
                     <h2>Files compatibility</h2>
-                    <p>The gateway's Files routes are a compatibility view over the authenticated Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion use the same storage as <code>File/Upload</code>, <code>File/List</code>, and <code>File/Delete</code> on <code>api.wiro.ai</code>.</p>
+                    <p>The gateway's Files routes are a compatibility view over the authenticated Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion use the same storage as <code>File/Upload</code>, <code>File/List</code>, and <code>File/Delete</code> on <code>api.wiro.ai</code>. Like every upload, Wiro keeps these files for 1 month: a file that nobody has used for 1 month is deleted (see <a href="/docs/files#files-retention">How Long Files Are Kept</a>).</p>
                     <p>The supported routes are:</p>
                     <div class="table-wrapper">
                       <table>
@@ -3523,7 +3523,7 @@ const page = await client.files.list({ limit: 20 });
 const metadata = await client.files.retrieveMetadata(file.id);
 const content = await client.files.download(file.id);
 await client.files.delete(file.id);</code></pre>
-                    <p>Anthropic list queries accept <code>page</code>, legacy <code>after_id</code>/<code>before_id</code>, and <code>limit=1..1000</code>. The response includes <code>next_page</code>, <code>has_more</code>, <code>first_id</code>, and <code>last_id</code>. Metadata uses ISO <code>created_at</code>, <code>filename</code>, <code>mime_type</code>, <code>size_bytes</code>, <code>type: "file"</code>, <code>downloadable</code>, and <code>expires_at</code>. Wiro-backed files do not expire, so <code>expires_at</code> is <code>null</code>.</p>
+                    <p>Anthropic list queries accept <code>page</code>, legacy <code>after_id</code>/<code>before_id</code>, and <code>limit=1..1000</code>. The response includes <code>next_page</code>, <code>has_more</code>, <code>first_id</code>, and <code>last_id</code>. Metadata uses ISO <code>created_at</code>, <code>filename</code>, <code>mime_type</code>, <code>size_bytes</code>, <code>type: "file"</code>, <code>downloadable</code>, and <code>expires_at</code>. <code>expires_at</code> is <code>null</code> because a file has no fixed expiry date.</p>
 
                     <h3>Limits and model input</h3>
                     <p>Gateway uploads are limited to 50 MiB per file. Empty files, multiple file parts, unknown multipart fields, and filenames over 1024 bytes are rejected. ZIP uploads are rejected because Wiro's standard File API extracts archives, which cannot represent the one-upload/one-file contract expected by these SDKs. The compatibility catalog reads at most 10,000 project files; that safety bound is not a storage quota. The original Wiro File API has its own documented limits.</p>
@@ -4716,6 +4716,10 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           </tr>
                         </tbody>
                       </table>
+                    </div>
+
+                    <div class="info-callout">
+                      <p><strong>How long outputs are kept:</strong> Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
                     </div>
                   </section>
 
@@ -6654,7 +6658,7 @@ if (msg.type === 'task_output' &amp;&amp;
                     <ul>
                       <li><strong>Training data</strong>: upload datasets for fine-tuning models</li>
                       <li><strong>File inputs</strong>: provide images, audio, or documents as model inputs</li>
-                      <li><strong>Batch processing</strong>: store files for repeated use across multiple runs</li>
+                      <li><strong>Batch processing</strong>: reuse uploaded files across multiple runs</li>
                     </ul>
                   </section>
 
@@ -6803,6 +6807,11 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
   "inputImageUrl": "https://cdn1.wiro.ai/...",
   "scale": 4
 }</code></pre>
+                  </section>
+
+                  <section id="files-retention">
+                    <h2>How Long Files Are Kept</h2>
+                    <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. To delete a run's files sooner, call <a href="/docs/tasks#task-inputoutputdelete">Task/InputOutputDelete</a>.</p>
                   </section>
                 </article>
 
@@ -9856,10 +9865,10 @@ if (!data.result) {
                     </div>
 
                     <div class="faq-item">
-                      <button class="faq-question">How long are generated files stored?</button>
+                      <button class="faq-question">How long does Wiro keep my files?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
-                          <p>Output files are stored on Wiro's CDN and available for a limited time. Download and store any files you need to keep long-term. See <a href="/docs/files">Files</a> for details on file management.</p>
+                          <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
                         </div>
                       </div>
                     </div>
@@ -13529,7 +13538,7 @@ import type {
 <li><strong>Concurrent edits.</strong> When <code>loadedUpdatetime</code> no longer matches, the update is refused with <code>This workflow was modified by another user. Reload to see latest changes or save to overwrite.</code> and the response carries <code>currentUpdatetime</code>. Read the workflow again and redo the change on top, or send <code>force: true</code> to overwrite.</li>
 <li><strong>Published workflows.</strong> Changing the title, description, tags or graph of a workflow in the gallery sends it back to review, and it leaves the gallery until it is approved again.</li>
 <li><strong>Clones.</strong> A clone of a protected workflow keeps its steps hidden: you can change its title, description and tags, and its saved Start values with <code>input</code>, but not its <code>contents</code>.</li>
-<li>When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them.</li>
+<li>When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Like every upload, a file uploaded into a workflow is deleted once nobody has used it for 1 month, so a workflow that hasn't run for a month may need its files uploaded again (see <a href="/docs/files#files-retention">How Long Files Are Kept</a>).</li>
 </ul>
 <h2 id="post-workflowclone"><strong>POST</strong> /Workflow/Clone</h2>
 <p>Copies a workflow from the public gallery into the key's workspace.</p>
@@ -15333,7 +15342,7 @@ import type {
   ]
 }
 </code></pre>
-<p>Delete a finished run's files with <a href="#post-studiotaskdeleteoutput">Studio/Task/DeleteOutput</a>.</p>
+<p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>. Delete a finished run's files sooner with <a href="#post-studiotaskdeleteoutput">Studio/Task/DeleteOutput</a>.</p>
 <h2 id="post-studiotransactions"><strong>POST</strong> /Studio/Transactions</h2>
 <p>Lists the wallet charges for your Studio use in the key's workspace, newest first.</p>
 <div class="docs-param-table">
@@ -20340,7 +20349,7 @@ channel-enable endpoint or persisted switch.</p>
 }
 </code></pre>
 <h4 id="post-useragentdelete"><strong>POST</strong> /UserAgent/Delete</h4>
-<p>Soft-deletes a useragent. Delete stamps <code>deletedat</code> (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good; media the agent sent in chat is stored separately and stays. The agent is then excluded from <code>Detail</code>, <code>MyAgents</code>, <code>Start</code>, <code>Stop</code>, the agent runtime and its scheduled jobs, and <code>TransactionList</code>, <code>CredentialFieldHistory</code>, <code>CustomSkillHistory</code>, <code>Logs</code>, <code>LogsList</code>, <code>LogsFile</code>, <code>LogsDelete</code>, <code>RunStreamToken</code>, <code>Message/History</code>, <code>Message/Sessions</code>, <code>Message/DeleteSession</code>, <code>Message/RenameSession</code> and <code>Message/Delete</code> return <code>useragent-not-found</code> (code <code>95</code>) for it, so export anything you need before deleting.</p>
+<p>Soft-deletes a useragent. Delete stamps <code>deletedat</code> (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good. Media the agent sent in chat is stored with the account's files, so the delete leaves it, and like every file it is deleted once nobody has used it for 1 month (see <a href="/docs/files#files-retention">How Long Files Are Kept</a>). The agent is then excluded from <code>Detail</code>, <code>MyAgents</code>, <code>Start</code>, <code>Stop</code>, the agent runtime and its scheduled jobs, and <code>TransactionList</code>, <code>CredentialFieldHistory</code>, <code>CustomSkillHistory</code>, <code>Logs</code>, <code>LogsList</code>, <code>LogsFile</code>, <code>LogsDelete</code>, <code>RunStreamToken</code>, <code>Message/History</code>, <code>Message/Sessions</code>, <code>Message/DeleteSession</code>, <code>Message/RenameSession</code> and <code>Message/Delete</code> return <code>useragent-not-found</code> (code <code>95</code>) for it, so export anything you need before deleting.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>

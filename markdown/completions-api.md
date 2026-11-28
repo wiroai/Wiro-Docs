@@ -2223,7 +2223,9 @@ asynchronous Run/Task contract keeps the billed amount at task-level
 The gateway's Files routes are a compatibility view over the authenticated
 Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion
 use the same storage as `File/Upload`, `File/List`, and `File/Delete` on
-`api.wiro.ai`.
+`api.wiro.ai`. Like every upload, Wiro keeps these files for 1 month: a file
+that nobody has used for 1 month is deleted (see
+[How Long Files Are Kept](/docs/files#files-retention)).
 
 The supported routes are:
 
@@ -2298,8 +2300,8 @@ await client.files.delete(file.id);
 Anthropic list queries accept `page`, legacy `after_id`/`before_id`, and
 `limit=1..1000`. The response includes `next_page`, `has_more`, `first_id`,
 and `last_id`. Metadata uses ISO `created_at`, `filename`, `mime_type`,
-`size_bytes`, `type: "file"`, `downloadable`, and `expires_at`. Wiro-backed
-files do not expire, so `expires_at` is `null`.
+`size_bytes`, `type: "file"`, `downloadable`, and `expires_at`. `expires_at`
+is `null` because a file has no fixed expiry date.
 
 ### Limits and model input
 
