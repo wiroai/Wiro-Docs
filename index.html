@@ -6811,7 +6811,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                   <section id="files-retention">
                     <h2>How Long Files Are Kept</h2>
-                    <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. To delete a run's files sooner, call <a href="/docs/tasks#task-inputoutputdelete">Task/InputOutputDelete</a>.</p>
+                    <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. To delete a run's files sooner, call <a href="/docs/tasks#task-inputoutputdelete">Task/InputOutputDelete</a>.</p>
                   </section>
                 </article>
 
@@ -9868,7 +9868,7 @@ if (!data.result) {
                       <button class="faq-question">How long does Wiro keep my files?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
-                          <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
+                          <p>Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. See <a href="/docs/files#files-retention">How Long Files Are Kept</a>.</p>
                         </div>
                       </div>
                     </div>

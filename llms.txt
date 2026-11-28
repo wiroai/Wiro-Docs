@@ -647,7 +647,7 @@ POST /File/FolderCreate: `{ "name": "my-folder" }` (optional `parentid` for nest
 ### Upload File
 POST /File/Upload (multipart/form-data): fields `file` and `folderid`. Max 100MB. Response: `{ result, list: [{ id, name, contenttype, size, url, ... }] }`
 All File management endpoints require project or Bearer authentication. Returned `GET /File/:accessKey/:fileName` URLs remain public for browser/model-worker reads; the access key grants read access only.
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists.
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files.
 
 ## Agent Endpoints
 

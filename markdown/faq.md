@@ -24,7 +24,7 @@ Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the mo
 
 ## How long does Wiro keep my files?
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists. See [How Long Files Are Kept](/docs/files#files-retention).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## Are generated file URLs public?
 
