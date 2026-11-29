@@ -172,9 +172,8 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -197,10 +196,15 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -213,6 +217,8 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -363,9 +369,8 @@ Set the variable to the number the catalog reports, not the card's.
 ```
 Model ID                                     Context
 ----------------------------------------------------
+(Wiro) alibaba/qwen-4-max                     983616
 (Wiro) bytedance/seed-v2-1-turbo              256000
-(Wiro) bytedance/seed-v2-lite                 256000
-(Wiro) bytedance/seed-v2-mini                 256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
 (Wiro) claude/fable-5-1                      1000000
@@ -388,10 +393,15 @@ Model ID                                     Context
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
 (Wiro) google/gemini-4-argon                 1048576
+(Wiro) google/gemini-4-carbon                1048576
+(Wiro) google/gemini-4-hydrogen              1048576
+(Wiro) google/gemini-4-neon                  1048576
+(Wiro) google/gemma-4-31b-it                   14336
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
 (Wiro) moonshot/kimi-k3-1-pro                1048576
+(Wiro) moonshot/kimi-k3-1-pro-prime          1048576
 (Wiro) openai/gpt-5-2                         272000
 (Wiro) openai/gpt-5-4                        1050000
 (Wiro) openai/gpt-5-4-mini                    272000
@@ -404,6 +414,8 @@ Model ID                                     Context
 (Wiro) openai/gpt-5-nano                      272000
 (Wiro) openai/gpt-6-1-sol                    1050000
 (Wiro) openai/gpt-6-1-terra                  1050000
+(Wiro) openai/gpt-6-2-astra                   922000
+(Wiro) openai/gpt-6-2-sol                     922000
 (Wiro) openai/gpt-6-astra                    1050000
 (Wiro) openai/gpt-6-luna                     1050000
 (Wiro) openai/gpt-6-sol                      1050000
@@ -474,26 +486,17 @@ extension required.
     "apiType": "chat-completions",
     "models": [
       {
+        "id": "alibaba/qwen-4-max",
+        "name": "(Wiro) Qwen 4 Max",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 983616,
+        "maxOutputTokens": 262144
+      },
+      {
         "id": "bytedance/seed-v2-1-turbo",
         "name": "(Wiro) Seed V2.1 Turbo",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "maxInputTokens": 256000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "bytedance/seed-v2-lite",
-        "name": "(Wiro) Seed V2 Lite",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "maxInputTokens": 256000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "bytedance/seed-v2-mini",
-        "name": "(Wiro) Seed V2 Mini",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -699,6 +702,42 @@ extension required.
         "maxOutputTokens": 65536
       },
       {
+        "id": "google/gemini-4-carbon",
+        "name": "(Wiro) Gemini 4 Carbon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-hydrogen",
+        "name": "(Wiro) Gemini 4 Hydrogen",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-neon",
+        "name": "(Wiro) Gemini 4 Neon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemma-4-31b-it",
+        "name": "(Wiro) Gemma 4 31B IT",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "maxInputTokens": 14336,
+        "maxOutputTokens": 8192
+      },
+      {
         "id": "meta-llama/llama-3-2-3b-instruct",
         "name": "(Wiro) Llama 3.2 3B Instruct",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -728,6 +767,15 @@ extension required.
       {
         "id": "moonshot/kimi-k3-1-pro",
         "name": "(Wiro) Kimi K3.1 Pro",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 1048576
+      },
+      {
+        "id": "moonshot/kimi-k3-1-pro-prime",
+        "name": "(Wiro) Kimi K3.1 Pro Prime",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -840,6 +888,24 @@ extension required.
         "toolCalling": true,
         "vision": true,
         "maxInputTokens": 1050000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "openai/gpt-6-2-astra",
+        "name": "(Wiro) GPT-6.2 Astra",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "openai/gpt-6-2-sol",
+        "name": "(Wiro) GPT-6.2 Sol",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -1130,7 +1196,11 @@ extension required.
   dropped with it. Both count toward the limit. If even the question would be
   cut away entirely, the request is rejected with `context_length_exceeded` and
   nothing is charged. In a long prompt, put the question at the start, so a cut
-  takes the material after it rather than the question itself.
+  takes the material after it rather than the question itself. Gemma 4 31B
+  (`google/gemma-4-31b-it`) is the exception: it still drops the oldest
+  history messages, but it never cuts the latest user message. A request that
+  still does not fit is rejected with `context_length_exceeded`, which gives the
+  input's token count and the limit, and nothing is charged.
 
 Save the file and reopen the model picker; the models appear under **Wiro AI**.
 Any other VS Code extension that takes a custom OpenAI base URL (Cline, Roo
@@ -1184,9 +1254,8 @@ same numbers come from `GET /v1/models` as `max_input_tokens` and `max_tokens`.
 ```
 Model ID                                     Context  Max Output
 ----------------------------------------------------------------
+(Wiro) alibaba/qwen-4-max                     983616      262144
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
-(Wiro) bytedance/seed-v2-lite                 256000       65536
-(Wiro) bytedance/seed-v2-mini                 256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
 (Wiro) claude/fable-5-1                      1000000      128000
@@ -1209,10 +1278,15 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
 (Wiro) google/gemini-4-argon                 1048576       65536
+(Wiro) google/gemini-4-carbon                1048576       65536
+(Wiro) google/gemini-4-hydrogen              1048576       65536
+(Wiro) google/gemini-4-neon                  1048576       65536
+(Wiro) google/gemma-4-31b-it                   14336        8192
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
 (Wiro) moonshot/kimi-k3-1-pro                1048576     1048576
+(Wiro) moonshot/kimi-k3-1-pro-prime          1048576     1048576
 (Wiro) openai/gpt-5-2                         272000       65536
 (Wiro) openai/gpt-5-4                        1050000       65536
 (Wiro) openai/gpt-5-4-mini                    272000       65536
@@ -1225,6 +1299,8 @@ Model ID                                     Context  Max Output
 (Wiro) openai/gpt-5-nano                      272000       65536
 (Wiro) openai/gpt-6-1-sol                    1050000      128000
 (Wiro) openai/gpt-6-1-terra                  1050000      128000
+(Wiro) openai/gpt-6-2-astra                   922000      128000
+(Wiro) openai/gpt-6-2-sol                     922000      128000
 (Wiro) openai/gpt-6-astra                    1050000      128000
 (Wiro) openai/gpt-6-luna                     1050000      128000
 (Wiro) openai/gpt-6-sol                      1050000      128000
@@ -1303,9 +1379,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
         "apiKey": "YOUR_API_KEY:YOUR_API_SECRET",
         "api": "openai-completions",
         "models": [
+          { "id": "(Wiro) alibaba/qwen-4-max", "name": "(Wiro) Qwen 4 Max" },
           { "id": "(Wiro) bytedance/seed-v2-1-turbo", "name": "(Wiro) Seed V2.1 Turbo" },
-          { "id": "(Wiro) bytedance/seed-v2-lite", "name": "(Wiro) Seed V2 Lite" },
-          { "id": "(Wiro) bytedance/seed-v2-mini", "name": "(Wiro) Seed V2 Mini" },
           { "id": "(Wiro) bytedance/seed-v2-pro", "name": "(Wiro) Seed V2 Pro" },
           { "id": "(Wiro) claude/fable-5", "name": "(Wiro) Fable 5" },
           { "id": "(Wiro) claude/fable-5-1", "name": "(Wiro) Fable 5.1" },
@@ -1328,10 +1403,15 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash" },
           { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro" },
           { "id": "(Wiro) google/gemini-4-argon", "name": "(Wiro) Gemini 4 Argon" },
+          { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon" },
+          { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen" },
+          { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon" },
+          { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT" },
           { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct" },
           { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3" },
           { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct" },
           { "id": "(Wiro) moonshot/kimi-k3-1-pro", "name": "(Wiro) Kimi K3.1 Pro" },
+          { "id": "(Wiro) moonshot/kimi-k3-1-pro-prime", "name": "(Wiro) Kimi K3.1 Pro Prime" },
           { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2" },
           { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4" },
           { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini" },
@@ -1344,6 +1424,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) openai/gpt-5-nano", "name": "(Wiro) GPT-5 Nano" },
           { "id": "(Wiro) openai/gpt-6-1-sol", "name": "(Wiro) GPT-6.1 Sol" },
           { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra" },
+          { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra" },
+          { "id": "(Wiro) openai/gpt-6-2-sol", "name": "(Wiro) GPT-6.2 Sol" },
           { "id": "(Wiro) openai/gpt-6-astra", "name": "(Wiro) GPT-6 Astra" },
           { "id": "(Wiro) openai/gpt-6-luna", "name": "(Wiro) GPT-6 Luna" },
           { "id": "(Wiro) openai/gpt-6-sol", "name": "(Wiro) GPT-6 Sol" },
@@ -1446,9 +1528,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -1471,10 +1552,15 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -1487,6 +1573,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -1662,9 +1750,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -1687,10 +1774,15 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -1703,6 +1795,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -3010,7 +3104,9 @@ and `invalid_file_response`.
 stopped and is not billed. A streamed request ends with the error event above,
 and Anthropic routes report type `timeout_error`. When an answer can take
 longer, ask for a shorter one with a lower `max_tokens`, `max_completion_tokens`
-or `max_output_tokens`, or split the work across requests.
+or `max_output_tokens`, or split the work across requests. A Wiro-hosted
+model does not run into this limit: it stops writing a few minutes before it
+and returns what it has written with finish reason `length`, billed as usual.
 
 A non-streamed request that is still running after 60 seconds gets its HTTP
 `200` headers early, then a newline every 15 seconds, so proxies do not close
