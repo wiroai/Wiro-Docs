@@ -166,7 +166,7 @@ Add `WIRO_API_SECRET` to the `env` block of your MCP config and restart the clie
 
 ## Available Tools
 
-The self-hosted server provides the same 56 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
+The self-hosted server provides the same 59 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
 
 All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (see [Environment Variables](#environment-variables)). `get_account`, `get_playbook` and `search_docs` are always available.
 
@@ -217,6 +217,7 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 | `cancel_agent_message` | `Message/Cancel` | Stop a reply that is still being written. |
 | `delete_agent_session` | `Message/ClearSession` (Studio), `Message/DeleteSession` | Delete a conversation and the agent's memory of it, after your confirmation. |
 | `list_studio_results` | `POST /Studio/Tasks` | List the images, videos and other results Studio generated for you. |
+| `answer_agent_approval` | `POST /UserAgent/Message/Detail`, `/UserAgent/ConnectorPermissions`, then `/UserAgent/Message/ApprovalCardAct` | Answer an action one of your agents asked to run, such as publishing a post: allow it once, always allow it (agent admins), or decline it. Shows the exact request first, then asks for your confirmation. |
 | `list_agent_templates` | `POST /Agent/List` | Browse ready-made agent templates and the three monthly plans. |
 | `get_agent_template` | `POST /Agent/Detail` | Read a template's skills, plans, the connectors it suggests and the keys it needs. |
 | `list_agent_connectors` | `POST /AgentConnector/List`, `/AgentConnector/Detail`, `/UserAgent/ConnectorList` (with `agent_guid`) | Browse the connectors an agent can connect, what each one needs and the tools it gives the agent; with an agent, its connections. |
@@ -231,6 +232,8 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 | `connect_agent_connector` | `POST /UserAgent/ConnectorConnect`, `/UserAgent/ConnectorList` (status) | Connect a connector to an agent: save its keys, or start its sign-in, which you approve in your browser. The Wiro AI Models connector (`wiro`) gives the agent Wiro's model, task and file upload tools, plus read-only docs search and playbooks; it shows the project it runs with and its wallet first, and connecting it also sets that project, as `bind_agent_project` does. |
 | `set_agent_connector_accounts` | `POST /UserAgent/ConnectorAccounts`, `/UserAgent/ConnectorSetAccounts` | Choose the accounts a connected connector may act on, such as its ad accounts, pages or channels. |
 | `disconnect_agent_connector` | `POST /UserAgent/ConnectorDisconnect` | Disconnect a connector from an agent, after your confirmation. |
+| `get_agent_connector_permissions` | `POST /UserAgent/ConnectorPermissions` | Read what an agent may do with a connector without asking: each group of actions (Read-only, Create and send, Change and delete) and each action in Chat and Autopilot, and the approvals still waiting. |
+| `set_agent_connector_permissions` | `POST /UserAgent/ConnectorPermissions`, then `/UserAgent/ConnectorSetPermissions` | Change a connector's permissions for a group or one action; shows what changes for the agent, then asks for your confirmation. |
 | `list_projects` | `POST /Project/List`, `/UserAgent/Detail` (with `agent_guid`) | List the projects of the connected project's workspace, to pick one for an agent; no keys are shown. |
 | `bind_agent_project` | `POST /UserAgent/Detail`, `/Project/List`, then `/UserAgent/CredentialProjectBind` | Set the Wiro project an agent's video and voice skills run models with, with no key in the chat; shows the project first, then asks for your confirmation. It gives the agent no model tools: connect the Wiro AI Models connector (`wiro`) for those. |
 | `manage_agent_custom_skill` | `POST /UserAgent/CustomSkillUpsert`, `CustomSkillRename`, `CustomSkillDelete`, `CustomSkillHistory`, `CustomSkillRevert` | Add, edit, schedule, restore or remove an agent's own instructions and scheduled tasks; turning off its approval policy or changing its rules needs your confirmation. |
