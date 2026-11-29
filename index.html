@@ -10660,7 +10660,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
 
                   <section id="mcp-tools">
                     <h2>Available Tools</h2>
-                    <p>The MCP server has 56 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
+                    <p>The MCP server has 59 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
                     <p><strong>Model slugs:</strong> Use the clean/lowercase format <code>owner/model</code> (e.g. <code>openai/sora-2</code>, <code>wiro/virtual-try-on</code>). These correspond to the <code>cleanslugowner/cleanslugproject</code> values returned by <code>search_models</code>.</p>
                     <h3>Models</h3>
                     <table>
@@ -10815,6 +10815,10 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                           <td><code>list_studio_results</code></td>
                           <td>List the images, videos and other results Studio generated for you</td>
                         </tr>
+                        <tr>
+                          <td><code>answer_agent_approval</code></td>
+                          <td>Answer an action one of your agents asked to run, such as publishing a post: allow it once, always allow it (agent admins), or decline it. Shows the exact request first, then asks for your confirmation</td>
+                        </tr>
                       </tbody>
                     </table>
                     <p><strong>Studio</strong> is Wiro's creative agent: it picks and runs models for you and charges your wallet after each reply (see <a href="/docs/studio">Studio</a>). Your own agents run while their monthly plan is active. The plan includes AI usage, and past it the agent's usage is paid from your Wiro balance; an agent without an active plan does not run, whatever the balance holds (see <a href="/docs/agent-overview">Agent Overview</a>).</p>
@@ -10883,6 +10887,14 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                           <td>Disconnect a connector from an agent, after your confirmation</td>
                         </tr>
                         <tr>
+                          <td><code>get_agent_connector_permissions</code></td>
+                          <td>Read what an agent may do with a connector without asking: each group of actions (Read-only, Create and send, Change and delete) and each action in Chat and Autopilot, and the approvals still waiting</td>
+                        </tr>
+                        <tr>
+                          <td><code>set_agent_connector_permissions</code></td>
+                          <td>Change a connector's permissions for a group or one action; shows what changes for the agent, then asks for your confirmation</td>
+                        </tr>
+                        <tr>
                           <td><code>list_projects</code></td>
                           <td>List the projects of the connected project's workspace, to pick one for an agent; no keys are shown</td>
                         </tr>
@@ -10909,6 +10921,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       </tbody>
                     </table>
                     <p><strong>Setup changes from chat.</strong> A reply from one of your agents can propose a change to its own setup, such as connecting a connector, adding a skill, or creating a scheduled task (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>). The assistant shows you the proposal and never approves it on its own. When you agree, it sends your yes as the next message: Wiro answers the first yes with the exact change, and your next yes (or <code>yes 2</code> for the second of several changes) applies it. Keys never go in a chat message: the assistant connects a connector with <code>connect_agent_connector</code>, and saves a channel's key with <code>set_agent_credentials</code>. This works while the agent's setup from chat is <code>all</code>, the default, which <code>deploy_agent</code> and <code>update_agent</code> set with <code>chat_setup</code>. With <code>webchat</code>, apply the change in the agent's chat on wiro.ai; with <code>off</code>, the agent asks for it on the agent page.</p>
+                    <p><strong>Connector permissions and approvals.</strong> Each connected connector's actions fall into three groups, Read-only, Create and send, and Change and delete, and each group or action is Allow, Ask or Block in Chat and in Autopilot (scheduled tasks and the work before and after a voice call). By default Create and send and Change and delete ask in chat and run in scheduled tasks. An action that asks does not run: the reply lists it under <code>approvals</code> with its exact request, and <code>answer_agent_approval</code> answers it once you have decided. A card asked in a Telegram, Slack or Discord chat is answered in that chat. <code>get_agent_connector_permissions</code> and <code>set_agent_connector_permissions</code> read and change the values; only the agent's owner or a team admin can. See <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>.</p>
 
                     <h3 id="mcp-controls">Controls</h3>
                     <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. Reading them is free. They change limits and rules only when the person who created the connected project can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections can read them.</p>
@@ -11046,7 +11059,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <h3>Paid and irreversible actions</h3>
                     <p>Running a model or a workflow, sending a message to Studio or the Workflow Agent, and messages to your own agents (which use the AI usage the agent's plan includes, then your Wiro balance) cost money. Before a run or a Studio or Workflow Agent turn, the assistant tells you the expected cost in one line and waits for your yes. A message to your own agent goes out once the assistant has said that it uses the agent's AI usage.</p>
                     <p>Agent plans and moves to a larger plan are paid from your Wiro balance, so <code>deploy_agent</code> and <code>manage_agent_billing</code> first return the price (for a move inside a billing period, the amount Wiro works out for the time left). They act only when they are called again with <code>confirm: true</code> and <code>confirm_charge_usd</code>, the approved amount, after you agree. If the price changed in between, nothing is charged and you get a new quote. Turning an agent's skills on or off with <code>apply_agent_skills</code> costs nothing, and so does connecting its connectors, since every plan includes every skill and connector, and a move to a smaller plan starts with the next renewal, with nothing charged or refunded. When the balance can't pay a plan, the quote says how much to add on wiro.ai and nothing is charged. <code>buy_credits</code> is retired and charges nothing: past its plan's included usage, an agent uses the Wiro balance.</p>
-                    <p>Deleting a workflow, an agent, a conversation or a connector connection also waits for <code>confirm: true</code>, and so do replacing a working connector connection, connecting an agent or a connector to a Wiro project with <code>bind_agent_project</code> or <code>connect_agent_connector</code>, and replacing a workflow's steps with <code>update_workflow</code> or <code>save_workflow_from_agent</code>: you see a summary of the change first, with the old and new value of each step input that changes. Changing a spend limit or a Model Access rule with <code>manage_spend_limit</code> or <code>manage_model_access</code> also waits for <code>confirm: true</code>: you see the old and new values first and, for a limit, what was spent this period. No tool adds funds or takes a card payment: funds are added in the Wiro dashboard.</p>
+                    <p>Deleting a workflow, an agent, a conversation or a connector connection also waits for <code>confirm: true</code>, and so do replacing a working connector connection, connecting an agent or a connector to a Wiro project with <code>bind_agent_project</code> or <code>connect_agent_connector</code>, and replacing a workflow's steps with <code>update_workflow</code> or <code>save_workflow_from_agent</code>: you see a summary of the change first, with the old and new value of each step input that changes. Changing a spend limit or a Model Access rule with <code>manage_spend_limit</code> or <code>manage_model_access</code> also waits for <code>confirm: true</code>: you see the old and new values first and, for a limit, what was spent this period. Answering an agent's approval card with <code>answer_agent_approval</code> and changing a connector's permissions with <code>set_agent_connector_permissions</code> wait for <code>confirm: true</code> too: you see the exact request, or what changes for the agent, first. No tool adds funds or takes a card payment: funds are added in the Wiro dashboard.</p>
                     <p>The connected project decides the workspace: a personal project uses your personal wallet, a team project uses the team wallet. <code>get_account</code> shows which one, its balance and its spend limits, and <code>get_controls</code> its spend limits and Model Access rules in full.</p>
                     <p>Calls through the hosted MCP server count toward the workspace's <a href="/docs/spend-limits">spend limits</a> on the <code>mcp</code> surface, and calls from the Wiro browser extensions on the <code>extension</code> surface. The <a href="/docs/mcp-self-hosted">self-hosted</a> package's calls count on the <code>mcp</code> surface too (before 2.0.0: <code>api</code>, as calls with its API key). Messages to Studio and the Workflow Agent count on the <code>studio</code> and <code>workflow-agent</code> surfaces, and workflow runs on <code>workflow</code>, whichever way they are sent (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). The tools of an agent's Wiro AI Models connector also reach Wiro through this server, but their calls are the agent's own and count on the <code>agent</code> surface, under that agent's spend limits and Model Access rule (see <a href="/docs/agent-connectors#the-wiro-connector">Wiro AI Models</a>). When a limit refuses work (error code <code>93</code>), the tool returns an error with Wiro's message and a note: nothing ran and nothing was charged, and the work should not be tried again until the limit resets or someone who manages it raises it. <code>get_controls</code> shows the limit and when it resets, and <code>manage_spend_limit</code> changes it after a change summary. Limits are also managed under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a>.</p>
                     <p>The workspace's <a href="/docs/model-access">Model Access</a> rules apply to these calls too, on the same surfaces. A model a rule blocks is refused before anything runs (error code <code>92</code>), and the tool returns an error with Wiro's message, which names the rule. A message to Studio or the Workflow Agent is refused the same way when a rule blocks its chat model, the one it names or the default. Nothing ran and nothing was charged. <code>check_model_access</code> shows why the model is blocked, and <code>manage_model_access</code> changes the rule after a change summary. Rules are also managed under <a href="https://wiro.ai/panel/controls/model-access" target="_blank">Controls &gt; Model Access</a>.</p>
@@ -11605,6 +11618,10 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                           <td><code>list_studio_results</code></td>
                           <td><code>limit</code> (up to 100 recent runs), <code>state</code>, <code>since</code></td>
                         </tr>
+                        <tr>
+                          <td><code>answer_agent_approval</code></td>
+                          <td><code>agent</code> (the agent's guid), <code>messageguid</code>, <code>cardid</code>, <code>answer</code> (<code>allow</code>, <code>always</code> or <code>decline</code>), <code>confirm</code></td>
+                        </tr>
                       </tbody>
                     </table>
 
@@ -11673,6 +11690,14 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         <tr>
                           <td><code>disconnect_agent_connector</code></td>
                           <td><code>agent_guid</code>, <code>connector</code>, <code>confirm</code></td>
+                        </tr>
+                        <tr>
+                          <td><code>get_agent_connector_permissions</code></td>
+                          <td><code>agent_guid</code>, <code>connector</code></td>
+                        </tr>
+                        <tr>
+                          <td><code>set_agent_connector_permissions</code></td>
+                          <td><code>agent_guid</code>, <code>connector</code>, <code>categories</code> (<code>read</code>, <code>create</code> or <code>change</code>, each with <code>chat</code> and <code>autopilot</code>), <code>tools</code> (values by action name), <code>reset</code>, <code>confirm</code>, <code>summary_id</code></td>
                         </tr>
                         <tr>
                           <td><code>list_projects</code></td>
@@ -11932,7 +11957,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
 
                   <section id="self-hosted-tools">
                     <h2>Available Tools</h2>
-                    <p>The self-hosted server provides the same 56 typed tools, playbooks and prompts as the <a href="/docs/wiro-mcp-server">hosted MCP server</a>. Successful calls include <code>structuredContent</code> for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.</p>
+                    <p>The self-hosted server provides the same 59 typed tools, playbooks and prompts as the <a href="/docs/wiro-mcp-server">hosted MCP server</a>. Successful calls include <code>structuredContent</code> for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.</p>
                     <p>All four tool groups load by default. To load fewer tools, set <code>WIRO_TOOLSETS</code> (see <a href="#self-hosted-env">Environment Variables</a>). <code>get_account</code>, <code>get_playbook</code> and <code>search_docs</code> are always available.</p>
                     <p><strong>Model slugs:</strong> Use the clean/lowercase format <code>owner/model</code> (e.g. <code>openai/sora-2</code>, <code>wiro/virtual-try-on</code>). These correspond to <code>cleanslugowner/cleanslugproject</code> values returned by <code>search_models</code>.</p>
                     <h3>Models</h3>
@@ -12116,6 +12141,11 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                           <td>List the images, videos and other results Studio generated for you.</td>
                         </tr>
                         <tr>
+                          <td><code>answer_agent_approval</code></td>
+                          <td><code>POST /UserAgent/Message/Detail</code>, <code>/UserAgent/ConnectorPermissions</code>, then <code>/UserAgent/Message/ApprovalCardAct</code></td>
+                          <td>Answer an action one of your agents asked to run, such as publishing a post: allow it once, always allow it (agent admins), or decline it. Shows the exact request first, then asks for your confirmation.</td>
+                        </tr>
+                        <tr>
                           <td><code>list_agent_templates</code></td>
                           <td><code>POST /Agent/List</code></td>
                           <td>Browse ready-made agent templates and the three monthly plans.</td>
@@ -12184,6 +12214,16 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                           <td><code>disconnect_agent_connector</code></td>
                           <td><code>POST /UserAgent/ConnectorDisconnect</code></td>
                           <td>Disconnect a connector from an agent, after your confirmation.</td>
+                        </tr>
+                        <tr>
+                          <td><code>get_agent_connector_permissions</code></td>
+                          <td><code>POST /UserAgent/ConnectorPermissions</code></td>
+                          <td>Read what an agent may do with a connector without asking: each group of actions (Read-only, Create and send, Change and delete) and each action in Chat and Autopilot, and the approvals still waiting.</td>
+                        </tr>
+                        <tr>
+                          <td><code>set_agent_connector_permissions</code></td>
+                          <td><code>POST /UserAgent/ConnectorPermissions</code>, then <code>/UserAgent/ConnectorSetPermissions</code></td>
+                          <td>Change a connector's permissions for a group or one action; shows what changes for the agent, then asks for your confirmation.</td>
                         </tr>
                         <tr>
                           <td><code>list_projects</code></td>
