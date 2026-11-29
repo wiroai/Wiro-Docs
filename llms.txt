@@ -992,7 +992,7 @@ Always available:
 
 Models:
 - `search_models`: Search/browse models by keyword, category, or owner (POST /Tool/List)
-- `get_model_schema`: Get model parameters, types, and pricing (POST /Tool/Detail), or a workflow utility's parameters and output ports (POST /Workflow/UtilityDetail). Use clean model slug
+- `get_model_schema`: Get model parameters, types, and pricing (POST /Tool/Detail), or a workflow utility's parameters and output ports (POST /Workflow/UtilityDetail). Use clean model slug. A file field with a limit carries `maxFiles` (its `maxinputlength`), and `maxFilesByOption` `[{ parameter, value, maxFiles }]` when a choice in another field lets a run take more; a workflow step takes `maxFiles`. A call with `_meta: { "ai.wiro/priceList": true }` gets the model's price rows (`inputs`, `price`, `priceMethod`, plus `note`, `priceExtra`, `priceInput`, `maxSeconds`) in the result's `_meta` under the same key, in billing order, at list price; without it there are none.
 - `recommend_model`: Find models for a goal from two or three key words, best matches first (POST /Tool/List)
 - `explore`: Browse curated models organized by category (POST /Tool/Explore). No parameters needed.
 - `run_model`: Run any model; waits 45s by default, then returns a recoverable task token (POST /Run/{cleanslugowner}/{cleanslugproject})

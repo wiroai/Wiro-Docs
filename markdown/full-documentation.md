@@ -9173,7 +9173,7 @@ Pricing information is included in both the [Tool/List](/docs/models) and [Tool/
 
 ### Via MCP
 
-When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `get_model_schema` tools return pricing information in their responses. Your AI assistant can check the cost before running a model.
+When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `get_model_schema` tools return pricing information in their responses. Your AI assistant can check the cost before running a model. A program that prices each setting itself can also ask [get_model_schema](/docs/wiro-mcp-server) for the model's price rows, as Wiro bills them.
 
 ### Pricing Page
 
@@ -12634,6 +12634,41 @@ Get the full parameter schema for a specific model. Calls `POST /Tool/Detail` on
 | `model` | string | Model slug using clean/lowercase format: `"owner/model"`. Use `cleanslugowner/cleanslugproject` from `search_models`. Examples: `"openai/sora-2"`, `"black-forest-labs/flux-2-pro"`, `"wiro/virtual-try-on"` |
 
 Returns the model's parameter groups, each containing items with `id`, `type` (text, textarea, select, range, fileinput, etc.), `label`, `required`, `options`, `default`, and `note`. Also includes pricing information. Use these to construct the `params` object for `run_model`.
+
+A file field (`fileinput`, `multifileinput`, `multifileinputdrop` or `combinefileinput`) that has a limit carries `maxFiles`: the most files a run or a workflow step takes in it, which is the field's `maxinputlength` in `Tool/Detail`. The text says it under the field: "At most 3 files. More is refused." When a choice in another field lets a run take more, such as an effect that takes a second image, `maxFilesByOption` lists that choice as `{ parameter, value, maxFiles }`, and the text says "a run takes 2 files when `effectType` is `product-360`". The raise is for a run only: a workflow step takes `maxFiles` whatever the choice. A field with no limit gets neither.
+
+A program that prices each setting itself, such as the Wiro browser extension, can also get the model's price rows as Wiro bills them. It asks for them with `_meta: { "ai.wiro/priceList": true }` in the `tools/call` params:
+
+```json
+{
+  "name": "get_model_schema",
+  "arguments": { "model": "google/veo3-1" },
+  "_meta": { "ai.wiro/priceList": true }
+}
+```
+
+The result's `_meta` then holds the rows under the same key. Two of Veo 3.1's nine rows:
+
+```json
+{
+  "_meta": {
+    "ai.wiro/priceList": [
+      {
+        "inputs": { "durationSeconds": "4", "resolution": "720p" },
+        "price": 1.6,
+        "priceMethod": "per-run"
+      },
+      {
+        "inputs": { "durationSeconds": "8", "resolution": "4k" },
+        "price": 4.8,
+        "priceMethod": "per-run"
+      }
+    ]
+  }
+}
+```
+
+Each row has `inputs`, `price` and `priceMethod`, plus `note`, `priceExtra`, `priceInput` and `maxSeconds` where the row has them; [Pricing](/docs/pricing) explains each method. A run is billed by the first row whose `inputs` match its settings, and the rows come in that order, at list price: your discount on the model stays in `discountPercent`. Veo 3.1 at 4K and 8 seconds is $4.80, for example, where the `pricing` text says "$1.6 to $4.8 / per run". The rows come only on that ask, since some clients show a result's `_meta` to the model and a price list can run to 300 rows. With the ask or without it, the text and the structured output are the same, and a model without a price list gets no `_meta`. A program that embeds the server imports the key as `PRICE_LIST_META_KEY` and the row type as `PriceListRow` from `@wiro-ai/wiro-mcp`.
 
 ### recommend_model
 
