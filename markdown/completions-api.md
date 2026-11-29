@@ -369,7 +369,7 @@ Set the variable to the number the catalog reports, not the card's.
 ```
 Model ID                                     Context
 ----------------------------------------------------
-(Wiro) alibaba/qwen-4-max                    1000000
+(Wiro) alibaba/qwen-4-max                     983616
 (Wiro) bytedance/seed-v2-1-turbo              256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
@@ -491,7 +491,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "maxInputTokens": 983616,
         "maxOutputTokens": 262144
       },
       {
@@ -1254,7 +1254,7 @@ same numbers come from `GET /v1/models` as `max_input_tokens` and `max_tokens`.
 ```
 Model ID                                     Context  Max Output
 ----------------------------------------------------------------
-(Wiro) alibaba/qwen-4-max                    1000000      262144
+(Wiro) alibaba/qwen-4-max                     983616      262144
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
