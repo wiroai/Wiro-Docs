@@ -1769,8 +1769,7 @@ data: {
                         </ol>
                         <p>Every model the gateway serves today, labelled and ready to paste one at a time; drop the <code>(Wiro)</code> part, or move it to the end, as you prefer. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
                         <pre class="pre-scroll"><code>(Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -1793,10 +1792,15 @@ data: {
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -1809,6 +1813,8 @@ data: {
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -1905,9 +1911,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                         <p>Every model the gateway serves today, with the context window for <code>CLAUDE_CODE_MAX_CONTEXT_TOKENS</code>. The same values come from <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a> as <code>max_input_tokens</code>. For a Wiro-hosted model that number is the prompt the GPU it runs on actually has room for, measured on the fleet. It is usually well below the window its checkpoint was built for, and below what its model card advertises. Set the variable to the number the catalog reports, not the card&rsquo;s.</p>
                         <pre class="pre-scroll"><code>Model ID                                     Context
 ----------------------------------------------------
+(Wiro) alibaba/qwen-4-max                    1000000
 (Wiro) bytedance/seed-v2-1-turbo              256000
-(Wiro) bytedance/seed-v2-lite                 256000
-(Wiro) bytedance/seed-v2-mini                 256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
 (Wiro) claude/fable-5-1                      1000000
@@ -1930,10 +1935,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
 (Wiro) google/gemini-4-argon                 1048576
+(Wiro) google/gemini-4-carbon                1048576
+(Wiro) google/gemini-4-hydrogen              1048576
+(Wiro) google/gemini-4-neon                  1048576
+(Wiro) google/gemma-4-31b-it                   14336
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
 (Wiro) moonshot/kimi-k3-1-pro                1048576
+(Wiro) moonshot/kimi-k3-1-pro-prime          1048576
 (Wiro) openai/gpt-5-2                         272000
 (Wiro) openai/gpt-5-4                        1050000
 (Wiro) openai/gpt-5-4-mini                    272000
@@ -1946,6 +1956,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) openai/gpt-5-nano                      272000
 (Wiro) openai/gpt-6-1-sol                    1050000
 (Wiro) openai/gpt-6-1-terra                  1050000
+(Wiro) openai/gpt-6-2-astra                   922000
+(Wiro) openai/gpt-6-2-sol                     922000
 (Wiro) openai/gpt-6-astra                    1050000
 (Wiro) openai/gpt-6-luna                     1050000
 (Wiro) openai/gpt-6-sol                      1050000
@@ -2007,26 +2019,17 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
     "apiType": "chat-completions",
     "models": [
       {
+        "id": "alibaba/qwen-4-max",
+        "name": "(Wiro) Qwen 4 Max",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1000000,
+        "maxOutputTokens": 262144
+      },
+      {
         "id": "bytedance/seed-v2-1-turbo",
         "name": "(Wiro) Seed V2.1 Turbo",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "maxInputTokens": 256000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "bytedance/seed-v2-lite",
-        "name": "(Wiro) Seed V2 Lite",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "maxInputTokens": 256000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "bytedance/seed-v2-mini",
-        "name": "(Wiro) Seed V2 Mini",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -2232,6 +2235,42 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "maxOutputTokens": 65536
       },
       {
+        "id": "google/gemini-4-carbon",
+        "name": "(Wiro) Gemini 4 Carbon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-hydrogen",
+        "name": "(Wiro) Gemini 4 Hydrogen",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-neon",
+        "name": "(Wiro) Gemini 4 Neon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemma-4-31b-it",
+        "name": "(Wiro) Gemma 4 31B IT",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "maxInputTokens": 14336,
+        "maxOutputTokens": 8192
+      },
+      {
         "id": "meta-llama/llama-3-2-3b-instruct",
         "name": "(Wiro) Llama 3.2 3B Instruct",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -2261,6 +2300,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
       {
         "id": "moonshot/kimi-k3-1-pro",
         "name": "(Wiro) Kimi K3.1 Pro",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 1048576
+      },
+      {
+        "id": "moonshot/kimi-k3-1-pro-prime",
+        "name": "(Wiro) Kimi K3.1 Pro Prime",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -2373,6 +2421,24 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "toolCalling": true,
         "vision": true,
         "maxInputTokens": 1050000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "openai/gpt-6-2-astra",
+        "name": "(Wiro) GPT-6.2 Astra",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "openai/gpt-6-2-sol",
+        "name": "(Wiro) GPT-6.2 Sol",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -2635,7 +2701,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                           <li><code>name</code>: a free label, shown in the picker.</li>
                           <li><code>url</code>: the <strong>full endpoint</strong>, not the base URL. Every model repeats it.</li>
                           <li><code>toolCalling</code>, <code>vision</code>, <code>maxInputTokens</code>, <code>maxOutputTokens</code> come from <code>GET /v1/models/{owner}/{model}</code>: <code>capabilities.function_tools</code>, <code>capabilities.input_modalities</code>, <code>max_input_tokens</code>, <code>max_tokens</code>. Do not guess.</li>
-                          <li><strong><code>maxInputTokens</code> is not optional.</strong> VS Code sizes every conversation against it and answers <em>&ldquo;Could not compact conversation&rdquo;</em> on each turn when a model omits it, before any request reaches the gateway. Take the number from <code>max_input_tokens</code>; every catalog model reports one. For a Wiro-hosted model the number is the input that deployment actually admits, measured on the running fleet, not the model family&rsquo;s advertised maximum, and not the window of the checkpoint either. Qwen2.5 7B reports 32,768, which is what its shipped configuration sets although its card says 131,072; Qwen3.8 27B reports 25,600 even though the checkpoint it runs was built for 262,144, because that is roughly how much prompt fits beside the model on the GPUs that serve it. It is the lowest limit measured across them: most requests get somewhat more in and an occasional one slightly less, so leave some headroom. Send a Wiro-hosted model more than fits and the input is trimmed before the model sees it: the oldest history messages are dropped first, and if it still does not fit, the end of the latest user message is cut off. On a turn that returns tool results, nothing from the latest user message onward is cut; if dropping older history is not enough, the request is rejected with <code>context_length_exceeded</code>. Tool definitions are never trimmed, and neither is the system message, except on the two Mistral models: their chat format has no system role, so the system text travels with the oldest message and is dropped with it. Both count toward the limit. If even the question would be cut away entirely, the request is rejected with <code>context_length_exceeded</code> and nothing is charged. In a long prompt, put the question at the start, so a cut takes the material after it rather than the question itself.</li>
+                          <li><strong><code>maxInputTokens</code> is not optional.</strong> VS Code sizes every conversation against it and answers <em>&ldquo;Could not compact conversation&rdquo;</em> on each turn when a model omits it, before any request reaches the gateway. Take the number from <code>max_input_tokens</code>; every catalog model reports one. For a Wiro-hosted model the number is the input that deployment actually admits, measured on the running fleet, not the model family&rsquo;s advertised maximum, and not the window of the checkpoint either. Qwen2.5 7B reports 32,768, which is what its shipped configuration sets although its card says 131,072; Qwen3.8 27B reports 25,600 even though the checkpoint it runs was built for 262,144, because that is roughly how much prompt fits beside the model on the GPUs that serve it. It is the lowest limit measured across them: most requests get somewhat more in and an occasional one slightly less, so leave some headroom. Send a Wiro-hosted model more than fits and the input is trimmed before the model sees it: the oldest history messages are dropped first, and if it still does not fit, the end of the latest user message is cut off. On a turn that returns tool results, nothing from the latest user message onward is cut; if dropping older history is not enough, the request is rejected with <code>context_length_exceeded</code>. Tool definitions are never trimmed, and neither is the system message, except on the two Mistral models: their chat format has no system role, so the system text travels with the oldest message and is dropped with it. Both count toward the limit. If even the question would be cut away entirely, the request is rejected with <code>context_length_exceeded</code> and nothing is charged. In a long prompt, put the question at the start, so a cut takes the material after it rather than the question itself. Gemma 4 31B (<code>google/gemma-4-31b-it</code>) is the exception: it still drops the oldest history messages, but it never cuts the latest user message. A request that still does not fit is rejected with <code>context_length_exceeded</code>, which gives the input's token count and the limit, and nothing is charged.</li>
                         </ul>
                         <p>Save the file and reopen the model picker; the models appear under <strong>Wiro AI</strong>. Any other VS Code extension that takes a custom OpenAI base URL (Cline, Roo Code, Continue) works the same way: point it at <code>https://llm.wiro.ai/v1</code> with the same credential and a model ID from the catalog.</p>
                       </div>
@@ -2677,9 +2743,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                         <p>Every model the gateway serves today, with the context window Cline needs. The same numbers come from <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a> as <code>max_input_tokens</code> and <code>max_tokens</code>.</p>
                         <pre class="pre-scroll"><code>Model ID                                     Context  Max Output
 ----------------------------------------------------------------
+(Wiro) alibaba/qwen-4-max                    1000000      262144
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
-(Wiro) bytedance/seed-v2-lite                 256000       65536
-(Wiro) bytedance/seed-v2-mini                 256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
 (Wiro) claude/fable-5-1                      1000000      128000
@@ -2702,10 +2767,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
 (Wiro) google/gemini-4-argon                 1048576       65536
+(Wiro) google/gemini-4-carbon                1048576       65536
+(Wiro) google/gemini-4-hydrogen              1048576       65536
+(Wiro) google/gemini-4-neon                  1048576       65536
+(Wiro) google/gemma-4-31b-it                   14336        8192
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
 (Wiro) moonshot/kimi-k3-1-pro                1048576     1048576
+(Wiro) moonshot/kimi-k3-1-pro-prime          1048576     1048576
 (Wiro) openai/gpt-5-2                         272000       65536
 (Wiro) openai/gpt-5-4                        1050000       65536
 (Wiro) openai/gpt-5-4-mini                    272000       65536
@@ -2718,6 +2788,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) openai/gpt-5-nano                      272000       65536
 (Wiro) openai/gpt-6-1-sol                    1050000      128000
 (Wiro) openai/gpt-6-1-terra                  1050000      128000
+(Wiro) openai/gpt-6-2-astra                   922000      128000
+(Wiro) openai/gpt-6-2-sol                     922000      128000
 (Wiro) openai/gpt-6-astra                    1050000      128000
 (Wiro) openai/gpt-6-luna                     1050000      128000
 (Wiro) openai/gpt-6-sol                      1050000      128000
@@ -2783,9 +2855,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         &quot;apiKey&quot;: &quot;YOUR_API_KEY:YOUR_API_SECRET&quot;,
         &quot;api&quot;: &quot;openai-completions&quot;,
         &quot;models&quot;: [
+          { &quot;id&quot;: &quot;(Wiro) alibaba/qwen-4-max&quot;, &quot;name&quot;: &quot;(Wiro) Qwen 4 Max&quot; },
           { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-1-turbo&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2.1 Turbo&quot; },
-          { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-lite&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2 Lite&quot; },
-          { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-mini&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2 Mini&quot; },
           { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-pro&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2 Pro&quot; },
           { &quot;id&quot;: &quot;(Wiro) claude/fable-5&quot;, &quot;name&quot;: &quot;(Wiro) Fable 5&quot; },
           { &quot;id&quot;: &quot;(Wiro) claude/fable-5-1&quot;, &quot;name&quot;: &quot;(Wiro) Fable 5.1&quot; },
@@ -2808,10 +2879,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-flash&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3 Flash&quot; },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-pro&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3 Pro&quot; },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-argon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Argon&quot; },
+          { &quot;id&quot;: &quot;(Wiro) google/gemini-4-carbon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Carbon&quot; },
+          { &quot;id&quot;: &quot;(Wiro) google/gemini-4-hydrogen&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Hydrogen&quot; },
+          { &quot;id&quot;: &quot;(Wiro) google/gemini-4-neon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Neon&quot; },
+          { &quot;id&quot;: &quot;(Wiro) google/gemma-4-31b-it&quot;, &quot;name&quot;: &quot;(Wiro) Gemma 4 31B IT&quot; },
           { &quot;id&quot;: &quot;(Wiro) meta-llama/llama-3-2-3b-instruct&quot;, &quot;name&quot;: &quot;(Wiro) Llama 3.2 3B Instruct&quot; },
           { &quot;id&quot;: &quot;(Wiro) mistralai/mistral-7b-instruct-v0-3&quot;, &quot;name&quot;: &quot;(Wiro) Mistral 7B Instruct v0.3&quot; },
           { &quot;id&quot;: &quot;(Wiro) mistralai/mistral-nemo-instruct-2407&quot;, &quot;name&quot;: &quot;(Wiro) Mistral Nemo Instruct&quot; },
           { &quot;id&quot;: &quot;(Wiro) moonshot/kimi-k3-1-pro&quot;, &quot;name&quot;: &quot;(Wiro) Kimi K3.1 Pro&quot; },
+          { &quot;id&quot;: &quot;(Wiro) moonshot/kimi-k3-1-pro-prime&quot;, &quot;name&quot;: &quot;(Wiro) Kimi K3.1 Pro Prime&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-5-2&quot;, &quot;name&quot;: &quot;(Wiro) GPT-5.2&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-5-4&quot;, &quot;name&quot;: &quot;(Wiro) GPT-5.4&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-5-4-mini&quot;, &quot;name&quot;: &quot;(Wiro) GPT-5.4 Mini&quot; },
@@ -2824,6 +2900,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-5-nano&quot;, &quot;name&quot;: &quot;(Wiro) GPT-5 Nano&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-1-sol&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6.1 Sol&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-1-terra&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6.1 Terra&quot; },
+          { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-2-astra&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6.2 Astra&quot; },
+          { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-2-sol&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6.2 Sol&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-astra&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6 Astra&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-luna&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6 Luna&quot; },
           { &quot;id&quot;: &quot;(Wiro) openai/gpt-6-sol&quot;, &quot;name&quot;: &quot;(Wiro) GPT-6 Sol&quot; },
@@ -2898,8 +2976,7 @@ hermes model</code></pre>
   api_key: &quot;YOUR_API_KEY:YOUR_API_SECRET&quot;</code></pre>
                         <p>Every model the gateway serves today. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
                         <pre class="pre-scroll"><code>(Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -2922,10 +2999,15 @@ hermes model</code></pre>
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -2938,6 +3020,8 @@ hermes model</code></pre>
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -3083,8 +3167,7 @@ const second = await client.chat.completions.create({
 });</code></pre>
                         <p>Every model the gateway serves today. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
                         <pre class="pre-scroll"><code>(Wiro) bytedance/seed-v2-1-turbo
-(Wiro) bytedance/seed-v2-lite
-(Wiro) bytedance/seed-v2-mini
+(Wiro) alibaba/qwen-4-max
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
 (Wiro) claude/fable-5-1
@@ -3107,10 +3190,15 @@ const second = await client.chat.completions.create({
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-argon
+(Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-hydrogen
+(Wiro) google/gemini-4-neon
+(Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
+(Wiro) moonshot/kimi-k3-1-pro-prime
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
@@ -3123,6 +3211,8 @@ const second = await client.chat.completions.create({
 (Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
+(Wiro) openai/gpt-6-2-astra
+(Wiro) openai/gpt-6-2-sol
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -3845,7 +3935,7 @@ claude</code></pre>
   }
 }</code></pre>
                     <p>Common codes include <code>invalid_model</code>, <code>model_not_found</code>, <code>unsupported_model_type</code>, <code>unsupported_parameter</code>, <code>response_not_found</code>, <code>response_chain_too_deep</code>, <code>invalid_generation_id</code>, <code>generation_not_found</code>, <code>completion_timeout</code>, <code>model_execution_failed</code>, <code>task_cancelled</code>, and <code>unsupported_capability</code>. Files routes can also return <code>file_not_found</code>, <code>file_too_large</code>, <code>invalid_multipart</code>, <code>missing_file</code>, <code>invalid_filename</code>, <code>invalid_media_type</code>, <code>invalid_pagination</code>, <code>invalid_query</code>, <code>file_catalog_too_large</code>, <code>file_content_unavailable</code>, <code>file_api_unavailable</code>, and <code>invalid_file_response</code>.</p>
-                    <p><code>completion_timeout</code> means the model was still running when the gateway's 40-minute limit ran out; the limit applies to streamed requests too. The run is stopped and is not billed. A streamed request ends with the error event above, and Anthropic routes report type <code>timeout_error</code>. When an answer can take longer, ask for a shorter one with a lower <code>max_tokens</code>, <code>max_completion_tokens</code> or <code>max_output_tokens</code>, or split the work across requests.</p>
+                    <p><code>completion_timeout</code> means the model was still running when the gateway's 40-minute limit ran out; the limit applies to streamed requests too. The run is stopped and is not billed. A streamed request ends with the error event above, and Anthropic routes report type <code>timeout_error</code>. When an answer can take longer, ask for a shorter one with a lower <code>max_tokens</code>, <code>max_completion_tokens</code> or <code>max_output_tokens</code>, or split the work across requests. A Wiro-hosted model does not run into this limit: it stops writing a few minutes before it and returns what it has written with finish reason <code>length</code>, billed as usual.</p>
                     <p>A non-streamed request that is still running after 60 seconds gets its HTTP <code>200</code> headers early, then a newline every 15 seconds, so proxies do not close the quiet connection. The JSON body follows the newlines and parses as usual. A failure after that point, <code>completion_timeout</code> included, arrives as the error object in that <code>200</code> body, whatever status it would otherwise have had, and SDKs neither raise nor retry it. Check the body for <code>error</code> before reading the result, and decide retries from <code>error.code</code>. Streaming reports failures as events instead.</p>
                     <p>Anthropic-route error bodies, streamed or not, carry no code; key on <code>error.type</code> there. <code>overloaded_error</code> is <code>provider_overloaded</code> and <code>timeout_error</code> is <code>completion_timeout</code>, while <code>gateway_shutting_down</code>, <code>provider_unavailable</code> and <code>authentication_service_unavailable</code> read <code>api_error</code>, like other server failures.</p>
                     <p><code>gateway_shutting_down</code> (HTTP <code>503</code>, or in the <code>200</code> body of a non-streamed response that has started) means the gateway was restarting. A request that arrived during the restart did not run, and one that was already running was stopped. Neither is billed; send the same request again.</p>
