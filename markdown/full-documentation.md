@@ -4420,7 +4420,9 @@ asynchronous Run/Task contract keeps the billed amount at task-level
 The gateway's Files routes are a compatibility view over the authenticated
 Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion
 use the same storage as `File/Upload`, `File/List`, and `File/Delete` on
-`api.wiro.ai`.
+`api.wiro.ai`. Like every upload, Wiro keeps these files for 1 month: a file
+that nobody has used for 1 month is deleted (see
+[How Long Files Are Kept](/docs/files#files-retention)).
 
 The supported routes are:
 
@@ -4495,8 +4497,8 @@ await client.files.delete(file.id);
 Anthropic list queries accept `page`, legacy `after_id`/`before_id`, and
 `limit=1..1000`. The response includes `next_page`, `has_more`, `first_id`,
 and `last_id`. Metadata uses ISO `created_at`, `filename`, `mime_type`,
-`size_bytes`, `type: "file"`, `downloadable`, and `expires_at`. Wiro-backed
-files do not expire, so `expires_at` is `null`.
+`size_bytes`, `type: "file"`, `downloadable`, and `expires_at`. `expires_at`
+is `null` because a file has no fixed expiry date.
 
 ### Limits and model input
 
@@ -5816,6 +5818,8 @@ Retrieves the current status and output of a task. You can query by either `task
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
 | `surface` | `string \| null` | The way the task came in, such as `"api"` (see [Surfaces](#task-surfaces)). `null` for an older task whose surface is not known for certain. |
 | `outputs` | `array` | Output files (CDN URLs) or structured LLM content (`contenttype: "raw"`). Each file also has its `id`. |
+
+> **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## **POST** /Task/List
 
@@ -8712,7 +8716,7 @@ The Files API lets you organize and upload data that can be referenced in model 
 
 - **Training data**: upload datasets for fine-tuning models
 - **File inputs**: provide images, audio, or documents as model inputs
-- **Batch processing**: store files for repeated use across multiple runs
+- **Batch processing**: reuse uploaded files across multiple runs
 
 ## Authentication and Public File URLs
 
@@ -8801,6 +8805,10 @@ You don't always need to upload files first. Most models take a public URL in pl
   "scale": 4
 }
 ```
+
+## How Long Files Are Kept
+
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
 
 ## Code Examples
 
@@ -13562,9 +13570,9 @@ No. If a task fails (non-zero `pexit`), you are not charged. Only successfully c
 
 Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the model's pricing information. If you're using the [MCP server](/docs/wiro-mcp-server), the `search_models` and `get_model_schema` tools also return pricing.
 
-## How long are generated files stored?
+## How long does Wiro keep my files?
 
-Output files are stored on Wiro's CDN and available for a limited time. Download and store any files you need to keep long-term. See [Files](/docs/files) for details on file management.
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## Are generated file URLs public?
 
@@ -14126,7 +14134,7 @@ Title and description are changed only when you send a non-empty value. The resp
 - **Concurrent edits.** When `loadedUpdatetime` no longer matches, the update is refused with `This workflow was modified by another user. Reload to see latest changes or save to overwrite.` and the response carries `currentUpdatetime`. Read the workflow again and redo the change on top, or send `force: true` to overwrite.
 - **Published workflows.** Changing the title, description, tags or graph of a workflow in the gallery sends it back to review, and it leaves the gallery until it is approved again.
 - **Clones.** A clone of a protected workflow keeps its steps hidden: you can change its title, description and tags, and its saved Start values with `input`, but not its `contents`.
-- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them.
+- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists (see [How Long Files Are Kept](/docs/files#files-retention)).
 
 ## **POST** /Workflow/Clone
 
@@ -15465,7 +15473,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 }
 ```
 
-Delete a finished run's files with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
 
 ## **POST** /Studio/Transactions
 
@@ -18450,7 +18458,7 @@ Stops a running agent instance. If the agent is Queued (status `2`), it is immed
 
 #### **POST** /UserAgent/Delete
 
-Soft-deletes a useragent. Delete stamps `deletedat` (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good; media the agent sent in chat is stored separately and stays. The agent is then excluded from `Detail`, `MyAgents`, `Start`, `Stop`, the agent runtime and its scheduled jobs, and `TransactionList`, `CredentialFieldHistory`, `CustomSkillHistory`, `Logs`, `LogsList`, `LogsFile`, `LogsDelete`, `RunStreamToken`, `Message/History`, `Message/Sessions`, `Message/DeleteSession`, `Message/RenameSession` and `Message/Delete` return `useragent-not-found` (code `95`) for it, so export anything you need before deleting.
+Soft-deletes a useragent. Delete stamps `deletedat` (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good. Media the agent sent in chat is stored with the account's files, so the delete leaves it, and like every file it is deleted once nobody has used it for 1 month (see [How Long Files Are Kept](/docs/files#files-retention)). The agent is then excluded from `Detail`, `MyAgents`, `Start`, `Stop`, the agent runtime and its scheduled jobs, and `TransactionList`, `CredentialFieldHistory`, `CustomSkillHistory`, `Logs`, `LogsList`, `LogsFile`, `LogsDelete`, `RunStreamToken`, `Message/History`, `Message/Sessions`, `Message/DeleteSession`, `Message/RenameSession` and `Message/Delete` return `useragent-not-found` (code `95`) for it, so export anything you need before deleting.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

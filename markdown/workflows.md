@@ -332,7 +332,7 @@ Title and description are changed only when you send a non-empty value. The resp
 - **Concurrent edits.** When `loadedUpdatetime` no longer matches, the update is refused with `This workflow was modified by another user. Reload to see latest changes or save to overwrite.` and the response carries `currentUpdatetime`. Read the workflow again and redo the change on top, or send `force: true` to overwrite.
 - **Published workflows.** Changing the title, description, tags or graph of a workflow in the gallery sends it back to review, and it leaves the gallery until it is approved again.
 - **Clones.** A clone of a protected workflow keeps its steps hidden: you can change its title, description and tags, and its saved Start values with `input`, but not its `contents`.
-- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them.
+- When a new graph stops using files that were uploaded into the workflow in the wiro.ai editor, those files are deleted, unless a past run or a clone still uses them. Files a workflow uses, such as its inputs and examples, are kept as long as the workflow exists (see [How Long Files Are Kept](/docs/files#files-retention)).
 
 ## **POST** /Workflow/Clone
 
