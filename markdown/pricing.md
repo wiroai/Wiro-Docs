@@ -123,7 +123,7 @@ Pricing information is included in both the [Tool/List](/docs/models) and [Tool/
 
 ### Via MCP
 
-When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `get_model_schema` tools return pricing information in their responses. Your AI assistant can check the cost before running a model.
+When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `get_model_schema` tools return pricing information in their responses. Your AI assistant can check the cost before running a model. A program that prices each setting itself can also ask [get_model_schema](/docs/wiro-mcp-server) for the model's price rows, as Wiro bills them.
 
 ### Pricing Page
 

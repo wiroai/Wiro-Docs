@@ -7123,7 +7123,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>Pricing information is included in both the <a href="/docs/models">Tool/List</a> and <a href="/docs/models">Tool/Detail</a> responses in the <code>dynamicprice</code> field. Use <code>POST /Tool/Detail</code> with the model's <code>slugowner</code> and <code>slugproject</code> to get full pricing details.</p>
 
                     <h3>Via MCP</h3>
-                    <p>When using the <a href="/docs/wiro-mcp-server">MCP server</a>, both <code>search_models</code> and <code>get_model_schema</code> tools return pricing information in their responses. Your AI assistant can check the cost before running a model.</p>
+                    <p>When using the <a href="/docs/wiro-mcp-server">MCP server</a>, both <code>search_models</code> and <code>get_model_schema</code> tools return pricing information in their responses. Your AI assistant can check the cost before running a model. A program that prices each setting itself can also ask <a href="/docs/wiro-mcp-server">get_model_schema</a> for the model's price rows, as Wiro bills them.</p>
 
                     <h3>Pricing Page</h3>
                     <p>Browse and compare model prices interactively on the <a href="https://wiro.ai/product/pricing" target="_blank">pricing page</a>. Select a budget to see how many runs each model can perform.</p>
@@ -11210,6 +11210,31 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       </tbody>
                     </table>
                     <p>Returns the model's parameter groups, each containing items with <code>id</code>, <code>type</code> (text, textarea, select, range, fileinput, etc.), <code>label</code>, <code>required</code>, <code>options</code>, <code>default</code>, and <code>note</code>. Also includes pricing information. Use these to construct the <code>params</code> object for <code>run_model</code>.</p>
+                    <p>A file field (<code>fileinput</code>, <code>multifileinput</code>, <code>multifileinputdrop</code> or <code>combinefileinput</code>) that has a limit carries <code>maxFiles</code>: the most files a run or a workflow step takes in it, which is the field's <code>maxinputlength</code> in <code>Tool/Detail</code>. The text says it under the field: "At most 3 files. More is refused." When a choice in another field lets a run take more, such as an effect that takes a second image, <code>maxFilesByOption</code> lists that choice as <code>{ parameter, value, maxFiles }</code>, and the text says "a run takes 2 files when <code>effectType</code> is <code>product-360</code>". The raise is for a run only: a workflow step takes <code>maxFiles</code> whatever the choice. A field with no limit gets neither.</p>
+                    <p>A program that prices each setting itself, such as the Wiro browser extension, can also get the model's price rows as Wiro bills them. It asks for them with <code>_meta: { "ai.wiro/priceList": true }</code> in the <code>tools/call</code> params:</p>
+                    <pre><code class="language-json">{
+  "name": "get_model_schema",
+  "arguments": { "model": "google/veo3-1" },
+  "_meta": { "ai.wiro/priceList": true }
+}</code></pre>
+                    <p>The result's <code>_meta</code> then holds the rows under the same key. Two of Veo 3.1's nine rows:</p>
+                    <pre><code class="language-json">{
+  "_meta": {
+    "ai.wiro/priceList": [
+      {
+        "inputs": { "durationSeconds": "4", "resolution": "720p" },
+        "price": 1.6,
+        "priceMethod": "per-run"
+      },
+      {
+        "inputs": { "durationSeconds": "8", "resolution": "4k" },
+        "price": 4.8,
+        "priceMethod": "per-run"
+      }
+    ]
+  }
+}</code></pre>
+                    <p>Each row has <code>inputs</code>, <code>price</code> and <code>priceMethod</code>, plus <code>note</code>, <code>priceExtra</code>, <code>priceInput</code> and <code>maxSeconds</code> where the row has them; <a href="/docs/pricing">Pricing</a> explains each method. A run is billed by the first row whose <code>inputs</code> match its settings, and the rows come in that order, at list price: your discount on the model stays in <code>discountPercent</code>. Veo 3.1 at 4K and 8 seconds is $4.80, for example, where the <code>pricing</code> text says "$1.6 to $4.8 / per run". The rows come only on that ask, since some clients show a result's <code>_meta</code> to the model and a price list can run to 300 rows. With the ask or without it, the text and the structured output are the same, and a model without a price list gets no <code>_meta</code>. A program that embeds the server imports the key as <code>PRICE_LIST_META_KEY</code> and the row type as <code>PriceListRow</code> from <code>@wiro-ai/wiro-mcp</code>.</p>
 
                     <h3>recommend_model</h3>
                     <p>Describe what you want to create and get model recommendations ranked by relevance. Calls <code>POST /Tool/List</code> on the Wiro API with relevance sorting.</p>
