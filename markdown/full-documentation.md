@@ -2593,7 +2593,7 @@ Model ID                                     Context
 (Wiro) google/gemini-4-carbon                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
-(Wiro) google/gemma-4-31b-it                   14336
+(Wiro) google/gemma-4-31b-it                   11264
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
@@ -2931,7 +2931,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 14336,
+        "maxInputTokens": 11264,
         "maxOutputTokens": 8192
       },
       {
@@ -3478,7 +3478,7 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-4-carbon                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
-(Wiro) google/gemma-4-31b-it                   14336        8192
+(Wiro) google/gemma-4-31b-it                   11264        8192
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
