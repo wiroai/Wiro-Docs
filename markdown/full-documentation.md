@@ -5664,7 +5664,7 @@ The following statuses are exclusive to realtime models (voice conversation, tex
 | Status | Description |
 |--------|-------------|
 | `task_stream_ready` | Realtime model is ready to receive audio/text input, so you can start sending data |
-| `task_stream_end` | Realtime session has ended: the model finished speaking or the session was closed |
+| `task_stream_end` | The model finished its current output: a turn in a voice conversation, after which the session stays open for the next one, a segment in text-to-speech, or the transcript stream in speech-to-text |
 | `task_cost` | Real-time cost update emitted during execution: shows the running cost of the task |
 | `task_session_stopped` | The server is ending the session after the turn that reached a [spend limit](/docs/spend-limits) (`reason` `spend_limit`, `code` `93`) or used up the balance (`reason` `balance`, `code` `97`). It is not a failure: the usual closing events follow (see [Realtime Voice](/docs/realtime-voice-conversation#realtime-end-session)) |
 
@@ -7414,7 +7414,7 @@ To gracefully end a realtime session, send `task_session_end`:
 
 After sending this, the server will process any remaining audio, send final cost/transcript events, and then emit `task_postprocess_end`. Wait for `task_postprocess_end` before closing the WebSocket.
 
-The server can also end a session on its own: after a period without speech, or after the turn that uses up your balance or reaches a [spend limit](/docs/spend-limits) (see below). It then sends the same closing events, ending with `task_postprocess_end`. The server never sends `task_session_end`; that message only goes from the client to the server.
+The server can also end a session on its own: after a period without speech, after 60 minutes, or after the turn that uses up your balance or reaches a [spend limit](/docs/spend-limits) (see below). It then sends the same closing events, ending with `task_postprocess_end`. The server never sends `task_session_end`; that message only goes from the client to the server.
 
 When a spend limit or the balance ends the session, the server first sends `task_session_stopped`, right after that turn's `task_cost`:
 
@@ -27322,7 +27322,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/CredentialUpsert" \
 | `accountsid` | string | Yes | Twilio Account SID: 34 chars starting with `AC`. |
 | `authtoken` | string (secret) | Yes | Twilio Live Auth Token: 32-char secret. Stored encrypted at rest. |
 | `phonenumbers` | string array | Yes | E.164-formatted phone numbers this agent will answer. All numbers share the same agent settings (hold media, persona, skills). |
-| `maxcallseconds` | number | No | Hard cap per call in seconds. Default `600` (10 min). When reached, the call is force-ended and the caller hears a fallback message. Twilio still bills for the full duration up to this cap. |
+| `maxcallseconds` | number | No | Hard cap per call in seconds. Default `600` (10 min). When reached, the call is force-ended and the caller hears a fallback message. Twilio still bills for the full duration up to this cap. A call also ends when its voice session reaches 60 minutes, so a value above `3600` has no effect. |
 | `whitelistedcallers` | string array | No | E.164-formatted caller-ID allowlist. **Non-empty** → only listed numbers reach the agent (others get a busy signal). **Empty** → all callers accepted (production default). Use to add only your own number while testing in production. |
 | `holdstrategy` | enum | No | What the caller hears during the ~5-8 sec window it takes the agent to connect. Options: `none`, `text`, `audio`, `music`, `audio_then_music`, `text_then_music`. *"X + background music"* options are the most polished. |
 | `holdtext` | string | Conditional | Required when `holdstrategy` ∈ {`text`, `text_then_music`}. TTS text: keep to 1 sentence (~5-8s spoken). Hard cap 3000 chars. Supports SSML tags (`<break>`, `<prosody>`, `<say-as>`). |

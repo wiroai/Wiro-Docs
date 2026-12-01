@@ -176,7 +176,7 @@ To gracefully end a realtime session, send `task_session_end`:
 
 After sending this, the server will process any remaining audio, send final cost/transcript events, and then emit `task_postprocess_end`. Wait for `task_postprocess_end` before closing the WebSocket.
 
-The server can also end a session on its own: after a period without speech, or after the turn that uses up your balance or reaches a [spend limit](/docs/spend-limits) (see below). It then sends the same closing events, ending with `task_postprocess_end`. The server never sends `task_session_end`; that message only goes from the client to the server.
+The server can also end a session on its own: after a period without speech, after 60 minutes, or after the turn that uses up your balance or reaches a [spend limit](/docs/spend-limits) (see below). It then sends the same closing events, ending with `task_postprocess_end`. The server never sends `task_session_end`; that message only goes from the client to the server.
 
 When a spend limit or the balance ends the session, the server first sends `task_session_stopped`, right after that turn's `task_cost`:
 
