@@ -4411,7 +4411,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           </tr>
                           <tr>
                             <td><code>task_stream_end</code></td>
-                            <td>Realtime session has ended: the model finished speaking or the session was closed</td>
+                            <td>The model finished its current output: a turn in a voice conversation, after which the session stays open for the next one, a segment in text-to-speech, or the transcript stream in speech-to-text</td>
                           </tr>
                           <tr>
                             <td><code>task_cost</code></td>
@@ -6062,7 +6062,7 @@ ws.onopen = function() {
   "tasktoken": "YOUR_SOCKET_ACCESS_TOKEN"
 }</code></pre>
                     <p>After sending this, the server will process any remaining audio, send final cost/transcript events, and then emit <code>task_postprocess_end</code>. Wait for <code>task_postprocess_end</code> before closing the WebSocket.</p>
-                    <p>The server can also end a session on its own: after a period without speech, or after the turn that uses up your balance or reaches a <a href="/docs/spend-limits" class="docs-link">spend limit</a> (see below). It then sends the same closing events, ending with <code>task_postprocess_end</code>. The server never sends <code>task_session_end</code>; that message only goes from the client to the server.</p>
+                    <p>The server can also end a session on its own: after a period without speech, after 60 minutes, or after the turn that uses up your balance or reaches a <a href="/docs/spend-limits" class="docs-link">spend limit</a> (see below). It then sends the same closing events, ending with <code>task_postprocess_end</code>. The server never sends <code>task_session_end</code>; that message only goes from the client to the server.</p>
                     <p>When a spend limit or the balance ends the session, the server first sends <code>task_session_stopped</code>, right after that turn's <code>task_cost</code>:</p>
                     <pre><code>{
   "type": "task_session_stopped",
@@ -32733,7 +32733,7 @@ Completing the required fields again reactivates it automatically.</p>
 <td><code>maxcallseconds</code></td>
 <td>number</td>
 <td>No</td>
-<td>Hard cap per call in seconds. Default <code>600</code> (10 min). When reached, the call is force-ended and the caller hears a fallback message. Twilio still bills for the full duration up to this cap.</td>
+<td>Hard cap per call in seconds. Default <code>600</code> (10 min). When reached, the call is force-ended and the caller hears a fallback message. Twilio still bills for the full duration up to this cap. A call also ends when its voice session reaches 60 minutes, so a value above <code>3600</code> has no effect.</td>
 </tr>
 <tr>
 <td><code>whitelistedcallers</code></td>
