@@ -1768,7 +1768,9 @@ data: {
                           </li>
                         </ol>
                         <p>Every model the gateway serves today, labelled and ready to paste one at a time; drop the <code>(Wiro)</code> part, or move it to the end, as you prefer. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
-                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-max
+                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-35b-a3b
+(Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -1783,7 +1785,7 @@ data: {
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash
@@ -1911,7 +1913,9 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                         <p>Every model the gateway serves today, with the context window for <code>CLAUDE_CODE_MAX_CONTEXT_TOKENS</code>. The same values come from <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a> as <code>max_input_tokens</code>. For a Wiro-hosted model that number is the prompt the GPU it runs on actually has room for, measured on the fleet. It is usually well below the window its checkpoint was built for, and below what its model card advertises. Set the variable to the number the catalog reports, not the card&rsquo;s.</p>
                         <pre class="pre-scroll"><code>Model ID                                     Context
 ----------------------------------------------------
+(Wiro) alibaba/qwen-4-35b-a3b                 983616
 (Wiro) alibaba/qwen-4-max                     983616
+(Wiro) amazon/ergo-v1                        1048568
 (Wiro) bytedance/seed-v2-1-turbo              256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
@@ -1926,7 +1930,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) deepseek/v4-pro                       1048576
 (Wiro) glm/5-2                               1048576
 (Wiro) glm/5-3                               1000000
-(Wiro) google/gemini-2-5-flash               1048576
+(Wiro) glm/5-4                               1048576
 (Wiro) google/gemini-3-5-flash               1048576
 (Wiro) google/gemini-3-5-flash-lite          1048576
 (Wiro) google/gemini-3-6-flash               1048576
@@ -2019,6 +2023,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
     "apiType": "chat-completions",
     "models": [
       {
+        "id": "alibaba/qwen-4-35b-a3b",
+        "name": "(Wiro) Qwen 4 35B-A3B",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 983616,
+        "maxOutputTokens": 262144
+      },
+      {
         "id": "alibaba/qwen-4-max",
         "name": "(Wiro) Qwen 4 Max",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -2026,6 +2039,15 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "vision": true,
         "maxInputTokens": 983616,
         "maxOutputTokens": 262144
+      },
+      {
+        "id": "amazon/ergo-v1",
+        "name": "(Wiro) Ergo 1.0",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "maxInputTokens": 1048568,
+        "maxOutputTokens": 131072
       },
       {
         "id": "bytedance/seed-v2-1-turbo",
@@ -2154,13 +2176,13 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "maxOutputTokens": 128000
       },
       {
-        "id": "google/gemini-2-5-flash",
-        "name": "(Wiro) Gemini 2.5 Flash",
+        "id": "glm/5-4",
+        "name": "(Wiro) GLM 5.4",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
         "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536
+        "maxOutputTokens": 131072
       },
       {
         "id": "google/gemini-3-5-flash",
@@ -2743,7 +2765,9 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                         <p>Every model the gateway serves today, with the context window Cline needs. The same numbers come from <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a> as <code>max_input_tokens</code> and <code>max_tokens</code>.</p>
                         <pre class="pre-scroll"><code>Model ID                                     Context  Max Output
 ----------------------------------------------------------------
+(Wiro) alibaba/qwen-4-35b-a3b                 983616      262144
 (Wiro) alibaba/qwen-4-max                     983616      262144
+(Wiro) amazon/ergo-v1                        1048568      131072
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
@@ -2758,7 +2782,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) deepseek/v4-pro                       1048576      384000
 (Wiro) glm/5-2                               1048576      128000
 (Wiro) glm/5-3                               1000000      128000
-(Wiro) google/gemini-2-5-flash               1048576       65536
+(Wiro) glm/5-4                               1048576      131072
 (Wiro) google/gemini-3-5-flash               1048576       65536
 (Wiro) google/gemini-3-5-flash-lite          1048576       65536
 (Wiro) google/gemini-3-6-flash               1048576       65536
@@ -2855,7 +2879,9 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         &quot;apiKey&quot;: &quot;YOUR_API_KEY:YOUR_API_SECRET&quot;,
         &quot;api&quot;: &quot;openai-completions&quot;,
         &quot;models&quot;: [
+          { &quot;id&quot;: &quot;(Wiro) alibaba/qwen-4-35b-a3b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen 4 35B-A3B&quot; },
           { &quot;id&quot;: &quot;(Wiro) alibaba/qwen-4-max&quot;, &quot;name&quot;: &quot;(Wiro) Qwen 4 Max&quot; },
+          { &quot;id&quot;: &quot;(Wiro) amazon/ergo-v1&quot;, &quot;name&quot;: &quot;(Wiro) Ergo 1.0&quot; },
           { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-1-turbo&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2.1 Turbo&quot; },
           { &quot;id&quot;: &quot;(Wiro) bytedance/seed-v2-pro&quot;, &quot;name&quot;: &quot;(Wiro) Seed V2 Pro&quot; },
           { &quot;id&quot;: &quot;(Wiro) claude/fable-5&quot;, &quot;name&quot;: &quot;(Wiro) Fable 5&quot; },
@@ -2870,7 +2896,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
           { &quot;id&quot;: &quot;(Wiro) deepseek/v4-pro&quot;, &quot;name&quot;: &quot;(Wiro) DeepSeek V4 Pro&quot; },
           { &quot;id&quot;: &quot;(Wiro) glm/5-2&quot;, &quot;name&quot;: &quot;(Wiro) GLM 5.2&quot; },
           { &quot;id&quot;: &quot;(Wiro) glm/5-3&quot;, &quot;name&quot;: &quot;(Wiro) GLM 5.3&quot; },
-          { &quot;id&quot;: &quot;(Wiro) google/gemini-2-5-flash&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 2.5 Flash&quot; },
+          { &quot;id&quot;: &quot;(Wiro) glm/5-4&quot;, &quot;name&quot;: &quot;(Wiro) GLM 5.4&quot; },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-5-flash&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3.5 Flash&quot; },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-5-flash-lite&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3.5 Flash-Lite&quot; },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-6-flash&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3.6 Flash&quot; },
@@ -2975,7 +3001,9 @@ hermes model</code></pre>
   base_url: &quot;https://llm.wiro.ai/v1&quot;
   api_key: &quot;YOUR_API_KEY:YOUR_API_SECRET&quot;</code></pre>
                         <p>Every model the gateway serves today. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
-                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-max
+                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-35b-a3b
+(Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -2990,7 +3018,7 @@ hermes model</code></pre>
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash
@@ -3106,7 +3134,7 @@ hermes model</code></pre>
                       </div>
                       <div class="mcp-setup-panel" id="llm-setup-openai-sdk">
                         <h3>OpenAI SDK</h3>
-                        <p>The official <a href="https://github.com/openai/openai-node" class="docs-link">openai</a> package talks to the gateway unchanged. Only <code>baseURL</code> moves. Everything below was run against every model the gateway serves.</p>
+                        <p>The official <a href="https://github.com/openai/openai-node" class="docs-link">openai</a> package talks to the gateway unchanged. Only <code>baseURL</code> moves. Everything below was run against the gateway.</p>
                         <ol class="docs-steps">
                           <li>
                             <strong>Install</strong> <span><code>npm i openai</code>. The Python package works the same way with <code>base_url</code>.</span>
@@ -3166,7 +3194,9 @@ const second = await client.chat.completions.create({
   model: &quot;(Wiro) openai/gpt-5-6-sol&quot;, max_completion_tokens: 512, tools, messages,
 });</code></pre>
                         <p>Every model the gateway serves today. The same set is in <a href="https://wiro.ai/models?categories=llm-tool-call" class="docs-link">the catalog</a> and behind <a href="#gateway-models" class="docs-link"><code>GET /v1/models</code></a>.</p>
-                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-max
+                        <pre class="pre-scroll"><code>(Wiro) alibaba/qwen-4-35b-a3b
+(Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -3181,7 +3211,7 @@ const second = await client.chat.completions.create({
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash

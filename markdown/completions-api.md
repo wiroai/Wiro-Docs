@@ -172,7 +172,9 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -187,7 +189,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash
@@ -369,7 +371,9 @@ Set the variable to the number the catalog reports, not the card's.
 ```
 Model ID                                     Context
 ----------------------------------------------------
+(Wiro) alibaba/qwen-4-35b-a3b                 983616
 (Wiro) alibaba/qwen-4-max                     983616
+(Wiro) amazon/ergo-v1                        1048568
 (Wiro) bytedance/seed-v2-1-turbo              256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
@@ -384,7 +388,7 @@ Model ID                                     Context
 (Wiro) deepseek/v4-pro                       1048576
 (Wiro) glm/5-2                               1048576
 (Wiro) glm/5-3                               1000000
-(Wiro) google/gemini-2-5-flash               1048576
+(Wiro) glm/5-4                               1048576
 (Wiro) google/gemini-3-5-flash               1048576
 (Wiro) google/gemini-3-5-flash-lite          1048576
 (Wiro) google/gemini-3-6-flash               1048576
@@ -486,6 +490,15 @@ extension required.
     "apiType": "chat-completions",
     "models": [
       {
+        "id": "alibaba/qwen-4-35b-a3b",
+        "name": "(Wiro) Qwen 4 35B-A3B",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 983616,
+        "maxOutputTokens": 262144
+      },
+      {
         "id": "alibaba/qwen-4-max",
         "name": "(Wiro) Qwen 4 Max",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -493,6 +506,15 @@ extension required.
         "vision": true,
         "maxInputTokens": 983616,
         "maxOutputTokens": 262144
+      },
+      {
+        "id": "amazon/ergo-v1",
+        "name": "(Wiro) Ergo 1.0",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "maxInputTokens": 1048568,
+        "maxOutputTokens": 131072
       },
       {
         "id": "bytedance/seed-v2-1-turbo",
@@ -621,13 +643,13 @@ extension required.
         "maxOutputTokens": 128000
       },
       {
-        "id": "google/gemini-2-5-flash",
-        "name": "(Wiro) Gemini 2.5 Flash",
+        "id": "glm/5-4",
+        "name": "(Wiro) GLM 5.4",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
         "maxInputTokens": 1048576,
-        "maxOutputTokens": 65536
+        "maxOutputTokens": 131072
       },
       {
         "id": "google/gemini-3-5-flash",
@@ -1254,7 +1276,9 @@ same numbers come from `GET /v1/models` as `max_input_tokens` and `max_tokens`.
 ```
 Model ID                                     Context  Max Output
 ----------------------------------------------------------------
+(Wiro) alibaba/qwen-4-35b-a3b                 983616      262144
 (Wiro) alibaba/qwen-4-max                     983616      262144
+(Wiro) amazon/ergo-v1                        1048568      131072
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
@@ -1269,7 +1293,7 @@ Model ID                                     Context  Max Output
 (Wiro) deepseek/v4-pro                       1048576      384000
 (Wiro) glm/5-2                               1048576      128000
 (Wiro) glm/5-3                               1000000      128000
-(Wiro) google/gemini-2-5-flash               1048576       65536
+(Wiro) glm/5-4                               1048576      131072
 (Wiro) google/gemini-3-5-flash               1048576       65536
 (Wiro) google/gemini-3-5-flash-lite          1048576       65536
 (Wiro) google/gemini-3-6-flash               1048576       65536
@@ -1379,7 +1403,9 @@ array. The same set is in the catalog and behind `GET /v1/models`.
         "apiKey": "YOUR_API_KEY:YOUR_API_SECRET",
         "api": "openai-completions",
         "models": [
+          { "id": "(Wiro) alibaba/qwen-4-35b-a3b", "name": "(Wiro) Qwen 4 35B-A3B" },
           { "id": "(Wiro) alibaba/qwen-4-max", "name": "(Wiro) Qwen 4 Max" },
+          { "id": "(Wiro) amazon/ergo-v1", "name": "(Wiro) Ergo 1.0" },
           { "id": "(Wiro) bytedance/seed-v2-1-turbo", "name": "(Wiro) Seed V2.1 Turbo" },
           { "id": "(Wiro) bytedance/seed-v2-pro", "name": "(Wiro) Seed V2 Pro" },
           { "id": "(Wiro) claude/fable-5", "name": "(Wiro) Fable 5" },
@@ -1394,7 +1420,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) deepseek/v4-pro", "name": "(Wiro) DeepSeek V4 Pro" },
           { "id": "(Wiro) glm/5-2", "name": "(Wiro) GLM 5.2" },
           { "id": "(Wiro) glm/5-3", "name": "(Wiro) GLM 5.3" },
-          { "id": "(Wiro) google/gemini-2-5-flash", "name": "(Wiro) Gemini 2.5 Flash" },
+          { "id": "(Wiro) glm/5-4", "name": "(Wiro) GLM 5.4" },
           { "id": "(Wiro) google/gemini-3-5-flash", "name": "(Wiro) Gemini 3.5 Flash" },
           { "id": "(Wiro) google/gemini-3-5-flash-lite", "name": "(Wiro) Gemini 3.5 Flash-Lite" },
           { "id": "(Wiro) google/gemini-3-6-flash", "name": "(Wiro) Gemini 3.6 Flash" },
@@ -1528,7 +1554,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -1543,7 +1571,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash
@@ -1674,8 +1702,7 @@ as many turns as the task needs.
 ### OpenAI SDK
 
 The official `openai` package talks to the gateway unchanged. Only
-`baseURL` moves. Everything below was run against every model the gateway
-serves.
+`baseURL` moves. Everything below was run against the gateway.
 
 1. **Install**: `npm i openai`. The Python package works the same way with
    `base_url`.
@@ -1750,7 +1777,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
+(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
+(Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
 (Wiro) bytedance/seed-v2-pro
 (Wiro) claude/fable-5
@@ -1765,7 +1794,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) deepseek/v4-pro
 (Wiro) glm/5-2
 (Wiro) glm/5-3
-(Wiro) google/gemini-2-5-flash
+(Wiro) glm/5-4
 (Wiro) google/gemini-3-5-flash
 (Wiro) google/gemini-3-5-flash-lite
 (Wiro) google/gemini-3-6-flash
