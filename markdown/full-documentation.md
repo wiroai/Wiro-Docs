@@ -2585,7 +2585,7 @@ Model ID                                     Context
 (Wiro) deepseek/v4-pro                       1048576
 (Wiro) glm/5-2                               1048576
 (Wiro) glm/5-3                               1000000
-(Wiro) glm/5-4                               1048576
+(Wiro) glm/5-4                               1048566
 (Wiro) google/gemini-3-5-flash               1048576
 (Wiro) google/gemini-3-5-flash-lite          1048576
 (Wiro) google/gemini-3-6-flash               1048576
@@ -2845,7 +2845,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "maxInputTokens": 1048566,
         "maxOutputTokens": 131072
       },
       {
@@ -3490,7 +3490,7 @@ Model ID                                     Context  Max Output
 (Wiro) deepseek/v4-pro                       1048576      384000
 (Wiro) glm/5-2                               1048576      128000
 (Wiro) glm/5-3                               1000000      128000
-(Wiro) glm/5-4                               1048576      131072
+(Wiro) glm/5-4                               1048566      131072
 (Wiro) google/gemini-3-5-flash               1048576       65536
 (Wiro) google/gemini-3-5-flash-lite          1048576       65536
 (Wiro) google/gemini-3-6-flash               1048576       65536
