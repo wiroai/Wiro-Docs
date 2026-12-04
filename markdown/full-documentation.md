@@ -2847,8 +2847,8 @@ extension required.
         "toolCalling": true,
         "vision": false,
         "contextWindow": 1048576,
-        "maxInputTokens": 920576,
-        "maxOutputTokens": 128000
+        "maxInputTokens": 917504,
+        "maxOutputTokens": 131072
       },
       {
         "id": "glm/5-3",
@@ -2857,8 +2857,8 @@ extension required.
         "toolCalling": true,
         "vision": true,
         "contextWindow": 1048576,
-        "maxInputTokens": 920576,
-        "maxOutputTokens": 128000
+        "maxInputTokens": 917504,
+        "maxOutputTokens": 131072
       },
       {
         "id": "glm/5-4",
@@ -3599,8 +3599,8 @@ Model ID                                     Context  Max Output
 (Wiro) deepseek/v4-1-flash-economy           1000000      384000
 (Wiro) deepseek/v4-flash                     1048566      384000
 (Wiro) deepseek/v4-pro                       1048566      384000
-(Wiro) glm/5-2                               1048566      128000
-(Wiro) glm/5-3                               1048566      128000
+(Wiro) glm/5-2                               1048566      131072
+(Wiro) glm/5-3                               1048566      131072
 (Wiro) glm/5-4                               1048566      131072
 (Wiro) google/gemini-3-5-flash               1048576       65536
 (Wiro) google/gemini-3-5-flash-lite          1048576       65536
@@ -3737,8 +3737,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) deepseek/v4-1-flash-economy", "name": "(Wiro) DeepSeek V4.1 Flash Economy", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-flash", "name": "(Wiro) DeepSeek V4 Flash", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
           { "id": "(Wiro) deepseek/v4-pro", "name": "(Wiro) DeepSeek V4 Pro", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
-          { "id": "(Wiro) glm/5-2", "name": "(Wiro) GLM 5.2", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 128000, "input": ["text"] },
-          { "id": "(Wiro) glm/5-3", "name": "(Wiro) GLM 5.3", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) glm/5-2", "name": "(Wiro) GLM 5.2", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 131072, "input": ["text"] },
+          { "id": "(Wiro) glm/5-3", "name": "(Wiro) GLM 5.3", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 131072, "input": ["text", "image"] },
           { "id": "(Wiro) glm/5-4", "name": "(Wiro) GLM 5.4", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 131072, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-5-flash", "name": "(Wiro) Gemini 3.5 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-5-flash-lite", "name": "(Wiro) Gemini 3.5 Flash-Lite", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
