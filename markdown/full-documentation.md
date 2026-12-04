@@ -2570,7 +2570,7 @@ Model ID                                     Context
 ----------------------------------------------------
 (Wiro) alibaba/qwen-4-35b-a3b                 983616
 (Wiro) alibaba/qwen-4-max                     983616
-(Wiro) amazon/ergo-v1                        1048568
+(Wiro) amazon/ergo-v1                        1048400
 (Wiro) bytedance/seed-v2-1-turbo              256000
 (Wiro) bytedance/seed-v2-pro                  256000
 (Wiro) claude/fable-5                        1000000
@@ -2581,10 +2581,10 @@ Model ID                                     Context
 (Wiro) claude/sonnet-5                       1000000
 (Wiro) deepseek/v4-1-flash                   1000000
 (Wiro) deepseek/v4-1-flash-economy           1000000
-(Wiro) deepseek/v4-flash                     1048576
-(Wiro) deepseek/v4-pro                       1048576
-(Wiro) glm/5-2                               1048576
-(Wiro) glm/5-3                               1000000
+(Wiro) deepseek/v4-flash                     1048566
+(Wiro) deepseek/v4-pro                       1048566
+(Wiro) glm/5-2                               1048566
+(Wiro) glm/5-3                               1048566
 (Wiro) glm/5-4                               1048566
 (Wiro) google/gemini-3-5-flash               1048576
 (Wiro) google/gemini-3-5-flash-lite          1048576
@@ -2692,7 +2692,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 983616,
+        "contextWindow": 1000000,
+        "maxInputTokens": 737856,
         "maxOutputTokens": 262144
       },
       {
@@ -2701,7 +2702,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 983616,
+        "contextWindow": 1000000,
+        "maxInputTokens": 737856,
         "maxOutputTokens": 262144
       },
       {
@@ -2710,7 +2712,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 1048568,
+        "contextWindow": 1048568,
+        "maxInputTokens": 917496,
         "maxOutputTokens": 131072
       },
       {
@@ -2719,7 +2722,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 256000,
+        "contextWindow": 256000,
+        "maxInputTokens": 190464,
         "maxOutputTokens": 65536
       },
       {
@@ -2728,7 +2732,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 256000,
+        "contextWindow": 256000,
+        "maxInputTokens": 190464,
         "maxOutputTokens": 65536
       },
       {
@@ -2737,7 +2742,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2746,7 +2752,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2755,7 +2762,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2764,7 +2772,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2773,7 +2782,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2782,7 +2792,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
         "maxOutputTokens": 128000
       },
       {
@@ -2791,7 +2802,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 616000,
         "maxOutputTokens": 384000
       },
       {
@@ -2800,7 +2812,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1000000,
+        "maxInputTokens": 616000,
         "maxOutputTokens": 384000
       },
       {
@@ -2809,7 +2822,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 664576,
         "maxOutputTokens": 384000
       },
       {
@@ -2818,7 +2832,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 664576,
         "maxOutputTokens": 384000
       },
       {
@@ -2827,7 +2842,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 920576,
         "maxOutputTokens": 128000
       },
       {
@@ -2836,7 +2852,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1000000,
+        "contextWindow": 1048576,
+        "maxInputTokens": 920576,
         "maxOutputTokens": 128000
       },
       {
@@ -2845,7 +2862,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048566,
+        "contextWindow": 1048576,
+        "maxInputTokens": 917504,
         "maxOutputTokens": 131072
       },
       {
@@ -2854,7 +2872,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2863,7 +2882,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2872,7 +2892,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2881,7 +2902,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2890,7 +2912,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2899,7 +2922,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2908,7 +2932,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2917,7 +2942,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2926,7 +2952,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2935,7 +2962,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2944,7 +2972,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
         "maxOutputTokens": 65536
       },
       {
@@ -2953,6 +2982,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 19456,
         "maxInputTokens": 11264,
         "maxOutputTokens": 8192
       },
@@ -2962,6 +2992,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 53248,
         "maxInputTokens": 51200,
         "maxOutputTokens": 2048
       },
@@ -2971,6 +3002,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 19456,
         "maxInputTokens": 17408,
         "maxOutputTokens": 2048
       },
@@ -2980,6 +3012,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 37888,
         "maxInputTokens": 35840,
         "maxOutputTokens": 2048
       },
@@ -2989,8 +3022,9 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 1048576
+        "contextWindow": 1048576,
+        "maxInputTokens": 917504,
+        "maxOutputTokens": 131072
       },
       {
         "id": "moonshot/kimi-k3-1-pro-prime",
@@ -2998,8 +3032,9 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1048576,
-        "maxOutputTokens": 1048576
+        "contextWindow": 1048576,
+        "maxInputTokens": 917504,
+        "maxOutputTokens": 131072
       },
       {
         "id": "openai/gpt-5-2",
@@ -3007,6 +3042,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 400000,
         "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
@@ -3016,7 +3052,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 984464,
         "maxOutputTokens": 65536
       },
       {
@@ -3025,6 +3062,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 400000,
         "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
@@ -3034,6 +3072,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 400000,
         "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
@@ -3043,7 +3082,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 984464,
         "maxOutputTokens": 65536
       },
       {
@@ -3052,7 +3092,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 984464,
         "maxOutputTokens": 65536
       },
       {
@@ -3061,7 +3102,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 984464,
         "maxOutputTokens": 65536
       },
       {
@@ -3070,7 +3112,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 984464,
         "maxOutputTokens": 65536
       },
       {
@@ -3079,6 +3122,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 400000,
         "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
@@ -3088,6 +3132,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 400000,
         "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
@@ -3097,7 +3142,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -3106,7 +3152,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -3115,6 +3162,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 1050000,
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
@@ -3124,6 +3172,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
+        "contextWindow": 1050000,
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
@@ -3133,7 +3182,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -3142,7 +3192,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -3151,7 +3202,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 1050000,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
         "maxOutputTokens": 128000
       },
       {
@@ -3160,6 +3212,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 34816,
         "maxInputTokens": 32768,
         "maxOutputTokens": 2048
       },
@@ -3169,6 +3222,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 34816,
         "maxInputTokens": 32768,
         "maxOutputTokens": 2048
       },
@@ -3178,6 +3232,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 31744,
         "maxInputTokens": 29696,
         "maxOutputTokens": 2048
       },
@@ -3187,6 +3242,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 19456,
         "maxInputTokens": 17408,
         "maxOutputTokens": 2048
       },
@@ -3196,6 +3252,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 34816,
         "maxInputTokens": 32768,
         "maxOutputTokens": 2048
       },
@@ -3205,6 +3262,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 34816,
         "maxInputTokens": 32768,
         "maxOutputTokens": 2048
       },
@@ -3214,6 +3272,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 19456,
         "maxInputTokens": 17408,
         "maxOutputTokens": 2048
       },
@@ -3223,6 +3282,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 34816,
         "maxInputTokens": 32768,
         "maxOutputTokens": 2048
       },
@@ -3232,6 +3292,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 11264,
         "maxInputTokens": 7168,
         "maxOutputTokens": 4096
       },
@@ -3241,6 +3302,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 11264,
         "maxInputTokens": 7168,
         "maxOutputTokens": 4096
       },
@@ -3250,6 +3312,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 21504,
         "maxInputTokens": 17408,
         "maxOutputTokens": 4096
       },
@@ -3259,6 +3322,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3268,6 +3332,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3277,6 +3342,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 89088,
         "maxInputTokens": 72704,
         "maxOutputTokens": 16384
       },
@@ -3286,6 +3352,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 89088,
         "maxInputTokens": 72704,
         "maxOutputTokens": 16384
       },
@@ -3295,6 +3362,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3304,6 +3372,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3313,6 +3382,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3322,6 +3392,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3331,6 +3402,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
       },
@@ -3340,6 +3412,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 143360,
         "maxInputTokens": 126976,
         "maxOutputTokens": 16384
       },
@@ -3349,6 +3422,7 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
+        "contextWindow": 23552,
         "maxInputTokens": 15360,
         "maxOutputTokens": 8192
       },
@@ -3358,7 +3432,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 2000000,
+        "contextWindow": 2000000,
+        "maxInputTokens": 1934464,
         "maxOutputTokens": 65536
       },
       {
@@ -3367,7 +3442,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 2000000,
+        "contextWindow": 2000000,
+        "maxInputTokens": 1934464,
         "maxOutputTokens": 65536
       },
       {
@@ -3376,7 +3452,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 500000,
+        "contextWindow": 500000,
+        "maxInputTokens": 434464,
         "maxOutputTokens": 65536
       }
     ]
@@ -3387,17 +3464,25 @@ extension required.
 - `id`: the lowercase `owner/model` from `GET /v1/models`.
 - `name`: a free label, shown in the picker.
 - `url`: the **full endpoint**, not the base URL. Every model repeats it.
-- `toolCalling`, `vision`, `maxInputTokens`, `maxOutputTokens` come from
+- `toolCalling`, `vision`, `contextWindow`, `maxOutputTokens` come from
   `GET /v1/models/{owner}/{model}`: `capabilities.function_tools`,
-  `capabilities.input_modalities`, `max_input_tokens`, `max_tokens`. Do not
+  `capabilities.input_modalities`, `context_length`, `max_tokens`. Do not
   guess.
+- `maxInputTokens` is the smaller of `max_input_tokens` and `context_length`
+  minus `max_tokens`. VS Code fits the prompt and the answer into
+  `contextWindow` together, so it sends no more than the window minus
+  `maxOutputTokens`. A Wiro-hosted model's `context_length` is the input it
+  admits, and its answer comes on top: its `contextWindow` is `context_length`
+  plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
+  may answer with its whole window, so its two entries reserve 131,072 tokens
+  for the answer instead.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
-  model omits it, before any request reaches the gateway. Take the number from
-  `max_input_tokens`; every catalog model reports one. For a Wiro-hosted model
-  the number is the input that deployment actually admits, measured on the
-  running fleet -- not the model family's advertised maximum, and not the window
-  of the checkpoint either.
+  model omits it, before any request reaches the gateway. Work it out from
+  `max_input_tokens` as above; every catalog model reports one. For a
+  Wiro-hosted model the number is the input that deployment actually admits,
+  measured on the running fleet -- not the model family's advertised maximum,
+  and not the window of the checkpoint either.
   Qwen2.5 7B reports 32,768, which is what its shipped configuration sets
   although its card says 131,072; Qwen3.8 27B reports 25,600 even though the
   checkpoint it runs was built for 262,144, because that is roughly how much
@@ -3475,7 +3560,7 @@ Model ID                                     Context  Max Output
 ----------------------------------------------------------------
 (Wiro) alibaba/qwen-4-35b-a3b                 983616      262144
 (Wiro) alibaba/qwen-4-max                     983616      262144
-(Wiro) amazon/ergo-v1                        1048568      131072
+(Wiro) amazon/ergo-v1                        1048400      131072
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
 (Wiro) bytedance/seed-v2-pro                  256000       65536
 (Wiro) claude/fable-5                        1000000      128000
@@ -3486,10 +3571,10 @@ Model ID                                     Context  Max Output
 (Wiro) claude/sonnet-5                       1000000      128000
 (Wiro) deepseek/v4-1-flash                   1000000      384000
 (Wiro) deepseek/v4-1-flash-economy           1000000      384000
-(Wiro) deepseek/v4-flash                     1048576      384000
-(Wiro) deepseek/v4-pro                       1048576      384000
-(Wiro) glm/5-2                               1048576      128000
-(Wiro) glm/5-3                               1000000      128000
+(Wiro) deepseek/v4-flash                     1048566      384000
+(Wiro) deepseek/v4-pro                       1048566      384000
+(Wiro) glm/5-2                               1048566      128000
+(Wiro) glm/5-3                               1048566      128000
 (Wiro) glm/5-4                               1048566      131072
 (Wiro) google/gemini-3-5-flash               1048576       65536
 (Wiro) google/gemini-3-5-flash-lite          1048576       65536
@@ -3582,7 +3667,14 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
 5. **List the models**: each entry takes an `id` and a display `name`. The
    `id` is what reaches the gateway, so the `(Wiro)` label is optional there
    and stripped on arrival; the `name` is only ever shown to you. Both carry it
-   below so the CLI and the picker read the same.
+   below so the CLI and the picker read the same. The limits come from
+   `GET /v1/models/{owner}/{model}`: `contextWindow` is `context_length`,
+   `contextTokens` is `max_input_tokens` where the model admits less input than
+   its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
+   `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
+   `context_length` plus `max_tokens`, since its answer comes on top of the
+   input it admits. Leave them out and OpenClaw assumes a 200,000-token window,
+   32,768 output tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -3600,83 +3692,83 @@ array. The same set is in the catalog and behind `GET /v1/models`.
         "apiKey": "YOUR_API_KEY:YOUR_API_SECRET",
         "api": "openai-completions",
         "models": [
-          { "id": "(Wiro) alibaba/qwen-4-35b-a3b", "name": "(Wiro) Qwen 4 35B-A3B" },
-          { "id": "(Wiro) alibaba/qwen-4-max", "name": "(Wiro) Qwen 4 Max" },
-          { "id": "(Wiro) amazon/ergo-v1", "name": "(Wiro) Ergo 1.0" },
-          { "id": "(Wiro) bytedance/seed-v2-1-turbo", "name": "(Wiro) Seed V2.1 Turbo" },
-          { "id": "(Wiro) bytedance/seed-v2-pro", "name": "(Wiro) Seed V2 Pro" },
-          { "id": "(Wiro) claude/fable-5", "name": "(Wiro) Fable 5" },
-          { "id": "(Wiro) claude/fable-5-1", "name": "(Wiro) Fable 5.1" },
-          { "id": "(Wiro) claude/fable-5-2", "name": "(Wiro) Fable 5.2" },
-          { "id": "(Wiro) claude/opus-5", "name": "(Wiro) Opus 5" },
-          { "id": "(Wiro) claude/opus-5-5", "name": "(Wiro) Opus 5.5" },
-          { "id": "(Wiro) claude/sonnet-5", "name": "(Wiro) Sonnet 5" },
-          { "id": "(Wiro) deepseek/v4-1-flash", "name": "(Wiro) DeepSeek V4.1 Flash" },
-          { "id": "(Wiro) deepseek/v4-1-flash-economy", "name": "(Wiro) DeepSeek V4.1 Flash Economy" },
-          { "id": "(Wiro) deepseek/v4-flash", "name": "(Wiro) DeepSeek V4 Flash" },
-          { "id": "(Wiro) deepseek/v4-pro", "name": "(Wiro) DeepSeek V4 Pro" },
-          { "id": "(Wiro) glm/5-2", "name": "(Wiro) GLM 5.2" },
-          { "id": "(Wiro) glm/5-3", "name": "(Wiro) GLM 5.3" },
-          { "id": "(Wiro) glm/5-4", "name": "(Wiro) GLM 5.4" },
-          { "id": "(Wiro) google/gemini-3-5-flash", "name": "(Wiro) Gemini 3.5 Flash" },
-          { "id": "(Wiro) google/gemini-3-5-flash-lite", "name": "(Wiro) Gemini 3.5 Flash-Lite" },
-          { "id": "(Wiro) google/gemini-3-6-flash", "name": "(Wiro) Gemini 3.6 Flash" },
-          { "id": "(Wiro) google/gemini-3-7-flash", "name": "(Wiro) Gemini 3.7 Flash" },
-          { "id": "(Wiro) google/gemini-3-8-flash", "name": "(Wiro) Gemini 3.8 Flash" },
-          { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash" },
-          { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro" },
-          { "id": "(Wiro) google/gemini-4-argon", "name": "(Wiro) Gemini 4 Argon" },
-          { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon" },
-          { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen" },
-          { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon" },
-          { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT" },
-          { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct" },
-          { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3" },
-          { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct" },
-          { "id": "(Wiro) moonshot/kimi-k3-1-pro", "name": "(Wiro) Kimi K3.1 Pro" },
-          { "id": "(Wiro) moonshot/kimi-k3-1-pro-prime", "name": "(Wiro) Kimi K3.1 Pro Prime" },
-          { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2" },
-          { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4" },
-          { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini" },
-          { "id": "(Wiro) openai/gpt-5-4-nano", "name": "(Wiro) GPT-5.4 Nano" },
-          { "id": "(Wiro) openai/gpt-5-5", "name": "(Wiro) GPT-5.5" },
-          { "id": "(Wiro) openai/gpt-5-6-luna", "name": "(Wiro) GPT-5.6 Luna" },
-          { "id": "(Wiro) openai/gpt-5-6-sol", "name": "(Wiro) GPT-5.6 Sol" },
-          { "id": "(Wiro) openai/gpt-5-6-terra", "name": "(Wiro) GPT-5.6 Terra" },
-          { "id": "(Wiro) openai/gpt-5-mini", "name": "(Wiro) GPT-5 Mini" },
-          { "id": "(Wiro) openai/gpt-5-nano", "name": "(Wiro) GPT-5 Nano" },
-          { "id": "(Wiro) openai/gpt-6-1-sol", "name": "(Wiro) GPT-6.1 Sol" },
-          { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra" },
-          { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra" },
-          { "id": "(Wiro) openai/gpt-6-2-sol", "name": "(Wiro) GPT-6.2 Sol" },
-          { "id": "(Wiro) openai/gpt-6-astra", "name": "(Wiro) GPT-6 Astra" },
-          { "id": "(Wiro) openai/gpt-6-luna", "name": "(Wiro) GPT-6 Luna" },
-          { "id": "(Wiro) openai/gpt-6-sol", "name": "(Wiro) GPT-6 Sol" },
-          { "id": "(Wiro) qwen/qwen2-5-0-5b-instruct", "name": "(Wiro) Qwen2.5 0.5B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-1-5b-instruct", "name": "(Wiro) Qwen2.5 1.5B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-14b-instruct", "name": "(Wiro) Qwen2.5 14B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-32b-instruct", "name": "(Wiro) Qwen2.5 32B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-3b-instruct", "name": "(Wiro) Qwen2.5 3B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-7b-instruct", "name": "(Wiro) Qwen2.5 7B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-coder-32b-instruct", "name": "(Wiro) Qwen2.5 Coder 32B Instruct" },
-          { "id": "(Wiro) qwen/qwen2-5-coder-7b-instruct", "name": "(Wiro) Qwen2.5 Coder 7B Instruct" },
-          { "id": "(Wiro) qwen/qwen3-30b-a3b", "name": "(Wiro) Qwen3 30B A3B" },
-          { "id": "(Wiro) qwen/qwen3-30b-a3b-thinking-2507", "name": "(Wiro) Qwen3 30B A3B Thinking" },
-          { "id": "(Wiro) qwen/qwen3-32b", "name": "(Wiro) Qwen3 32B" },
-          { "id": "(Wiro) qwen/qwen3-5-27b", "name": "(Wiro) Qwen3.5 27B" },
-          { "id": "(Wiro) qwen/qwen3-5-27b-heretic", "name": "(Wiro) Qwen3.5 27B Heretic" },
-          { "id": "(Wiro) qwen/qwen3-5-4b", "name": "(Wiro) Qwen3.5 4B" },
-          { "id": "(Wiro) qwen/qwen3-5-4b-heretic", "name": "(Wiro) Qwen3.5 4B Heretic" },
-          { "id": "(Wiro) qwen/qwen3-5-9b", "name": "(Wiro) Qwen3.5 9B" },
-          { "id": "(Wiro) qwen/qwen3-5-9b-heretic", "name": "(Wiro) Qwen3.5 9B Heretic" },
-          { "id": "(Wiro) qwen/qwen3-6-27b", "name": "(Wiro) Qwen3.6 27B" },
-          { "id": "(Wiro) qwen/qwen3-8-27b", "name": "(Wiro) Qwen3.8 27B" },
-          { "id": "(Wiro) qwen/qwen3-8-27b-obliterated", "name": "(Wiro) Qwen3.8 27B Obliterated" },
-          { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored" },
-          { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview" },
-          { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast" },
-          { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20" },
-          { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5" }
+          { "id": "(Wiro) alibaba/qwen-4-35b-a3b", "name": "(Wiro) Qwen 4 35B-A3B", "contextWindow": 1000000, "contextTokens": 983616, "maxTokens": 262144, "input": ["text", "image"] },
+          { "id": "(Wiro) alibaba/qwen-4-max", "name": "(Wiro) Qwen 4 Max", "contextWindow": 1000000, "contextTokens": 983616, "maxTokens": 262144, "input": ["text", "image"] },
+          { "id": "(Wiro) amazon/ergo-v1", "name": "(Wiro) Ergo 1.0", "contextWindow": 1048568, "contextTokens": 1048400, "maxTokens": 131072, "input": ["text"] },
+          { "id": "(Wiro) bytedance/seed-v2-1-turbo", "name": "(Wiro) Seed V2.1 Turbo", "contextWindow": 256000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) bytedance/seed-v2-pro", "name": "(Wiro) Seed V2 Pro", "contextWindow": 256000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/fable-5", "name": "(Wiro) Fable 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/fable-5-1", "name": "(Wiro) Fable 5.1", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/fable-5-2", "name": "(Wiro) Fable 5.2", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/opus-5", "name": "(Wiro) Opus 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/opus-5-5", "name": "(Wiro) Opus 5.5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/sonnet-5", "name": "(Wiro) Sonnet 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) deepseek/v4-1-flash", "name": "(Wiro) DeepSeek V4.1 Flash", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
+          { "id": "(Wiro) deepseek/v4-1-flash-economy", "name": "(Wiro) DeepSeek V4.1 Flash Economy", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
+          { "id": "(Wiro) deepseek/v4-flash", "name": "(Wiro) DeepSeek V4 Flash", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
+          { "id": "(Wiro) deepseek/v4-pro", "name": "(Wiro) DeepSeek V4 Pro", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
+          { "id": "(Wiro) glm/5-2", "name": "(Wiro) GLM 5.2", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 128000, "input": ["text"] },
+          { "id": "(Wiro) glm/5-3", "name": "(Wiro) GLM 5.3", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) glm/5-4", "name": "(Wiro) GLM 5.4", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 131072, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-5-flash", "name": "(Wiro) Gemini 3.5 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-5-flash-lite", "name": "(Wiro) Gemini 3.5 Flash-Lite", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-6-flash", "name": "(Wiro) Gemini 3.6 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-7-flash", "name": "(Wiro) Gemini 3.7 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-8-flash", "name": "(Wiro) Gemini 3.8 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-argon", "name": "(Wiro) Gemini 4 Argon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 19456, "contextTokens": 11264, "maxTokens": 8192, "input": ["text"] },
+          { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct", "contextWindow": 53248, "contextTokens": 51200, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct", "contextWindow": 37888, "contextTokens": 35840, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) moonshot/kimi-k3-1-pro", "name": "(Wiro) Kimi K3.1 Pro", "contextWindow": 1048576, "maxTokens": 1048576, "input": ["text", "image"] },
+          { "id": "(Wiro) moonshot/kimi-k3-1-pro-prime", "name": "(Wiro) Kimi K3.1 Pro Prime", "contextWindow": 1048576, "maxTokens": 1048576, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-4-nano", "name": "(Wiro) GPT-5.4 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-5", "name": "(Wiro) GPT-5.5", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-6-luna", "name": "(Wiro) GPT-5.6 Luna", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-6-sol", "name": "(Wiro) GPT-5.6 Sol", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-6-terra", "name": "(Wiro) GPT-5.6 Terra", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-mini", "name": "(Wiro) GPT-5 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-nano", "name": "(Wiro) GPT-5 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-1-sol", "name": "(Wiro) GPT-6.1 Sol", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-2-sol", "name": "(Wiro) GPT-6.2 Sol", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-astra", "name": "(Wiro) GPT-6 Astra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-luna", "name": "(Wiro) GPT-6 Luna", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-sol", "name": "(Wiro) GPT-6 Sol", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) qwen/qwen2-5-0-5b-instruct", "name": "(Wiro) Qwen2.5 0.5B Instruct", "contextWindow": 34816, "contextTokens": 32768, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-1-5b-instruct", "name": "(Wiro) Qwen2.5 1.5B Instruct", "contextWindow": 34816, "contextTokens": 32768, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-14b-instruct", "name": "(Wiro) Qwen2.5 14B Instruct", "contextWindow": 31744, "contextTokens": 29696, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-32b-instruct", "name": "(Wiro) Qwen2.5 32B Instruct", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-3b-instruct", "name": "(Wiro) Qwen2.5 3B Instruct", "contextWindow": 34816, "contextTokens": 32768, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-7b-instruct", "name": "(Wiro) Qwen2.5 7B Instruct", "contextWindow": 34816, "contextTokens": 32768, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-coder-32b-instruct", "name": "(Wiro) Qwen2.5 Coder 32B Instruct", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen2-5-coder-7b-instruct", "name": "(Wiro) Qwen2.5 Coder 7B Instruct", "contextWindow": 34816, "contextTokens": 32768, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-30b-a3b", "name": "(Wiro) Qwen3 30B A3B", "contextWindow": 11264, "contextTokens": 7168, "maxTokens": 4096, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-30b-a3b-thinking-2507", "name": "(Wiro) Qwen3 30B A3B Thinking", "contextWindow": 11264, "contextTokens": 7168, "maxTokens": 4096, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-32b", "name": "(Wiro) Qwen3 32B", "contextWindow": 21504, "contextTokens": 17408, "maxTokens": 4096, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-27b", "name": "(Wiro) Qwen3.5 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-27b-heretic", "name": "(Wiro) Qwen3.5 27B Heretic", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-4b", "name": "(Wiro) Qwen3.5 4B", "contextWindow": 89088, "contextTokens": 72704, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-4b-heretic", "name": "(Wiro) Qwen3.5 4B Heretic", "contextWindow": 89088, "contextTokens": 72704, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-9b", "name": "(Wiro) Qwen3.5 9B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-9b-heretic", "name": "(Wiro) Qwen3.5 9B Heretic", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-6-27b", "name": "(Wiro) Qwen3.6 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-8-27b", "name": "(Wiro) Qwen3.8 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-8-27b-obliterated", "name": "(Wiro) Qwen3.8 27B Obliterated", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored", "contextWindow": 143360, "contextTokens": 126976, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 23552, "contextTokens": 15360, "maxTokens": 8192, "input": ["text"] },
+          { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5", "contextWindow": 500000, "maxTokens": 65536, "input": ["text", "image"] }
         ]
       }
     }
@@ -3880,7 +3972,7 @@ That path is for macOS and Linux. On Windows the folder is
     { "name": "xai/grok-4-1-fast", "context_limit": 2000000 },
     { "name": "deepseek/v4-pro", "context_limit": 1048576 },
     { "name": "moonshot/kimi-k3-1-pro", "context_limit": 1048576 },
-    { "name": "glm/5-3", "context_limit": 1000000 }
+    { "name": "glm/5-3", "context_limit": 1048576 }
   ],
   "supports_streaming": true,
   "requires_auth": true,
