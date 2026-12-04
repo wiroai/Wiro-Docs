@@ -2442,6 +2442,8 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) qwen/qwen3-8-27b
 (Wiro) qwen/qwen3-8-27b-obliterated
 (Wiro) qwen/qwen3-8-27b-uncensored
+(Wiro) qwen/qwen4-35b-a3b-obliterated
+(Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
@@ -2641,6 +2643,8 @@ Model ID                                     Context
 (Wiro) qwen/qwen3-8-27b                        25600
 (Wiro) qwen/qwen3-8-27b-obliterated            25600
 (Wiro) qwen/qwen3-8-27b-uncensored            126976
+(Wiro) qwen/qwen4-35b-a3b-obliterated        1047552
+(Wiro) qwen/qwen4-35b-a3b-uncensored         1047552
 (Wiro) ricursiveai/ripple-65b-preview          15360
 (Wiro) xai/grok-4-1-fast                     2000000
 (Wiro) xai/grok-4-20                         2000000
@@ -3417,6 +3421,26 @@ extension required.
         "maxOutputTokens": 16384
       },
       {
+        "id": "qwen/qwen4-35b-a3b-obliterated",
+        "name": "(Wiro) Qwen4 35B-A3B Obliterated",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "qwen/qwen4-35b-a3b-uncensored",
+        "name": "(Wiro) Qwen4 35B-A3B Uncensored",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
+        "maxOutputTokens": 65536
+      },
+      {
         "id": "ricursiveai/ripple-65b-preview",
         "name": "(Wiro) Ripple-65B Preview",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -3475,7 +3499,9 @@ extension required.
   admits, and its answer comes on top: its `contextWindow` is `context_length`
   plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
   may answer with its whole window, so its two entries reserve 131,072 tokens
-  for the answer instead.
+  for the answer instead. The two Qwen4 35B-A3B rows answer inside their
+  1,048,576-token window, so their `contextWindow` is that window and their
+  `maxInputTokens` keeps 65,536 tokens of it for the answer.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
   model omits it, before any request reaches the gateway. Work it out from
@@ -3631,6 +3657,8 @@ Model ID                                     Context  Max Output
 (Wiro) qwen/qwen3-8-27b                        25600       16384
 (Wiro) qwen/qwen3-8-27b-obliterated            25600       16384
 (Wiro) qwen/qwen3-8-27b-uncensored            126976       16384
+(Wiro) qwen/qwen4-35b-a3b-obliterated        1047552       65536
+(Wiro) qwen/qwen4-35b-a3b-uncensored         1047552       65536
 (Wiro) ricursiveai/ripple-65b-preview          15360        8192
 (Wiro) xai/grok-4-1-fast                     2000000       65536
 (Wiro) xai/grok-4-20                         2000000       65536
@@ -3673,8 +3701,10 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
    its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
    `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
    `context_length` plus `max_tokens`, since its answer comes on top of the
-   input it admits. Leave them out and OpenClaw assumes a 200,000-token window,
-   32,768 output tokens and text only.
+   input it admits. The two Qwen4 35B-A3B rows answer inside their
+   1,048,576-token window instead, so their `contextTokens` keeps 65,536 tokens
+   of it for the answer. Leave them out and OpenClaw assumes a 200,000-token
+   window, 32,768 output tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -3765,6 +3795,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) qwen/qwen3-8-27b", "name": "(Wiro) Qwen3.8 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b-obliterated", "name": "(Wiro) Qwen3.8 27B Obliterated", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored", "contextWindow": 143360, "contextTokens": 126976, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen4-35b-a3b-obliterated", "name": "(Wiro) Qwen4 35B-A3B Obliterated", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen4-35b-a3b-uncensored", "name": "(Wiro) Qwen4 35B-A3B Uncensored", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 23552, "contextTokens": 15360, "maxTokens": 8192, "input": ["text"] },
           { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
@@ -3916,6 +3948,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) qwen/qwen3-8-27b
 (Wiro) qwen/qwen3-8-27b-obliterated
 (Wiro) qwen/qwen3-8-27b-uncensored
+(Wiro) qwen/qwen4-35b-a3b-obliterated
+(Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
@@ -4139,6 +4173,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) qwen/qwen3-8-27b
 (Wiro) qwen/qwen3-8-27b-obliterated
 (Wiro) qwen/qwen3-8-27b-uncensored
+(Wiro) qwen/qwen4-35b-a3b-obliterated
+(Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
