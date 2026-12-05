@@ -111,13 +111,14 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | File format not accepted | `120` | "Uploaded file format invalid. Supported: {extensions}" |
 | Invalid value | `120` | "Request parameters [{name}] not valid." |
 | Invalid LLM input | `120` | "Request parameter {name} is not valid: {reason} at {path}." |
+| Tools not supported | `120` | "Tool-call parameters are not supported by this model." |
 | Reserved text | `120` | `Request parameter {name} is not valid: "~>" followed by a capital letter, "{" or ":" is reserved.` |
 | Reserved text in this field | `120` | `Request parameter {name} is not valid: "~>" and "<~" are not allowed in this field.` |
 | Invalid request body | `120` | "Request parameters are invalid." |
 
 A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
 
-Some of these messages can also come with code `0`. Then the cause is not in the request itself: a file Wiro could not store, a URL whose file type could not be read, or a fault in the model's setup. Retry those as the Retry Strategy below says for `0` (server).
+Some of these messages can also come with code `0`. Then Wiro cannot tell from the request alone that it will never pass: a file Wiro could not store, a fault in the model's setup, or a URL whose file type could not be read (the host did not answer in time, its answer named no file type, or the host name resolves to a private address). Retry those as the Retry Strategy below says for `0` (server). A URL that keeps failing this way has to be public and serve the file with its type.
 
 ### Model Access Errors
 
