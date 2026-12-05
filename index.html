@@ -9573,7 +9573,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>0</code></td>
                           <td>General</td>
-                          <td>Server-side errors, validation failures, missing parameters</td>
+                          <td>Server-side errors, and validation failures or missing parameters on endpoints other than Run</td>
                         </tr>
                         <tr>
                           <td><code>1</code></td>
@@ -9614,6 +9614,21 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                           <td><code>110</code></td>
                           <td>Plan Payment Not Finished</td>
                           <td>The wallet paid for an agent plan (<code>Deploy</code>, <code>CreateSubscriptionCheckout</code>, <code>RenewSubscription</code> or <code>UpgradeTier</code>), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See <a href="/docs/agent-overview#error-messages">Agent Overview</a></td>
+                        </tr>
+                        <tr>
+                          <td><code>120</code></td>
+                          <td>Invalid Request Parameter</td>
+                          <td>Run refused a request parameter: a required field or file is missing, a value is not a number, out of range or not one of the options, or a field holds a value it does not take. The message names the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See <a href="/docs/error-reference#error-run">Run Errors</a></td>
+                        </tr>
+                        <tr>
+                          <td><code>121</code></td>
+                          <td>Request Too Large</td>
+                          <td>An LLM request's messages, tools or tool outputs are larger than the model takes. The message names the parameter, and the size and the limit when it can. Send less</td>
+                        </tr>
+                        <tr>
+                          <td><code>122</code></td>
+                          <td>Conversation State Unavailable</td>
+                          <td>The earlier turn that <code>previousTaskToken</code> points at can no longer be used for this request. Send the request again without it: the full conversation in <code>messages</code>, or the same <code>session_id</code> with the next <code>prompt</code></td>
                         </tr>
                       </tbody>
                     </table>
@@ -9776,31 +9791,67 @@ x-nonce: Unix timestamp or random integer</code></pre>
                       <tbody>
                         <tr>
                           <td>Missing parameter</td>
-                          <td><code>0</code></td>
+                          <td><code>120</code></td>
                           <td>Request parameter [{name}] required</td>
                         </tr>
                         <tr>
                           <td>Invalid number</td>
-                          <td><code>0</code></td>
+                          <td><code>120</code></td>
                           <td>Request parameter [{name}] must be integer or float</td>
                         </tr>
                         <tr>
                           <td>Out of range</td>
-                          <td><code>0</code></td>
+                          <td><code>120</code></td>
                           <td>Request parameter [{name}] must be between {min} and {max}</td>
                         </tr>
                         <tr>
+                          <td>Not an option</td>
+                          <td><code>120</code></td>
+                          <td>Request parameter [{name}] must be one of: {options}</td>
+                        </tr>
+                        <tr>
                           <td>File required</td>
-                          <td><code>0</code></td>
+                          <td><code>120</code></td>
                           <td>Request files [{name}] required</td>
                         </tr>
                         <tr>
+                          <td>Too many files</td>
+                          <td><code>120</code></td>
+                          <td>{name} takes at most {max} files, and {count} were sent.</td>
+                        </tr>
+                        <tr>
+                          <td>File format not accepted</td>
+                          <td><code>120</code></td>
+                          <td>Uploaded file format invalid. Supported: {extensions}</td>
+                        </tr>
+                        <tr>
+                          <td>Invalid value</td>
+                          <td><code>120</code></td>
+                          <td>Request parameters [{name}] not valid.</td>
+                        </tr>
+                        <tr>
+                          <td>Invalid LLM input</td>
+                          <td><code>120</code></td>
+                          <td>Request parameter {name} is not valid: {reason} at {path}.</td>
+                        </tr>
+                        <tr>
+                          <td>Reserved text</td>
+                          <td><code>120</code></td>
+                          <td>Request parameter {name} is not valid: &quot;~&gt;&quot; followed by a capital letter, &quot;{&quot; or &quot;:&quot; is reserved.</td>
+                        </tr>
+                        <tr>
+                          <td>Reserved text in this field</td>
+                          <td><code>120</code></td>
+                          <td>Request parameter {name} is not valid: &quot;~&gt;&quot; and &quot;&lt;~&quot; are not allowed in this field.</td>
+                        </tr>
+                        <tr>
                           <td>Invalid request body</td>
-                          <td><code>0</code></td>
+                          <td><code>120</code></td>
                           <td>Request parameters are invalid.</td>
                         </tr>
                       </tbody>
                     </table>
+                    <p>A validation error comes back before any task starts, so nothing is charged. The message names the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the <a href="/docs/completions-api#gateway-errors">LLM gateway</a> code <code>120</code> is an HTTP <code>400</code> <code>invalid_request_error</code>.</p>
 
                     <h3>Model Access Errors</h3>
                     <table>
@@ -9969,6 +10020,9 @@ if (!data.result) {
     case 98:
       console.log('Sign in required');
       break;
+    case 120:
+      console.log('Fix the request:', error.message);
+      break;
     default:
       console.log('Error:', error.message);
   }
@@ -10033,6 +10087,21 @@ if (!data.result) {
                           <td><code>110</code></td>
                           <td>No</td>
                           <td>Never retry: the wallet already paid and a retry charges again. Contact support</td>
+                        </tr>
+                        <tr>
+                          <td><code>120</code></td>
+                          <td>No</td>
+                          <td>Fix the parameter the message names, then send the request again</td>
+                        </tr>
+                        <tr>
+                          <td><code>121</code></td>
+                          <td>No</td>
+                          <td>Send less: fewer or shorter messages, tools or tool outputs</td>
+                        </tr>
+                        <tr>
+                          <td><code>122</code></td>
+                          <td>No</td>
+                          <td>Send the request again without <code>previousTaskToken</code></td>
                         </tr>
                       </tbody>
                     </table>

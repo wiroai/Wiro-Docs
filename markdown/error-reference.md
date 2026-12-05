@@ -26,7 +26,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 
 | Code | Category | Description |
 |------|----------|-------------|
-| `0` | General | Server-side errors, validation failures, missing parameters |
+| `0` | General | Server-side errors, and validation failures or missing parameters on endpoints other than Run |
 | `1` | Not Found / Client | Resource not found or not accessible |
 | `92` | Model Access | A Model Access rule of the workspace blocks the model. See [Model Access](/docs/model-access) |
 | `93` | Spend Limit | A spend limit of the workspace is reached. See [Spend Limits](/docs/spend-limits) |
@@ -35,6 +35,9 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `98` | Authentication Required | Sign in required to access this model |
 | `99` | Token Invalid | Bearer token missing, invalid, or expired |
 | `110` | Plan Payment Not Finished | The wallet paid for an agent plan (`Deploy`, `CreateSubscriptionCheckout`, `RenewSubscription` or `UpgradeTier`), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See [Agent Overview](/docs/agent-overview#error-messages) |
+| `120` | Invalid Request Parameter | Run refused a request parameter: a required field or file is missing, a value is not a number, out of range or not one of the options, or a field holds a value it does not take. The message names the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
+| `121` | Request Too Large | An LLM request's messages, tools or tool outputs are larger than the model takes. The message names the parameter, and the size and the limit when it can. Send less |
+| `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
 
 ## Authentication Errors
 
@@ -99,11 +102,20 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 
 | Error | Code | Message |
 |-------|------|---------|
-| Missing parameter | `0` | "Request parameter [{name}] required" |
-| Invalid number | `0` | "Request parameter [{name}] must be integer or float" |
-| Out of range | `0` | "Request parameter [{name}] must be between {min} and {max}" |
-| File required | `0` | "Request files [{name}] required" |
-| Invalid request body | `0` | "Request parameters are invalid." |
+| Missing parameter | `120` | "Request parameter [{name}] required" |
+| Invalid number | `120` | "Request parameter [{name}] must be integer or float" |
+| Out of range | `120` | "Request parameter [{name}] must be between {min} and {max}" |
+| Not an option | `120` | "Request parameter [{name}] must be one of: {options}" |
+| File required | `120` | "Request files [{name}] required" |
+| Too many files | `120` | "{name} takes at most {max} files, and {count} were sent." |
+| File format not accepted | `120` | "Uploaded file format invalid. Supported: {extensions}" |
+| Invalid value | `120` | "Request parameters [{name}] not valid." |
+| Invalid LLM input | `120` | "Request parameter {name} is not valid: {reason} at {path}." |
+| Reserved text | `120` | `Request parameter {name} is not valid: "~>" followed by a capital letter, "{" or ":" is reserved.` |
+| Reserved text in this field | `120` | `Request parameter {name} is not valid: "~>" and "<~" are not allowed in this field.` |
+| Invalid request body | `120` | "Request parameters are invalid." |
+
+A validation error comes back before any task starts, so nothing is charged. The message names the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
 
 ### Model Access Errors
 
@@ -173,6 +185,9 @@ if (!data.result) {
     case 98:
       console.log('Authentication required — sign in');
       break;
+    case 120:
+      console.log('Fix the request:', error.message);
+      break;
     default:
       console.log('Error:', error.message);
   }
@@ -193,3 +208,6 @@ if (!data.result) {
 | `98` | No | Sign in or use authenticated credentials |
 | `99` | No | Check your API key or bearer token |
 | `110` | No | Never retry: the wallet already paid and a retry charges again. Contact support |
+| `120` | No | Fix the parameter the message names, then send the request again |
+| `121` | No | Send less: fewer or shorter messages, tools or tool outputs |
+| `122` | No | Send the request again without `previousTaskToken` |
