@@ -3246,6 +3246,21 @@ submitted.
 }
 ```
 
+A run refused for what the request holds (Wiro error code `120`, `121` or `122`)
+gets HTTP `400`. Chat and Responses return Wiro's message with type
+`invalid_request_error` and code `invalid_request` for `120` (a parameter that
+is missing or not valid), `context_length_exceeded` for `121` (messages, tools
+or tool outputs over Run's size limits) and `continuation_state_unavailable` for
+`122` (the earlier turn a continuation points at can no longer be used); a
+Responses request that sent `previous_response_id` gets code
+`previous_response_not_found` with param `previous_response_id` instead.
+Anthropic routes return type `invalid_request_error` with Wiro's message, except
+that a `121` message there starts with `prompt is too long`. Nothing runs and
+nothing is charged, and the same request fails the same way: change it before
+sending it again. A streamed Responses request ends with `response.failed`
+carrying the same code instead, like other errors that happen when the run is
+submitted.
+
 Common codes include `invalid_model`, `model_not_found`,
 `unsupported_model_type`, `unsupported_parameter`, `response_not_found`,
 `response_chain_too_deep`, `invalid_generation_id`, `generation_not_found`,

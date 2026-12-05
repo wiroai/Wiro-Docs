@@ -5443,6 +5443,21 @@ submitted.
 }
 ```
 
+A run refused for what the request holds (Wiro error code `120`, `121` or `122`)
+gets HTTP `400`. Chat and Responses return Wiro's message with type
+`invalid_request_error` and code `invalid_request` for `120` (a parameter that
+is missing or not valid), `context_length_exceeded` for `121` (messages, tools
+or tool outputs over Run's size limits) and `continuation_state_unavailable` for
+`122` (the earlier turn a continuation points at can no longer be used); a
+Responses request that sent `previous_response_id` gets code
+`previous_response_not_found` with param `previous_response_id` instead.
+Anthropic routes return type `invalid_request_error` with Wiro's message, except
+that a `121` message there starts with `prompt is too long`. Nothing runs and
+nothing is charged, and the same request fails the same way: change it before
+sending it again. A streamed Responses request ends with `response.failed`
+carrying the same code instead, like other errors that happen when the run is
+submitted.
+
 Common codes include `invalid_model`, `model_not_found`,
 `unsupported_model_type`, `unsupported_parameter`, `response_not_found`,
 `response_chain_too_deep`, `invalid_generation_id`, `generation_not_found`,
@@ -11089,7 +11104,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 
 | Code | Category | Description |
 |------|----------|-------------|
-| `0` | General | Server-side errors, and validation failures or missing parameters on endpoints other than Run |
+| `0` | General | Server-side errors, and refusals that have no code of their own, such as validation errors on endpoints other than Run |
 | `1` | Not Found / Client | Resource not found or not accessible |
 | `92` | Model Access | A Model Access rule of the workspace blocks the model. See [Model Access](/docs/model-access) |
 | `93` | Spend Limit | A spend limit of the workspace is reached. See [Spend Limits](/docs/spend-limits) |
@@ -11098,8 +11113,8 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `98` | Authentication Required | Sign in required to access this model |
 | `99` | Token Invalid | Bearer token missing, invalid, or expired |
 | `110` | Plan Payment Not Finished | The wallet paid for an agent plan (`Deploy`, `CreateSubscriptionCheckout`, `RenewSubscription` or `UpgradeTier`), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See [Agent Overview](/docs/agent-overview#error-messages) |
-| `120` | Invalid Request Parameter | Run refused a request parameter: a required field or file is missing, a value is not a number, out of range or not one of the options, or a field holds a value it does not take. The message names the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
-| `121` | Request Too Large | An LLM request's messages, tools or tool outputs are larger than the model takes. The message names the parameter, and the size and the limit when it can. Send less |
+| `120` | Invalid Request Parameter | Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
+| `121` | Request Too Large | An LLM request's messages, tools or tool outputs are over Run's size limits, in bytes or in how many items they hold. The message names the parameter, and the limit when it can. Send less |
 | `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
 
 ## Authentication Errors
@@ -11178,7 +11193,9 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | Reserved text in this field | `120` | `Request parameter {name} is not valid: "~>" and "<~" are not allowed in this field.` |
 | Invalid request body | `120` | "Request parameters are invalid." |
 
-A validation error comes back before any task starts, so nothing is charged. The message names the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
+A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
+
+Some of these messages can also come with code `0`. Then the cause is not in the request itself: a file Wiro could not store, a URL whose file type could not be read, or a fault in the model's setup. Retry those as the Retry Strategy below says for `0` (server).
 
 ### Model Access Errors
 

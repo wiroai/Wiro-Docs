@@ -4074,6 +4074,7 @@ claude</code></pre>
     "param": null
   }
 }</code></pre>
+                    <p>A run refused for what the request holds (Wiro error code <code>120</code>, <code>121</code> or <code>122</code>) gets HTTP <code>400</code>. Chat and Responses return Wiro's message with type <code>invalid_request_error</code> and code <code>invalid_request</code> for <code>120</code> (a parameter that is missing or not valid), <code>context_length_exceeded</code> for <code>121</code> (messages, tools or tool outputs over Run's size limits) and <code>continuation_state_unavailable</code> for <code>122</code> (the earlier turn a continuation points at can no longer be used); a Responses request that sent <code>previous_response_id</code> gets code <code>previous_response_not_found</code> with param <code>previous_response_id</code> instead. Anthropic routes return type <code>invalid_request_error</code> with Wiro's message, except that a <code>121</code> message there starts with <code>prompt is too long</code>. Nothing runs and nothing is charged, and the same request fails the same way: change it before sending it again. A streamed Responses request ends with <code>response.failed</code> carrying the same code instead, like other errors that happen when the run is submitted.</p>
                     <p>Common codes include <code>invalid_model</code>, <code>model_not_found</code>, <code>unsupported_model_type</code>, <code>unsupported_parameter</code>, <code>response_not_found</code>, <code>response_chain_too_deep</code>, <code>invalid_generation_id</code>, <code>generation_not_found</code>, <code>completion_timeout</code>, <code>model_execution_failed</code>, <code>task_cancelled</code>, and <code>unsupported_capability</code>. Files routes can also return <code>file_not_found</code>, <code>file_too_large</code>, <code>invalid_multipart</code>, <code>missing_file</code>, <code>invalid_filename</code>, <code>invalid_media_type</code>, <code>invalid_pagination</code>, <code>invalid_query</code>, <code>file_catalog_too_large</code>, <code>file_content_unavailable</code>, <code>file_api_unavailable</code>, and <code>invalid_file_response</code>.</p>
                     <p><code>completion_timeout</code> means the model was still running when the gateway's 40-minute limit ran out; the limit applies to streamed requests too. The run is stopped and is not billed. A streamed request ends with the error event above, and Anthropic routes report type <code>timeout_error</code>. When an answer can take longer, ask for a shorter one with a lower <code>max_tokens</code>, <code>max_completion_tokens</code> or <code>max_output_tokens</code>, or split the work across requests. A Wiro-hosted model does not run into this limit: it stops writing a few minutes before it and returns what it has written with finish reason <code>length</code>, billed as usual.</p>
                     <p>A non-streamed request that is still running after 60 seconds gets its HTTP <code>200</code> headers early, then a newline every 15 seconds, so proxies do not close the quiet connection. The JSON body follows the newlines and parses as usual. A failure after that point, <code>completion_timeout</code> included, arrives as the error object in that <code>200</code> body, whatever status it would otherwise have had, and SDKs neither raise nor retry it. Check the body for <code>error</code> before reading the result, and decide retries from <code>error.code</code>. Streaming reports failures as events instead.</p>
@@ -9573,7 +9574,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>0</code></td>
                           <td>General</td>
-                          <td>Server-side errors, and validation failures or missing parameters on endpoints other than Run</td>
+                          <td>Server-side errors, and refusals that have no code of their own, such as validation errors on endpoints other than Run</td>
                         </tr>
                         <tr>
                           <td><code>1</code></td>
@@ -9618,12 +9619,12 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>120</code></td>
                           <td>Invalid Request Parameter</td>
-                          <td>Run refused a request parameter: a required field or file is missing, a value is not a number, out of range or not one of the options, or a field holds a value it does not take. The message names the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See <a href="/docs/error-reference#error-run">Run Errors</a></td>
+                          <td>Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See <a href="/docs/error-reference#error-run">Run Errors</a></td>
                         </tr>
                         <tr>
                           <td><code>121</code></td>
                           <td>Request Too Large</td>
-                          <td>An LLM request's messages, tools or tool outputs are larger than the model takes. The message names the parameter, and the size and the limit when it can. Send less</td>
+                          <td>An LLM request's messages, tools or tool outputs are over Run's size limits, in bytes or in how many items they hold. The message names the parameter, and the limit when it can. Send less</td>
                         </tr>
                         <tr>
                           <td><code>122</code></td>
@@ -9851,7 +9852,8 @@ x-nonce: Unix timestamp or random integer</code></pre>
                         </tr>
                       </tbody>
                     </table>
-                    <p>A validation error comes back before any task starts, so nothing is charged. The message names the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the <a href="/docs/completions-api#gateway-errors">LLM gateway</a> code <code>120</code> is an HTTP <code>400</code> <code>invalid_request_error</code>.</p>
+                    <p>A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the <a href="/docs/completions-api#gateway-errors">LLM gateway</a> code <code>120</code> is an HTTP <code>400</code> <code>invalid_request_error</code>.</p>
+                    <p>Some of these messages can also come with code <code>0</code>. Then the cause is not in the request itself: a file Wiro could not store, a URL whose file type could not be read, or a fault in the model's setup. Retry those as the Retry Strategy below says for <code>0</code> (server).</p>
 
                     <h3>Model Access Errors</h3>
                     <table>
