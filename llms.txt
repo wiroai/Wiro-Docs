@@ -921,7 +921,7 @@ Code examples in 9 languages: curl, Python, Node.js, PHP, C#, Go, Swift, Kotlin,
 ## Error Codes
 
 Most errors return HTTP 200, so check the `result` field and error `code` whatever the status; some also use another status, such as 401 for a failed API key or bearer token, 404 for an unknown endpoint and 403 for the Studio and Workflow Agent team check:
-- Code 0: General/validation errors (missing params, server errors)
+- Code 0: General errors (server errors; validation errors and missing params on endpoints other than Run)
 - Code 1: Not found (model, task)
 - Code 92: Model blocked by a Model Access rule of the workspace. The message names the rule; nothing runs or is charged, and retrying does not help until the rule changes
 - Code 93: Spend limit reached: a spend limit of the workspace is used up. The message names the limit and when it resets; nothing runs or is charged, and retrying does not help until it resets or is raised
@@ -930,6 +930,9 @@ Most errors return HTTP 200, so check the `result` field and error `code` whatev
 - Code 98: Authentication required (sign in)
 - Code 99: Bearer token invalid/expired
 - Code 110: The wallet paid for an agent plan (Deploy, CreateSubscriptionCheckout, RenewSubscription or UpgradeTier) but the plan change could not be saved; never retry (a retry charges again), contact support
+- Code 120: Run refused a request parameter (a required field or file missing, a value that is not a number, out of range or not an option, a file format or text the field does not take). The message names the parameter; no task starts and nothing is charged, and the same request fails the same way. The LLM gateway answers it as HTTP 400 invalid_request_error
+- Code 121: An LLM request's messages, tools or tool outputs are larger than the model takes; send less
+- Code 122: The earlier turn that previousTaskToken points at can no longer be used; send the request again without it
 
 Auth errors return HTTP 401: invalid API key, missing signature, IP not allowed, a team project's key whose creator left the team (`The person who created this API key is no longer in its team. Ask a team admin for a new key.`), and organization or team changes sent with an API key (`API keys can't manage teams or organizations. Sign in and try again.`). Public endpoints such as Tool/List and Agent/List still answer a key whose creator left the team, as if the request had no key. Studio and Workflow Agent requests with a team key whose creator is the organization owner but not a member of the team get HTTP 403 `You must be a member of this team to perform this action`.
 
