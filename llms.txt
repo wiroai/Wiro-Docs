@@ -573,6 +573,15 @@ Errors:
   Anthropic `billing_error`. Nothing runs or is charged, and SDKs do not retry
   it. A streamed Responses request ends with `response.failed` (code
   `spend_limit_reached`).
+- A run refused for what the request holds (Wiro code 120, 121 or 122) gets
+  HTTP 400. Chat and Responses: type `invalid_request_error`, Wiro's message,
+  code `invalid_request` (120), `context_length_exceeded` (121) or
+  `continuation_state_unavailable` (122; `previous_response_not_found` with
+  param `previous_response_id` on a Responses request that sent one). Anthropic
+  routes: type `invalid_request_error`; a 121 message starts with
+  `prompt is too long`. Nothing runs or is charged; change the request before
+  sending it again. A streamed Responses request ends with `response.failed`
+  (same code).
 - Gateway-origin and upstream execution failures use HTTP 500, never 502.
   `completion_timeout` is 504: a completion still running after 40 minutes
   (streamed requests too) is stopped and not billed. `provider_overloaded` is
@@ -921,7 +930,7 @@ Code examples in 9 languages: curl, Python, Node.js, PHP, C#, Go, Swift, Kotlin,
 ## Error Codes
 
 Most errors return HTTP 200, so check the `result` field and error `code` whatever the status; some also use another status, such as 401 for a failed API key or bearer token, 404 for an unknown endpoint and 403 for the Studio and Workflow Agent team check:
-- Code 0: General errors (server errors; validation errors and missing params on endpoints other than Run)
+- Code 0: General errors: server errors, and refusals with no code of their own (such as validation errors on endpoints other than Run)
 - Code 1: Not found (model, task)
 - Code 92: Model blocked by a Model Access rule of the workspace. The message names the rule; nothing runs or is charged, and retrying does not help until the rule changes
 - Code 93: Spend limit reached: a spend limit of the workspace is used up. The message names the limit and when it resets; nothing runs or is charged, and retrying does not help until it resets or is raised
@@ -930,8 +939,8 @@ Most errors return HTTP 200, so check the `result` field and error `code` whatev
 - Code 98: Authentication required (sign in)
 - Code 99: Bearer token invalid/expired
 - Code 110: The wallet paid for an agent plan (Deploy, CreateSubscriptionCheckout, RenewSubscription or UpgradeTier) but the plan change could not be saved; never retry (a retry charges again), contact support
-- Code 120: Run refused a request parameter (a required field or file missing, a value that is not a number, out of range or not an option, a file format or text the field does not take). The message names the parameter; no task starts and nothing is charged, and the same request fails the same way. The LLM gateway answers it as HTTP 400 invalid_request_error
-- Code 121: An LLM request's messages, tools or tool outputs are larger than the model takes; send less
+- Code 120: Run refused something the request sent (a required field or file missing, a value that is not a number, out of range or not an option, a file format or text the field does not take). Most messages name the parameter; no task starts and nothing is charged, and the same request fails the same way. The LLM gateway answers it as HTTP 400 invalid_request_error. The same message with code 0 means the cause was not in the request (a file Wiro could not store, a URL whose file type could not be read, a fault in the model's setup): retry it like a server error
+- Code 121: An LLM request's messages, tools or tool outputs are over Run's size limits (bytes, or how many items they hold); the message names the parameter; send less
 - Code 122: The earlier turn that previousTaskToken points at can no longer be used; send the request again without it
 
 Auth errors return HTTP 401: invalid API key, missing signature, IP not allowed, a team project's key whose creator left the team (`The person who created this API key is no longer in its team. Ask a team admin for a new key.`), and organization or team changes sent with an API key (`API keys can't manage teams or organizations. Sign in and try again.`). Public endpoints such as Tool/List and Agent/List still answer a key whose creator left the team, as if the request had no key. Studio and Workflow Agent requests with a team key whose creator is the organization owner but not a member of the team get HTTP 403 `You must be a member of this team to perform this action`.
