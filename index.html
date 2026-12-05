@@ -1944,7 +1944,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) google/gemini-4-carbon                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
-(Wiro) google/gemma-4-31b-it                   11264
+(Wiro) google/gemma-4-31b-it                  261120
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
@@ -1987,10 +1987,10 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) qwen/qwen3-6-27b                        25600
 (Wiro) qwen/qwen3-8-27b                        25600
 (Wiro) qwen/qwen3-8-27b-obliterated            25600
-(Wiro) qwen/qwen3-8-27b-uncensored            126976
+(Wiro) qwen/qwen3-8-27b-uncensored            261120
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552
-(Wiro) ricursiveai/ripple-65b-preview          15360
+(Wiro) ricursiveai/ripple-65b-preview         470016
 (Wiro) xai/grok-4-1-fast                     2000000
 (Wiro) xai/grok-4-20                         2000000
 (Wiro) xai/grok-4-5                           500000</code></pre>
@@ -2322,9 +2322,9 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 19456,
-        "maxInputTokens": 11264,
-        "maxOutputTokens": 8192
+        "contextWindow": 262144,
+        "maxInputTokens": 245760,
+        "maxOutputTokens": 16384
       },
       {
         "id": "meta-llama/llama-3-2-3b-instruct",
@@ -2752,8 +2752,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 143360,
-        "maxInputTokens": 126976,
+        "contextWindow": 262144,
+        "maxInputTokens": 245760,
         "maxOutputTokens": 16384
       },
       {
@@ -2782,9 +2782,9 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 23552,
-        "maxInputTokens": 15360,
-        "maxOutputTokens": 8192
+        "contextWindow": 470272,
+        "maxInputTokens": 453888,
+        "maxOutputTokens": 16384
       },
       {
         "id": "xai/grok-4-1-fast",
@@ -2824,8 +2824,8 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                           <li><code>name</code>: a free label, shown in the picker.</li>
                           <li><code>url</code>: the <strong>full endpoint</strong>, not the base URL. Every model repeats it.</li>
                           <li><code>toolCalling</code>, <code>vision</code>, <code>contextWindow</code>, <code>maxOutputTokens</code> come from <code>GET /v1/models/{owner}/{model}</code>: <code>capabilities.function_tools</code>, <code>capabilities.input_modalities</code>, <code>context_length</code>, <code>max_tokens</code>. Do not guess.</li>
-                          <li><code>maxInputTokens</code> is the smaller of <code>max_input_tokens</code> and <code>context_length</code> minus <code>max_tokens</code>. VS Code fits the prompt and the answer into <code>contextWindow</code> together, so it sends no more than the window minus <code>maxOutputTokens</code>. A Wiro-hosted model's <code>context_length</code> is the input it admits, and its answer comes on top: its <code>contextWindow</code> is <code>context_length</code> plus <code>max_tokens</code>, and its <code>maxInputTokens</code> is <code>max_input_tokens</code>. Kimi K3.1 may answer with its whole window, so its two entries reserve 131,072 tokens for the answer instead. The two Qwen4 35B-A3B rows answer inside their 1,048,576-token window, so their <code>contextWindow</code> is that window and their <code>maxInputTokens</code> keeps 65,536 tokens of it for the answer.</li>
-                          <li><strong><code>maxInputTokens</code> is not optional.</strong> VS Code sizes every conversation against it and answers <em>&ldquo;Could not compact conversation&rdquo;</em> on each turn when a model omits it, before any request reaches the gateway. Work it out from <code>max_input_tokens</code> as above; every catalog model reports one. For a Wiro-hosted model the number is the input that deployment actually admits, measured on the running fleet, not the model family&rsquo;s advertised maximum, and not the window of the checkpoint either. Qwen2.5 7B reports 32,768, which is what its shipped configuration sets although its card says 131,072; Qwen3.8 27B reports 25,600 even though the checkpoint it runs was built for 262,144, because that is roughly how much prompt fits beside the model on the GPUs that serve it. It is the lowest limit measured across them: most requests get somewhat more in and an occasional one slightly less, so leave some headroom. Send a Wiro-hosted model more than fits and the input is trimmed before the model sees it: the oldest history messages are dropped first, and if it still does not fit, the end of the latest user message is cut off. On a turn that returns tool results, nothing from the latest user message onward is cut; if dropping older history is not enough, the request is rejected with <code>context_length_exceeded</code>. Tool definitions are never trimmed, and neither is the system message, except on the two Mistral models: their chat format has no system role, so the system text travels with the oldest message and is dropped with it. Both count toward the limit. If even the question would be cut away entirely, the request is rejected with <code>context_length_exceeded</code> and nothing is charged. In a long prompt, put the question at the start, so a cut takes the material after it rather than the question itself. Gemma 4 31B (<code>google/gemma-4-31b-it</code>) is the exception: it still drops the oldest history messages, but it never cuts the latest user message. A request that still does not fit is rejected with <code>context_length_exceeded</code>, which gives the input's token count and the limit, and nothing is charged.</li>
+                          <li><code>maxInputTokens</code> is the smaller of <code>max_input_tokens</code> and <code>context_length</code> minus <code>max_tokens</code>. VS Code fits the prompt and the answer into <code>contextWindow</code> together, so it sends no more than the window minus <code>maxOutputTokens</code>. A Wiro-hosted model's <code>context_length</code> is the input it admits, and its answer comes on top: its <code>contextWindow</code> is <code>context_length</code> plus <code>max_tokens</code>, and its <code>maxInputTokens</code> is <code>max_input_tokens</code>. Kimi K3.1 may answer with its whole window, so its two entries reserve 131,072 tokens for the answer instead. Five rows answer inside their window: the two Qwen4 35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored (262,144) and Ripple-65B Preview (470,272). Their <code>contextWindow</code> is that window, and their <code>maxInputTokens</code> keeps <code>max_tokens</code> of it for the answer.</li>
+                          <li><strong><code>maxInputTokens</code> is not optional.</strong> VS Code sizes every conversation against it and answers <em>&ldquo;Could not compact conversation&rdquo;</em> on each turn when a model omits it, before any request reaches the gateway. Work it out from <code>max_input_tokens</code> as above; every catalog model reports one. For a Wiro-hosted model the number is the input that deployment actually admits, measured on the running fleet, not the model family&rsquo;s advertised maximum, and not the window of the checkpoint either. Qwen2.5 7B reports 32,768, which is what its shipped configuration sets although its card says 131,072; Qwen3.8 27B reports 25,600 even though the checkpoint it runs was built for 262,144, because that is roughly how much prompt fits beside the model on the GPUs that serve it. It is the lowest limit measured across them: most requests get somewhat more in and an occasional one slightly less, so leave some headroom. Send a Wiro-hosted model more than fits and the input is trimmed before the model sees it: the oldest history messages are dropped first, and if it still does not fit, the end of the latest user message is cut off. On a turn that returns tool results, nothing from the latest user message onward is cut; if dropping older history is not enough, the request is rejected with <code>context_length_exceeded</code>. Tool definitions are never trimmed, and neither is the system message, except on the two Mistral models: their chat format has no system role, so the system text travels with the oldest message and is dropped with it. Both count toward the limit. If even the question would be cut away entirely, the request is rejected with <code>context_length_exceeded</code> and nothing is charged. In a long prompt, put the question at the start, so a cut takes the material after it rather than the question itself. Five rows are the exception: Gemma 4 31B (<code>google/gemma-4-31b-it</code>), Qwen3.8 27B Uncensored (<code>qwen/qwen3-8-27b-uncensored</code>), Ripple-65B Preview (<code>ricursiveai/ripple-65b-preview</code>) and the two Qwen4 35B-A3B rows (<code>qwen/qwen4-35b-a3b-uncensored</code>, <code>qwen/qwen4-35b-a3b-obliterated</code>). They still drop the oldest history messages, but they never cut the latest user message. A request that still does not fit is rejected with <code>context_length_exceeded</code>, which gives the input's token count and the limit, and nothing is charged.</li>
                         </ul>
                         <p>Save the file and reopen the model picker; the models appear under <strong>Wiro AI</strong>. Any other VS Code extension that takes a custom OpenAI base URL (Cline, Roo Code, Continue) works the same way: point it at <code>https://llm.wiro.ai/v1</code> with the same credential and a model ID from the catalog.</p>
                       </div>
@@ -2896,7 +2896,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) google/gemini-4-carbon                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
-(Wiro) google/gemma-4-31b-it                   11264        8192
+(Wiro) google/gemma-4-31b-it                  261120       16384
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
@@ -2939,10 +2939,10 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
 (Wiro) qwen/qwen3-6-27b                        25600       16384
 (Wiro) qwen/qwen3-8-27b                        25600       16384
 (Wiro) qwen/qwen3-8-27b-obliterated            25600       16384
-(Wiro) qwen/qwen3-8-27b-uncensored            126976       16384
+(Wiro) qwen/qwen3-8-27b-uncensored            261120       16384
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552       65536
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552       65536
-(Wiro) ricursiveai/ripple-65b-preview          15360        8192
+(Wiro) ricursiveai/ripple-65b-preview         470016       16384
 (Wiro) xai/grok-4-1-fast                     2000000       65536
 (Wiro) xai/grok-4-20                         2000000       65536
 (Wiro) xai/grok-4-5                           500000       65536</code></pre>
@@ -2968,7 +2968,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
                             <strong>Fill <code>apiKey</code></strong> <span><code>YOUR_API_KEY:YOUR_API_SECRET</code> for a Signature project, <code>YOUR_API_KEY</code> alone for API Key Only.</span>
                           </li>
                           <li>
-                            <strong>List the models</strong> <span>Each entry takes an <code>id</code> and a display <code>name</code>. The <code>id</code> is what reaches the gateway, so the <code>(Wiro)</code> label is optional there and stripped on arrival; the <code>name</code> is only ever shown to you. Both carry it below so the CLI and the picker read the same. The limits come from <code>GET /v1/models/{owner}/{model}</code>: <code>contextWindow</code> is <code>context_length</code>, <code>contextTokens</code> is <code>max_input_tokens</code> where the model admits less input than its window, <code>maxTokens</code> is <code>max_tokens</code>, and <code>input</code> adds <code>image</code> where <code>capabilities.input_modalities</code> lists it. A Wiro-hosted model's window is its <code>context_length</code> plus <code>max_tokens</code>, since its answer comes on top of the input it admits. The two Qwen4 35B-A3B rows answer inside their 1,048,576-token window instead, so their <code>contextTokens</code> keeps 65,536 tokens of it for the answer. Leave them out and OpenClaw assumes a 200,000-token window, 32,768 output tokens and text only.</span>
+                            <strong>List the models</strong> <span>Each entry takes an <code>id</code> and a display <code>name</code>. The <code>id</code> is what reaches the gateway, so the <code>(Wiro)</code> label is optional there and stripped on arrival; the <code>name</code> is only ever shown to you. Both carry it below so the CLI and the picker read the same. The limits come from <code>GET /v1/models/{owner}/{model}</code>: <code>contextWindow</code> is <code>context_length</code>, <code>contextTokens</code> is <code>max_input_tokens</code> where the model admits less input than its window, <code>maxTokens</code> is <code>max_tokens</code>, and <code>input</code> adds <code>image</code> where <code>capabilities.input_modalities</code> lists it. A Wiro-hosted model's window is its <code>context_length</code> plus <code>max_tokens</code>, since its answer comes on top of the input it admits. Five rows answer inside their window instead: the two Qwen4 35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored (262,144) and Ripple-65B Preview (470,272). Their <code>contextWindow</code> is that window, and their <code>contextTokens</code> keeps <code>max_tokens</code> of it for the answer. Leave them out and OpenClaw assumes a 200,000-token window, 32,768 output tokens and text only.</span>
                           </li>
                           <li>
                             <strong>Run a turn</strong> <span><code>openclaw agent --local --model &quot;wiro/(Wiro) xai/grok-4-1-fast&quot; -m &quot;your prompt&quot;</code>. <code>--local</code> runs the embedded agent against these credentials; without it the turn goes through an OpenClaw gateway instead.</span>
@@ -3012,7 +3012,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-carbon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Carbon&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-hydrogen&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Hydrogen&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-neon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Neon&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) google/gemma-4-31b-it&quot;, &quot;name&quot;: &quot;(Wiro) Gemma 4 31B IT&quot;, &quot;contextWindow&quot;: 19456, &quot;contextTokens&quot;: 11264, &quot;maxTokens&quot;: 8192, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) google/gemma-4-31b-it&quot;, &quot;name&quot;: &quot;(Wiro) Gemma 4 31B IT&quot;, &quot;contextWindow&quot;: 262144, &quot;contextTokens&quot;: 245760, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) meta-llama/llama-3-2-3b-instruct&quot;, &quot;name&quot;: &quot;(Wiro) Llama 3.2 3B Instruct&quot;, &quot;contextWindow&quot;: 53248, &quot;contextTokens&quot;: 51200, &quot;maxTokens&quot;: 2048, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) mistralai/mistral-7b-instruct-v0-3&quot;, &quot;name&quot;: &quot;(Wiro) Mistral 7B Instruct v0.3&quot;, &quot;contextWindow&quot;: 19456, &quot;contextTokens&quot;: 17408, &quot;maxTokens&quot;: 2048, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) mistralai/mistral-nemo-instruct-2407&quot;, &quot;name&quot;: &quot;(Wiro) Mistral Nemo Instruct&quot;, &quot;contextWindow&quot;: 37888, &quot;contextTokens&quot;: 35840, &quot;maxTokens&quot;: 2048, &quot;input&quot;: [&quot;text&quot;] },
@@ -3055,10 +3055,10 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-5-nano"</c
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-6-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.6 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b-obliterated&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B Obliterated&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b-uncensored&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B Uncensored&quot;, &quot;contextWindow&quot;: 143360, &quot;contextTokens&quot;: 126976, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b-uncensored&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B Uncensored&quot;, &quot;contextWindow&quot;: 262144, &quot;contextTokens&quot;: 245760, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen4-35b-a3b-obliterated&quot;, &quot;name&quot;: &quot;(Wiro) Qwen4 35B-A3B Obliterated&quot;, &quot;contextWindow&quot;: 1048576, &quot;contextTokens&quot;: 983040, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen4-35b-a3b-uncensored&quot;, &quot;name&quot;: &quot;(Wiro) Qwen4 35B-A3B Uncensored&quot;, &quot;contextWindow&quot;: 1048576, &quot;contextTokens&quot;: 983040, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) ricursiveai/ripple-65b-preview&quot;, &quot;name&quot;: &quot;(Wiro) Ripple-65B Preview&quot;, &quot;contextWindow&quot;: 23552, &quot;contextTokens&quot;: 15360, &quot;maxTokens&quot;: 8192, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) ricursiveai/ripple-65b-preview&quot;, &quot;name&quot;: &quot;(Wiro) Ripple-65B Preview&quot;, &quot;contextWindow&quot;: 470272, &quot;contextTokens&quot;: 453888, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) xai/grok-4-1-fast&quot;, &quot;name&quot;: &quot;(Wiro) Grok 4.1 Fast&quot;, &quot;contextWindow&quot;: 2000000, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) xai/grok-4-20&quot;, &quot;name&quot;: &quot;(Wiro) Grok 4.20&quot;, &quot;contextWindow&quot;: 2000000, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) xai/grok-4-5&quot;, &quot;name&quot;: &quot;(Wiro) Grok 4.5&quot;, &quot;contextWindow&quot;: 500000, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] }

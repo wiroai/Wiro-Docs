@@ -2599,7 +2599,7 @@ Model ID                                     Context
 (Wiro) google/gemini-4-carbon                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
-(Wiro) google/gemma-4-31b-it                   11264
+(Wiro) google/gemma-4-31b-it                  261120
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
@@ -2642,10 +2642,10 @@ Model ID                                     Context
 (Wiro) qwen/qwen3-6-27b                        25600
 (Wiro) qwen/qwen3-8-27b                        25600
 (Wiro) qwen/qwen3-8-27b-obliterated            25600
-(Wiro) qwen/qwen3-8-27b-uncensored            126976
+(Wiro) qwen/qwen3-8-27b-uncensored            261120
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552
-(Wiro) ricursiveai/ripple-65b-preview          15360
+(Wiro) ricursiveai/ripple-65b-preview         470016
 (Wiro) xai/grok-4-1-fast                     2000000
 (Wiro) xai/grok-4-20                         2000000
 (Wiro) xai/grok-4-5                           500000
@@ -2986,9 +2986,9 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 19456,
-        "maxInputTokens": 11264,
-        "maxOutputTokens": 8192
+        "contextWindow": 262144,
+        "maxInputTokens": 245760,
+        "maxOutputTokens": 16384
       },
       {
         "id": "meta-llama/llama-3-2-3b-instruct",
@@ -3416,8 +3416,8 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 143360,
-        "maxInputTokens": 126976,
+        "contextWindow": 262144,
+        "maxInputTokens": 245760,
         "maxOutputTokens": 16384
       },
       {
@@ -3446,9 +3446,9 @@ extension required.
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "contextWindow": 23552,
-        "maxInputTokens": 15360,
-        "maxOutputTokens": 8192
+        "contextWindow": 470272,
+        "maxInputTokens": 453888,
+        "maxOutputTokens": 16384
       },
       {
         "id": "xai/grok-4-1-fast",
@@ -3499,9 +3499,11 @@ extension required.
   admits, and its answer comes on top: its `contextWindow` is `context_length`
   plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
   may answer with its whole window, so its two entries reserve 131,072 tokens
-  for the answer instead. The two Qwen4 35B-A3B rows answer inside their
-  1,048,576-token window, so their `contextWindow` is that window and their
-  `maxInputTokens` keeps 65,536 tokens of it for the answer.
+  for the answer instead. Five rows answer inside their window: the two
+  Qwen4 35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B
+  Uncensored (262,144) and Ripple-65B Preview (470,272). Their
+  `contextWindow` is that window, and their `maxInputTokens` keeps
+  `max_tokens` of it for the answer.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
   model omits it, before any request reaches the gateway. Work it out from
@@ -3526,11 +3528,15 @@ extension required.
   dropped with it. Both count toward the limit. If even the question would be
   cut away entirely, the request is rejected with `context_length_exceeded` and
   nothing is charged. In a long prompt, put the question at the start, so a cut
-  takes the material after it rather than the question itself. Gemma 4 31B
-  (`google/gemma-4-31b-it`) is the exception: it still drops the oldest
-  history messages, but it never cuts the latest user message. A request that
-  still does not fit is rejected with `context_length_exceeded`, which gives the
-  input's token count and the limit, and nothing is charged.
+  takes the material after it rather than the question itself. Five rows are the
+  exception: Gemma 4 31B (`google/gemma-4-31b-it`), Qwen3.8 27B Uncensored
+  (`qwen/qwen3-8-27b-uncensored`), Ripple-65B Preview
+  (`ricursiveai/ripple-65b-preview`) and the two Qwen4 35B-A3B rows
+  (`qwen/qwen4-35b-a3b-uncensored`, `qwen/qwen4-35b-a3b-obliterated`). They
+  still drop the oldest history messages, but they never cut the latest user
+  message. A request that still does not fit is rejected with
+  `context_length_exceeded`, which gives the input's token count and the limit,
+  and nothing is charged.
 
 Save the file and reopen the model picker; the models appear under **Wiro AI**.
 Any other VS Code extension that takes a custom OpenAI base URL (Cline, Roo
@@ -3613,7 +3619,7 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-4-carbon                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
-(Wiro) google/gemma-4-31b-it                   11264        8192
+(Wiro) google/gemma-4-31b-it                  261120       16384
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
@@ -3656,10 +3662,10 @@ Model ID                                     Context  Max Output
 (Wiro) qwen/qwen3-6-27b                        25600       16384
 (Wiro) qwen/qwen3-8-27b                        25600       16384
 (Wiro) qwen/qwen3-8-27b-obliterated            25600       16384
-(Wiro) qwen/qwen3-8-27b-uncensored            126976       16384
+(Wiro) qwen/qwen3-8-27b-uncensored            261120       16384
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552       65536
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552       65536
-(Wiro) ricursiveai/ripple-65b-preview          15360        8192
+(Wiro) ricursiveai/ripple-65b-preview         470016       16384
 (Wiro) xai/grok-4-1-fast                     2000000       65536
 (Wiro) xai/grok-4-20                         2000000       65536
 (Wiro) xai/grok-4-5                           500000       65536
@@ -3701,10 +3707,12 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
    its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
    `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
    `context_length` plus `max_tokens`, since its answer comes on top of the
-   input it admits. The two Qwen4 35B-A3B rows answer inside their
-   1,048,576-token window instead, so their `contextTokens` keeps 65,536 tokens
-   of it for the answer. Leave them out and OpenClaw assumes a 200,000-token
-   window, 32,768 output tokens and text only.
+   input it admits. Five rows answer inside their window instead: the two Qwen4
+   35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
+   (262,144) and Ripple-65B Preview (470,272). Their `contextWindow` is that
+   window, and their `contextTokens` keeps `max_tokens` of it for the answer.
+   Leave them out and OpenClaw assumes a 200,000-token window, 32,768 output
+   tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -3751,7 +3759,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 19456, "contextTokens": 11264, "maxTokens": 8192, "input": ["text"] },
+          { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct", "contextWindow": 53248, "contextTokens": 51200, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct", "contextWindow": 37888, "contextTokens": 35840, "maxTokens": 2048, "input": ["text"] },
@@ -3794,10 +3802,10 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) qwen/qwen3-6-27b", "name": "(Wiro) Qwen3.6 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b", "name": "(Wiro) Qwen3.8 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b-obliterated", "name": "(Wiro) Qwen3.8 27B Obliterated", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored", "contextWindow": 143360, "contextTokens": 126976, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen4-35b-a3b-obliterated", "name": "(Wiro) Qwen4 35B-A3B Obliterated", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen4-35b-a3b-uncensored", "name": "(Wiro) Qwen4 35B-A3B Uncensored", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
-          { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 23552, "contextTokens": 15360, "maxTokens": 8192, "input": ["text"] },
+          { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 470272, "contextTokens": 453888, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5", "contextWindow": 500000, "maxTokens": 65536, "input": ["text", "image"] }
