@@ -2445,6 +2445,8 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) qwen/qwen4-35b-a3b-obliterated
 (Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
+(Wiro) sensenova/sensenova-loop-9b
+(Wiro) thinkingmachines/inkling-2-mini
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
@@ -2646,6 +2648,8 @@ Model ID                                     Context
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552
 (Wiro) ricursiveai/ripple-65b-preview         470016
+(Wiro) sensenova/sensenova-loop-9b            523264
+(Wiro) thinkingmachines/inkling-2-mini        367616
 (Wiro) xai/grok-4-1-fast                     2000000
 (Wiro) xai/grok-4-20                         2000000
 (Wiro) xai/grok-4-5                           500000
@@ -3451,6 +3455,26 @@ extension required.
         "maxOutputTokens": 16384
       },
       {
+        "id": "sensenova/sensenova-loop-9b",
+        "name": "(Wiro) SenseNova Loop 9B",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 524288,
+        "maxInputTokens": 507904,
+        "maxOutputTokens": 16384
+      },
+      {
+        "id": "thinkingmachines/inkling-2-mini",
+        "name": "(Wiro) Inkling 2 Mini",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 368640,
+        "maxInputTokens": 335872,
+        "maxOutputTokens": 32768
+      },
+      {
         "id": "xai/grok-4-1-fast",
         "name": "(Wiro) Grok 4.1 Fast",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -3499,11 +3523,11 @@ extension required.
   admits, and its answer comes on top: its `contextWindow` is `context_length`
   plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
   may answer with its whole window, so its two entries reserve 131,072 tokens
-  for the answer instead. Five rows answer inside their window: the two
-  Qwen4 35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B
-  Uncensored (262,144) and Ripple-65B Preview (470,272). Their
-  `contextWindow` is that window, and their `maxInputTokens` keeps
-  `max_tokens` of it for the answer.
+  for the answer instead. Seven rows answer inside their window: the two Qwen4
+  35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
+  (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288) and
+  Inkling 2 Mini (368,640). Their `contextWindow` is that window, and their
+  `maxInputTokens` keeps `max_tokens` of it for the answer.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
   model omits it, before any request reaches the gateway. Work it out from
@@ -3528,10 +3552,12 @@ extension required.
   dropped with it. Both count toward the limit. If even the question would be
   cut away entirely, the request is rejected with `context_length_exceeded` and
   nothing is charged. In a long prompt, put the question at the start, so a cut
-  takes the material after it rather than the question itself. Five rows are the
-  exception: Gemma 4 31B (`google/gemma-4-31b-it`), Qwen3.8 27B Uncensored
+  takes the material after it rather than the question itself. Seven rows are
+  the exception: Gemma 4 31B (`google/gemma-4-31b-it`), Qwen3.8 27B Uncensored
   (`qwen/qwen3-8-27b-uncensored`), Ripple-65B Preview
-  (`ricursiveai/ripple-65b-preview`) and the two Qwen4 35B-A3B rows
+  (`ricursiveai/ripple-65b-preview`), SenseNova Loop 9B
+  (`sensenova/sensenova-loop-9b`), Inkling 2 Mini
+  (`thinkingmachines/inkling-2-mini`) and the two Qwen4 35B-A3B rows
   (`qwen/qwen4-35b-a3b-uncensored`, `qwen/qwen4-35b-a3b-obliterated`). They
   still drop the oldest history messages, but they never cut the latest user
   message. A request that still does not fit is rejected with
@@ -3666,6 +3692,8 @@ Model ID                                     Context  Max Output
 (Wiro) qwen/qwen4-35b-a3b-obliterated        1047552       65536
 (Wiro) qwen/qwen4-35b-a3b-uncensored         1047552       65536
 (Wiro) ricursiveai/ripple-65b-preview         470016       16384
+(Wiro) sensenova/sensenova-loop-9b            523264       16384
+(Wiro) thinkingmachines/inkling-2-mini        367616       32768
 (Wiro) xai/grok-4-1-fast                     2000000       65536
 (Wiro) xai/grok-4-20                         2000000       65536
 (Wiro) xai/grok-4-5                           500000       65536
@@ -3707,12 +3735,12 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
    its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
    `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
    `context_length` plus `max_tokens`, since its answer comes on top of the
-   input it admits. Five rows answer inside their window instead: the two Qwen4
+   input it admits. Seven rows answer inside their window instead: the two Qwen4
    35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
-   (262,144) and Ripple-65B Preview (470,272). Their `contextWindow` is that
-   window, and their `contextTokens` keeps `max_tokens` of it for the answer.
-   Leave them out and OpenClaw assumes a 200,000-token window, 32,768 output
-   tokens and text only.
+   (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288) and
+   Inkling 2 Mini (368,640). Their `contextWindow` is that window, and their
+   `contextTokens` keeps `max_tokens` of it for the answer. Leave them out and
+   OpenClaw assumes a 200,000-token window, 32,768 output tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -3806,6 +3834,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) qwen/qwen4-35b-a3b-obliterated", "name": "(Wiro) Qwen4 35B-A3B Obliterated", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen4-35b-a3b-uncensored", "name": "(Wiro) Qwen4 35B-A3B Uncensored", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 470272, "contextTokens": 453888, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) sensenova/sensenova-loop-9b", "name": "(Wiro) SenseNova Loop 9B", "contextWindow": 524288, "contextTokens": 507904, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) thinkingmachines/inkling-2-mini", "name": "(Wiro) Inkling 2 Mini", "contextWindow": 368640, "contextTokens": 335872, "maxTokens": 32768, "input": ["text"] },
           { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5", "contextWindow": 500000, "maxTokens": 65536, "input": ["text", "image"] }
@@ -3959,6 +3989,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) qwen/qwen4-35b-a3b-obliterated
 (Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
+(Wiro) sensenova/sensenova-loop-9b
+(Wiro) thinkingmachines/inkling-2-mini
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
@@ -4184,6 +4216,8 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) qwen/qwen4-35b-a3b-obliterated
 (Wiro) qwen/qwen4-35b-a3b-uncensored
 (Wiro) ricursiveai/ripple-65b-preview
+(Wiro) sensenova/sensenova-loop-9b
+(Wiro) thinkingmachines/inkling-2-mini
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
