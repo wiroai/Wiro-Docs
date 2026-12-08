@@ -1361,7 +1361,7 @@
                       </div>
                     </div>
                     <div class="info-callout">
-                      <p><strong>URL inputs must be public too.</strong> When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public <code>http(s)</code> address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched, and the run gets no file for that input.</p>
+                      <p><strong>URL inputs must be public too.</strong> When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public <code>http(s)</code> address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see <a href="/docs/error-reference#error-run">Run Errors</a>.</p>
                     </div>
                   </section>
 
@@ -9661,7 +9661,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>120</code></td>
                           <td>Invalid Request Parameter</td>
-                          <td>Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See <a href="/docs/error-reference#error-run">Run Errors</a></td>
+                          <td>Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, a file at a URL could not be downloaded, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See <a href="/docs/error-reference#error-run">Run Errors</a></td>
                         </tr>
                         <tr>
                           <td><code>121</code></td>
@@ -9868,6 +9868,21 @@ x-nonce: Unix timestamp or random integer</code></pre>
                           <td>Uploaded file format invalid. Supported: {extensions}</td>
                         </tr>
                         <tr>
+                          <td>URL input not downloaded</td>
+                          <td><code>120</code></td>
+                          <td>{name}: the file at this URL could not be downloaded: {reason}.</td>
+                        </tr>
+                        <tr>
+                          <td>URL input of a type Wiro does not take</td>
+                          <td><code>120</code></td>
+                          <td>{name}: the file at this URL is a .{extension} file, a type Wiro does not take. Send a direct link to the file itself.</td>
+                        </tr>
+                        <tr>
+                          <td>YouTube link in another input</td>
+                          <td><code>120</code></td>
+                          <td>{name}: a YouTube link can be used only in a video or audio input.</td>
+                        </tr>
+                        <tr>
                           <td>Invalid value</td>
                           <td><code>120</code></td>
                           <td>Request parameters [{name}] not valid.</td>
@@ -9900,7 +9915,8 @@ x-nonce: Unix timestamp or random integer</code></pre>
                       </tbody>
                     </table>
                     <p>A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the <a href="/docs/completions-api#gateway-errors">LLM gateway</a> code <code>120</code> is an HTTP <code>400</code> <code>invalid_request_error</code>.</p>
-                    <p>Some of these messages can also come with code <code>0</code>. Then Wiro cannot tell from the request alone that it will never pass: a file Wiro could not store, a fault in the model's setup, or a URL whose file type could not be read (the host did not answer in time, its answer named no file type, or the host name resolves to a private address). Retry those as the Retry Strategy below says for <code>0</code> (server). A URL that keeps failing this way has to be public and serve the file with its type.</p>
+                    <p>For a URL input, <code>{reason}</code> says what went wrong: the server answered an HTTP error (<code>the server answered HTTP 404</code>), the host name does not resolve, the server could not be reached or closed the connection, stopped answering, or stopped sending the file before it was complete, the URL redirects too many times, or the address is not a public <code>http(s)</code> one. If Wiro cannot tell which input a URL came from, the message starts with <code>The file at one of the input URLs</code> instead of the input's name.</p>
+                    <p>Some of these messages can also come with code <code>0</code>. Then Wiro cannot tell from the request alone that it will never pass: a file Wiro could not store or download from YouTube, a fault in the model's setup, a URL whose file type could not be read (<code>its file type could not be read</code>: the host did not answer in time, answered with an error or sent no file type, or its name resolves to a private address), or a URL whose host name could not be looked up just now (<code>its host name could not be looked up just now. Please try again.</code>). Retry those as the Retry Strategy below says for <code>0</code> (server). A URL that keeps failing this way has to be public and serve the file with its type.</p>
 
                     <h3>Model Access Errors</h3>
                     <table>

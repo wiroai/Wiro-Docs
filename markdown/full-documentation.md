@@ -1576,7 +1576,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and `Task/Detail` returns its result. Any 2xx answer counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
 
-> **URL inputs must be public too.** When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public `http(s)` address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched, and the run gets no file for that input.
+> **URL inputs must be public too.** When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public `http(s)` address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see [Run Errors](/docs/error-reference#error-run).
 
 ## Response
 
@@ -11162,7 +11162,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `98` | Authentication Required | Sign in required to access this model |
 | `99` | Token Invalid | Bearer token missing, invalid, or expired |
 | `110` | Plan Payment Not Finished | The wallet paid for an agent plan (`Deploy`, `CreateSubscriptionCheckout`, `RenewSubscription` or `UpgradeTier`), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See [Agent Overview](/docs/agent-overview#error-messages) |
-| `120` | Invalid Request Parameter | Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
+| `120` | Invalid Request Parameter | Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, a file at a URL could not be downloaded, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
 | `121` | Request Too Large | An LLM request's messages, tools or tool outputs are over Run's size limits, in bytes or in how many items they hold. The message names the parameter, and the limit when it can. Send less |
 | `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
 
@@ -11236,6 +11236,9 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | File required | `120` | "Request files [{name}] required" |
 | Too many files | `120` | "{name} takes at most {max} files, and {count} were sent." |
 | File format not accepted | `120` | "Uploaded file format invalid. Supported: {extensions}" |
+| URL input not downloaded | `120` | "{name}: the file at this URL could not be downloaded: {reason}." |
+| URL input of a type Wiro does not take | `120` | "{name}: the file at this URL is a .{extension} file, a type Wiro does not take. Send a direct link to the file itself." |
+| YouTube link in another input | `120` | "{name}: a YouTube link can be used only in a video or audio input." |
 | Invalid value | `120` | "Request parameters [{name}] not valid." |
 | Invalid LLM input | `120` | "Request parameter {name} is not valid: {reason} at {path}." |
 | Tools not supported | `120` | "Tool-call parameters are not supported by this model." |
@@ -11245,7 +11248,9 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 
 A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
 
-Some of these messages can also come with code `0`. Then Wiro cannot tell from the request alone that it will never pass: a file Wiro could not store, a fault in the model's setup, or a URL whose file type could not be read (the host did not answer in time, its answer named no file type, or the host name resolves to a private address). Retry those as the Retry Strategy below says for `0` (server). A URL that keeps failing this way has to be public and serve the file with its type.
+For a URL input, `{reason}` says what went wrong: the server answered an HTTP error (`the server answered HTTP 404`), the host name does not resolve, the server could not be reached or closed the connection, stopped answering, or stopped sending the file before it was complete, the URL redirects too many times, or the address is not a public `http(s)` one. If Wiro cannot tell which input a URL came from, the message starts with `The file at one of the input URLs` instead of the input's name.
+
+Some of these messages can also come with code `0`. Then Wiro cannot tell from the request alone that it will never pass: a file Wiro could not store or download from YouTube, a fault in the model's setup, a URL whose file type could not be read (`its file type could not be read`: the host did not answer in time, answered with an error or sent no file type, or its name resolves to a private address), or a URL whose host name could not be looked up just now (`its host name could not be looked up just now. Please try again.`). Retry those as the Retry Strategy below says for `0` (server). A URL that keeps failing this way has to be public and serve the file with its type.
 
 ### Model Access Errors
 
