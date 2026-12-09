@@ -1037,7 +1037,7 @@
                     <p>An API key can't change an existing project's Key Access: not a Full Access key, and not for another project. A Full Access key that sends <code>keyaccess</code> to <code>/Project/Update</code> is refused with <code>Sign in to wiro.ai to change a project's IP whitelist, authentication method or key access.</code> Run Access and Read Access keys can't call any <code>/Project/...</code> endpoint. A change applies to the key's next request.</p>
 
                     <h3 id="key-access-project-scope">Its Own Project's Tasks and Runs</h3>
-                    <p>A Run Access or Read Access key sees only the tasks and workflow runs its own project started, and a Run Access key stops only those tasks and resumes only those runs:</p>
+                    <p>A Run Access or Read Access key sees only the tasks its own project started. A Run Access key also sees only the workflow runs its own project started, and stops only those tasks and resumes only those runs (a Read Access key can't call the workflow run endpoints):</p>
                     <ul>
                       <li><a href="/docs/tasks#task-list"><code>/Task/List</code></a> lists only them. A <code>projectid</code> sent in the body is ignored.</li>
                       <li><a href="/docs/tasks#task-detail"><code>/Task/Detail</code></a> answers another project's task as if it did not exist. <a href="/docs/tasks#task-cancel"><code>/Task/Cancel</code></a> and <a href="/docs/tasks#task-kill"><code>/Task/Kill</code></a> answer the same way as for a task that does not exist.</li>

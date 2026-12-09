@@ -939,7 +939,7 @@ An API key can't change an existing project's Key Access: not a Full Access key,
 
 ### Its Own Project's Tasks and Runs
 
-A Run Access or Read Access key sees only the tasks and workflow runs its own project started, and a Run Access key stops only those tasks and resumes only those runs:
+A Run Access or Read Access key sees only the tasks its own project started. A Run Access key also sees only the workflow runs its own project started, and stops only those tasks and resumes only those runs (a Read Access key can't call the workflow run endpoints):
 
 - [`/Task/List`](/docs/tasks#task-list) lists only them. A `projectid` sent in the body is ignored.
 - [`/Task/Detail`](/docs/tasks#task-detail) answers another project's task as if it did not exist. [`/Task/Cancel`](/docs/tasks#task-cancel) and [`/Task/Kill`](/docs/tasks#task-kill) answer the same way as for a task that does not exist.
