@@ -13820,7 +13820,7 @@ See the [Wiro MCP Server](/docs/wiro-mcp-server) page for the playbook topics, t
 | `WIRO_API_KEY` | Yes | Your Wiro project API key |
 | `WIRO_API_SECRET` | No | Your API secret (for signature auth) |
 | `WIRO_API_BASE_URL` | No | Override API URL (default: `https://api.wiro.ai/v1`) |
-| `WIRO_TOOLSETS` | No | Comma-separated tool groups to load: `models`, `workflows`, `agents`, `controls` (default: all) |
+| `WIRO_TOOLSETS` | No | Comma-separated tool groups to load: `models`, `workflows`, `agents`, `controls` (default: all). An unknown name stops the server at startup |
 
 ### Choosing tool groups
 
@@ -13839,6 +13839,22 @@ four Controls tools. The conversation tools for Studio and the Workflow Agent,
 with `save_workflow_from_agent`, come with either `workflows` or `agents`, and
 each prompt appears only when its tools are loaded. If a job needs a tool from a group that is not loaded, the server
 instructions tell the assistant to say so.
+
+Names are case-insensitive and the spaces around them are ignored. When
+`WIRO_TOOLSETS` is set, every name in it must be one of the four groups. An
+unknown name, even next to valid ones (`models,readonly`), stops the server
+before it loads any tool, and so does a value with no name in it, such as `,`.
+The error lists the unknown names and the valid ones:
+
+```text
+Error: WIRO_TOOLSETS has an unknown tool group: "readonly". Valid tool groups: models, workflows, agents, controls.
+```
+
+So a typo such as `model` never loads more tools than you asked for. Some
+clients show only that the server failed to start; the error is in the
+client's log for that server. Left out, empty or blank, `WIRO_TOOLSETS` loads
+every group. With Docker, pass `-e WIRO_TOOLSETS` as well, or the container
+never sees it. Versions before 2.4.0 ignored unknown names.
 
 ## GitHub & npm
 
@@ -13862,12 +13878,12 @@ const modelsAndWorkflows = createMcpServer(client, { toolsets: ['models', 'workf
 
 | Export | Description |
 |--------|-------------|
-| `createMcpServer(client, options?)` | Creates an McpServer with the tools, prompts and server instructions registered. `options.toolsets` picks tool groups and the prompts that use them; `options.instructions` replaces the instructions; `options.wrapTool(tool, handler)` returns the handler to register for each tool, for your own logging or permission checks; `options.maxToolInputElements` caps the array elements and object members one tool call may carry (default 10000, `Infinity` turns the check off) |
+| `createMcpServer(client, options?)` | Creates an McpServer with the tools, prompts and server instructions registered. `options.toolsets` picks tool groups and the prompts that use them (an unknown group throws); `options.instructions` replaces the instructions; `options.wrapTool(tool, handler)` returns the handler to register for each tool, for your own logging or permission checks; `options.maxToolInputElements` caps the array elements and object members one tool call may carry (default 10000, `Infinity` turns the check off) |
 | `WiroClient` | API client supporting both auth types (signature + apikey-only); `post(path, body)` calls any Wiro API endpoint with the same credentials, and `isOwnApiKey(value)` says whether a value is this client's API key. Its `requestHeaders` option sends headers of your own with every request (see [Node.js Library](/docs/nodejs-library#nodejs-auth)) and replaces the `trustedProxy` option, which was removed in 1.5.0 |
 | `registerTools(server, client, options?)` | Registers the tools on an McpServer you already have, with the same `toolsets` and `wrapTool` options. That server then lists every tool schema, its own tools included, as JSON Schema 2020-12 |
 | `advertiseJsonSchema2020_12(server)` | Makes an McpServer list its tool schemas as JSON Schema 2020-12. Call it when you register single tools from `@wiro-ai/wiro-mcp/tools` instead of using `registerTools` |
 | `withJsonSchema2020_12(transport)` | The same for one transport: `await server.connect(withJsonSchema2020_12(transport))` |
-| `parseToolsets(value)` | Parse a `WIRO_TOOLSETS`-style list such as `"models,agents"` |
+| `parseToolsets(value)` | Parse a `WIRO_TOOLSETS`-style list such as `"models,agents"`. Returns `undefined` for a missing or blank value, which loads every group, and throws when the list names a group that does not exist or names none |
 
 ## Self-Hosting on Your Server
 
