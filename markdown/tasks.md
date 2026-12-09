@@ -227,7 +227,7 @@ produces a non-zero `pexit`.
 
 ## **POST** /Task/Detail
 
-Retrieves the current status and output of a task. You can query by either `tasktoken` or `taskid`.
+Retrieves the current status and output of a task. You can query by either `tasktoken` or `taskid`. With a Run Access or Read Access key, it answers only for the tasks the key's own project started: another project's task gets the same answer as a task that does not exist (see [Key Access](/docs/projects#key-access-project-scope)).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -269,7 +269,7 @@ Retrieves the current status and output of a task. You can query by either `task
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `string` | Task ID. |
-| `socketaccesstoken` | `string` | Token to connect via WebSocket. |
+| `socketaccesstoken` | `string` | Token to connect via WebSocket. Task/List and Task/Detail leave it out for a Read Access key, which follows its tasks by polling Task/Detail (see [Key Access](/docs/projects#key-access-project-scope)). |
 | `parameters` | `object` | The input parameters sent in the run request. |
 | `status` | `string` | Current task status (see Task Lifecycle). |
 | `pexit` | `string` | Process exit code. `"0"` = success. |
@@ -289,13 +289,13 @@ Retrieves the current status and output of a task. You can query by either `task
 
 ## **POST** /Task/List
 
-Lists the tasks of the call's workspace, newest first. A team project's API key lists the team's tasks, a personal project's key your personal tasks, and a signed-in call the tasks of the team named in `x-team-guid`, or your personal tasks without it. Every field is optional: send `{}` for the 20 most recent tasks.
+Lists the tasks of the call's workspace, newest first. A team project's API key lists the team's tasks, a personal project's key your personal tasks, and a signed-in call the tasks of the team named in `x-team-guid`, or your personal tasks without it. A Run Access or Read Access key lists only the tasks its own project started (see [Key Access](/docs/projects#key-access-project-scope)). Every field is optional: send `{}` for the 20 most recent tasks.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `surface` | string | No | Only the tasks of one [surface](#task-surfaces): `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`. Empty or left out: every surface |
 | `type` | string | No | `"model"` for model runs, `"train"` for training runs, or `"running"` for the tasks that have not ended and were not cancelled, queued ones included. Left out: every task |
-| `projectid` | string | No | Only the tasks of this project, by its `id` from `/Project/List` |
+| `projectid` | string | No | Only the tasks of this project, by its `id` from `/Project/List`. Ignored for a Run Access or Read Access key, which always lists its own project's tasks |
 | `modelid` | string | No | Only the runs of this model, by its `id` from [`/Tool/List`](/docs/models) |
 | `modelName` | string | No | Only the runs of the models whose owner or slug contains this text, ignoring case. When no model matches, the list is empty and `errors` holds `There is no task yet.` with code `1` |
 | `start` | number | No | How many tasks to skip, for the next page. Default: `0` |
@@ -358,7 +358,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 
 ## **POST** /Task/Cancel
 
-Cancels a task that is still in the `queue` stage. Use Kill for a running task.
+Cancels a task that is still in the `queue` stage. Use Kill for a running task. A Run Access key can cancel only the tasks its own project started: for another project's task it gets the same answer as for a task that does not exist (see [Key Access](/docs/projects#key-access-project-scope)). A Read Access key can't call it.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -373,7 +373,7 @@ Terminates a task that is currently running (any status after `assign`). The wor
 | `taskid` | string | No | The numeric task ID |
 | `socketaccesstoken` | string | No | The task token returned by the Run endpoint (alternative to `taskid`) |
 
-Provide either `taskid` or `socketaccesstoken`.
+Provide either `taskid` or `socketaccesstoken`. A Run Access key can kill only the tasks its own project started: for another project's task it gets the same answer as for a task that does not exist (see [Key Access](/docs/projects#key-access-project-scope)). A Read Access key can't call it.
 
 ## **POST** /Task/InputOutputDelete
 
@@ -383,7 +383,7 @@ Deletes the task's input and output files. Their URLs stop working right away.
 |-----------|------|----------|-------------|
 | `tasktoken` | string | Yes | The task token (socketaccesstoken) |
 
-The task must be in a terminal state (`task_postprocess_end` or `task_cancel`). Only the task owner can delete files. Shared sample input files are kept.
+The task must be in a terminal state (`task_postprocess_end` or `task_cancel`). Only the task owner can delete files. Shared sample input files are kept. A Run Access or Read Access key can't call it (see [Key Access](/docs/projects#key-access)).
 
 ### Response
 

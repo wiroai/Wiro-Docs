@@ -10,7 +10,7 @@ The `/Workflow/*` endpoints list and read workflows, save new ones from a graph,
 
 ### Authentication
 
-Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace.
+Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. The project's [Key Access](/docs/projects#key-access) narrows this. A Run Access key can call `List`, `Detail`, `Run`, `RunDetail`, `RunNodeDetail`, `RunHistory`, `RunResume` and `UtilityDetail`, and sees only the runs its own project started; `Prepare`, `Add`, `Update`, `Clone` and `Delete` answer it with HTTP `403`. A Read Access key can call only `UtilityDetail`.
 
 ### Workspaces and the gallery
 
@@ -389,7 +389,7 @@ Returns a run and its steps. Call it until `status` is `completed`, `failed`, `s
 |-----------|------|----------|-------------|
 | `workflowtoken` | string | Yes | The run token. |
 
-The response has `workflowrun` and `workflowrunnodes`. Runs are private: the person who started a run can read it, and in a team workspace every member of the team can.
+The response has `workflowrun` and `workflowrunnodes`. Runs are private: the person who started a run can read it, and in a team workspace every member of the team can. A Run Access key reads only the runs its own project started: another project's run answers `You don't have any permission for this action.` (see [Key Access](/docs/projects#key-access-project-scope)).
 
 | `workflowrun` field | Description |
 |---------------------|-------------|
@@ -492,11 +492,11 @@ Shows what one model step received and returned, to debug a failed step.
 |-----------|------|----------|-------------|
 | `tasktoken` | string | Yes | The step's `tasktoken` from RunDetail. |
 
-The response's `workflowrunnode` has the step's RunDetail fields plus `taskDetail`: the `parameters` the model received, its `debugoutput`, `taskStatus`, and `modelslugowner` and `modelslugproject`. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers `You don't have any permission for this action.`
+The response's `workflowrunnode` has the step's RunDetail fields plus `taskDetail`: the `parameters` the model received, its `debugoutput`, `taskStatus`, and `modelslugowner` and `modelslugproject`. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers `You don't have any permission for this action.` So does a step of another project's run, for a Run Access key.
 
 ## **POST** /Workflow/RunHistory
 
-Lists runs, newest first. A personal key lists your own runs; a team key lists the runs of every member of the team. Runs started on wiro.ai are included.
+Lists runs, newest first. A personal key lists your own runs; a team key lists the runs of every member of the team. Runs started on wiro.ai are included. A Run Access key lists only the runs its own project started (see [Key Access](/docs/projects#key-access-project-scope)).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -525,6 +525,7 @@ The response is `{ "result": true, "errors": [], "workflowtoken": "..." }`; foll
 - The balance check runs again for the steps that will run.
 - `This run is already resuming or still wrapping up. Try again in a moment` and `A step of this run is still finishing. Try again in a few minutes` mean an earlier step is still settling: wait a few minutes and try once more.
 - Any other status is refused with `Only a failed or stopped run can be resumed`.
+- A Run Access key can resume only the runs its own project started: another project's run is refused with `You don't have any permission for this action.`.
 
 ## **POST** /Workflow/UtilityDetail
 
@@ -544,7 +545,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 |---------|------|------|
 | `Workflow not found` | 0 | An unknown or deleted workflow. |
 | `This workflow does not belong to your current workspace.` | 0 | A private workflow of another workspace. Use a key from a project in the workflow's workspace. |
-| `You don't have any permission for this action.` | 0 | The key's project creator has no rights on this workflow or run. |
+| `You don't have any permission for this action.` | 0 | The key's project creator has no rights on this workflow or run, or the run was started by another project and the key has Run Access. |
 | `You must be a member of this team to perform this action` | 0 | A team project's key whose creator is no longer a member of the team. |
 | `slug has invalid format` | 0 | Not a full slug ending in a dash and a 5-character id. |
 | `invalid json for contents param.` | 0 | Add or Update with `contents` that is not a JSON string. |

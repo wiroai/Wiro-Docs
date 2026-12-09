@@ -6,6 +6,8 @@ Secure your API requests with signature-based or simple key authentication.
 
 Wiro supports two authentication methods. You choose the method when [creating a project](https://wiro.ai/panel/project/new) and can switch it later in the project's settings on the [Projects page](https://wiro.ai/panel/project). Your API key and secret stay the same, and the change applies right away, so your requests must then use the new method.
 
+What a key can do once it is accepted is set by its project's [Key Access](/docs/projects#key-access): Full Access (the default), Run Access or Read Access. A call the key's level does not allow is refused with HTTP `403`.
+
 **Available methods:** Signature-Based (Recommended) | API Key Only (Simple)
 
 ## Signature-Based Authentication

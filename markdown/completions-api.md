@@ -105,6 +105,25 @@ send it, or in an `Authorization: Bearer` header. Send `YOUR_API_KEY` for an
 API Key Only project or `YOUR_API_KEY:YOUR_API_SECRET` for a Signature project.
 Generic `/sync` waits stay on `api.wiro.ai` and use normal Run headers.
 
+### Key Access
+
+The gateway works with the authenticated project's key, so the project's [Key
+Access](/docs/projects#key-access) applies:
+
+- **Full Access**: every route.
+- **Run Access**: model discovery, the protocol routes, `/generation` and file
+  uploads (`POST /v1/files`). Listing files, reading a file's metadata or
+  content, deleting a file, and sending a gateway `file-...` ID in a request
+  need Full Access: send a public HTTPS URL or base64 data instead.
+- **Read Access**: model discovery, `/v1/messages/count_tokens`,
+  `/generation`, and reading or deleting the project's stored responses
+  (`GET` and `DELETE /v1/responses/{response_id}`), including those stored
+  while the project had more access. A Read Access key can't generate or
+  upload files.
+
+A request the key's level does not allow gets HTTP `403` with type
+`permission_error` (see [Errors](/docs/completions-api#gateway-errors)).
+
 ### Session identifier
 
 `session_id` is the only public session field. It is optional on Chat
@@ -2533,6 +2552,11 @@ File IDs use `file-...` form and are valid only inside the project whose
 credentials created or listed them. A missing, deleted, or foreign ID returns
 `file_not_found`; the gateway never falls back to another project.
 
+With a Run Access key, only `POST /v1/files` works: the other Files routes, and
+a `file-...` ID in a model request, answer HTTP `403` (see
+[Errors](/docs/completions-api#gateway-errors)). A Read Access key can't use the
+Files routes (see [Key Access](/docs/completions-api#gateway-key-access)).
+
 ### OpenAI Files
 
 OpenAI clients use Bearer authentication. The only supported OpenAI purpose is
@@ -3283,6 +3307,25 @@ submitted.
     "message": "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC.",
     "type": "insufficient_quota",
     "code": "spend_limit_reached",
+    "param": null
+  }
+}
+```
+
+A request the project's [Key Access](/docs/projects#key-access) does not allow,
+such as a model request with a Read Access key or a file list with a Run Access
+key, gets HTTP `403` with type `permission_error` and the message `The project
+is not permitted to perform this request.` OpenAI-shaped errors also carry code
+`permission_denied`. Nothing runs and nothing is charged, and sending the
+request again does not help: use a project whose Key Access allows the request
+(see [Key Access](/docs/completions-api#gateway-key-access)).
+
+```json
+{
+  "error": {
+    "message": "The project is not permitted to perform this request.",
+    "type": "permission_error",
+    "code": "permission_denied",
     "param": null
   }
 }

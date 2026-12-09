@@ -293,6 +293,7 @@ The `wiro` credential is the Wiro project an agent runs Wiro AI models with: the
 - **Credential key:** `wiro`
 - **Field:** `apikey` (label "Wiro Project"; single field, type `custom:wiro-project-picker` in the registry; the dashboard renders it as a project picker).
 - **No secret to supply.** Only the project is needed. Request signing for the agent's own Wiro calls is handled automatically, so there is no `apisecret` (or similar) field to paste.
+- **Key Access:** the project's [Key Access](/docs/projects#key-access) applies to every call the agent makes with it, including the calls of the Wiro AI Models connector. With a Read Access project the agent's model runs are refused, so pick a project with Run Access or Full Access.
 - **Setup in the dashboard:** open the agent's settings and pick a project, or create one on the [Projects page](https://wiro.ai/panel/project).
 - **Setup through the API:** take the project's `id` from `POST /Project/List` and call [`POST /UserAgent/CredentialProjectBind`](/docs/agent-overview#post-useragentcredentialprojectbind). A request made with a project API key can leave `projectid` out to bind that key's own project:
 
