@@ -69,7 +69,18 @@ Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts
 
 ### Work in Progress
 
-A run that starts holds its expected price against every limit that covers it, until it is charged or ends. The next check counts what is held, so runs started at the same time can pass a limit by one run at most. A run whose price is not known before it starts goes ahead while the limit has room. Refusal messages show what is held, and so does `heldusd` on the limits of `/SpendLimit/List` and in `/SpendLimit/Usage`.
+A run that starts holds its expected price against every limit that covers it, until it is charged or ends. Runs on one wallet are checked one at a time, and each check counts what the runs let in before it hold. How far runs started at the same time can go past a limit depends on how much of their price is known before they start (see [Pricing](/docs/pricing) for the billing methods):
+
+| How the run is billed | What it holds when it starts | Runs started at the same time |
+|-------|-------|-------|
+| Per Run or Per Prompt Character | Its full price | Can't go past the limit together: a run whose price doesn't fit in what is left is refused |
+| Per Output File or Per Output Megapixel | The price of one file, or of the first megapixel | Can go past the limit by what their further files, megapixels and input images cost |
+| Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's `dynamicprice` options | Nothing | Any number of them start while the limit has room, and all of them can go past it |
+| A model with no `dynamicprice`, billed per second (see [Fallback Pricing](/docs/pricing#pricing-fallback)) | About its `approximatelycost`, when it has one | They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it |
+
+A workflow run is checked when it starts against the price of the steps whose price is known in advance, and holds nothing itself. Each step is then checked again, and holds its price, when it fires, the same way as a run of its model.
+
+Refusal messages show what is held, and so does `heldusd` on the limits of `/SpendLimit/List` and in `/SpendLimit/Usage`.
 
 ### When a Limit Is Reached
 
