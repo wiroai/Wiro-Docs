@@ -876,7 +876,7 @@ A project's Key Access decides what its API key can do. Set it under **Key Acces
 |-------|-------------|---------------------|
 | **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, Model Access rules and projects. It is the default for every project, new and existing, so existing keys work as before |
 | **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and Model Access rules. It changes nothing that controls money, permissions or keys |
-| **Read Access** | `read` | Find models, read their schemas and prices, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
+| **Read Access** | `read` | Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
 
 Key Access applies wherever the project's key is used: direct API calls, the [MCP server](/docs/wiro-mcp-server#mcp-key-access), the [LLM gateway](/docs/completions-api#gateway-key-access) and the agents that run models with the project (see [The Agent's Wiro Project](/docs/agent-credentials#the-agents-wiro-project)).
 
@@ -893,7 +893,8 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
 | Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
-| Saved workflows | `/Workflow/List`, `/Workflow/Detail`, `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
+| Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
+| Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 
 Everything else is refused to a Run Access or Read Access key. That includes:
 
@@ -12666,7 +12667,7 @@ The MCP server calls the Wiro API with the connected project's key, whether the 
 
 - **Full Access**: every tool works as this page describes.
 - **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit` and `manage_model_access` change nothing.
-- **Read Access**: the assistant can only search models, read schemas and prices, and read the project's own tasks and the balance. The tools that work at every level, listed below, work too.
+- **Read Access**: the assistant can only search models, read schemas and prices, list and read saved workflows (`list_workflows`, `get_workflow`), and read the project's own tasks and the balance. It can't run workflows or follow their runs: `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run` and `list_workflow_runs` are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.
 
 A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, `manage_spend_limit` and `manage_model_access` come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
 
@@ -14412,7 +14413,7 @@ The `/Workflow/*` endpoints list and read workflows, save new ones from a graph,
 
 ### Authentication
 
-Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. The project's [Key Access](/docs/projects#key-access) narrows this. A Run Access key can call `List`, `Detail`, `Run`, `RunDetail`, `RunNodeDetail`, `RunHistory`, `RunResume` and `UtilityDetail`, and sees only the runs its own project started; `Prepare`, `Add`, `Update`, `Clone` and `Delete` answer it with HTTP `403`. A Read Access key can call only `UtilityDetail`.
+Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. The project's [Key Access](/docs/projects#key-access) narrows this. A Run Access key can call `List`, `Detail`, `Run`, `RunDetail`, `RunNodeDetail`, `RunHistory`, `RunResume` and `UtilityDetail`, and sees only the runs its own project started; `Prepare`, `Add`, `Update`, `Clone` and `Delete` answer it with HTTP `403`. A Read Access key can call only `List`, `Detail` and `UtilityDetail`. It sees the same workflows as a Run Access key, those of its project's workspace and the ones published in the gallery, but it can't run them, resume a run or follow runs.
 
 ### Workspaces and the gallery
 

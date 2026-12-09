@@ -10,7 +10,7 @@ The `/Workflow/*` endpoints list and read workflows, save new ones from a graph,
 
 ### Authentication
 
-Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. The project's [Key Access](/docs/projects#key-access) narrows this. A Run Access key can call `List`, `Detail`, `Run`, `RunDetail`, `RunNodeDetail`, `RunHistory`, `RunResume` and `UtilityDetail`, and sees only the runs its own project started; `Prepare`, `Add`, `Update`, `Clone` and `Delete` answer it with HTTP `403`. A Read Access key can call only `UtilityDetail`.
+Every `/Workflow/*` route on this page takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. The project's [Key Access](/docs/projects#key-access) narrows this. A Run Access key can call `List`, `Detail`, `Run`, `RunDetail`, `RunNodeDetail`, `RunHistory`, `RunResume` and `UtilityDetail`, and sees only the runs its own project started; `Prepare`, `Add`, `Update`, `Clone` and `Delete` answer it with HTTP `403`. A Read Access key can call only `List`, `Detail` and `UtilityDetail`. It sees the same workflows as a Run Access key, those of its project's workspace and the ones published in the gallery, but it can't run them, resume a run or follow runs.
 
 ### Workspaces and the gallery
 

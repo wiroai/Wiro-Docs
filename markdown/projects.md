@@ -52,7 +52,7 @@ A project's Key Access decides what its API key can do. Set it under **Key Acces
 |-------|-------------|---------------------|
 | **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, Model Access rules and projects. It is the default for every project, new and existing, so existing keys work as before |
 | **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and Model Access rules. It changes nothing that controls money, permissions or keys |
-| **Read Access** | `read` | Find models, read their schemas and prices, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
+| **Read Access** | `read` | Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
 
 Key Access applies wherever the project's key is used: direct API calls, the [MCP server](/docs/wiro-mcp-server#mcp-key-access), the [LLM gateway](/docs/completions-api#gateway-key-access) and the agents that run models with the project (see [The Agent's Wiro Project](/docs/agent-credentials#the-agents-wiro-project)).
 
@@ -69,7 +69,8 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
 | Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
-| Saved workflows | `/Workflow/List`, `/Workflow/Detail`, `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
+| Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
+| Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 
 Everything else is refused to a Run Access or Read Access key. That includes:
 

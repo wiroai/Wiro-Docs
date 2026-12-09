@@ -922,7 +922,7 @@
                             <tr>
                               <td><strong>Read Access</strong></td>
                               <td><code>read</code></td>
-                              <td>Find models, read their schemas and prices, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored <a href="/docs/completions-api#gateway-key-access">LLM gateway</a> responses</td>
+                              <td>Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored <a href="/docs/completions-api#gateway-key-access">LLM gateway</a> responses</td>
                             </tr>
                           </tbody>
                         </table>
@@ -988,7 +988,13 @@
                             </tr>
                             <tr>
                               <td>Saved workflows</td>
-                              <td><code>/Workflow/List</code>, <code>/Workflow/Detail</code>, <code>/Workflow/Run</code>, <code>/Workflow/RunResume</code>, <code>/Workflow/RunDetail</code>, <code>/Workflow/RunHistory</code>, <code>/Workflow/RunNodeDetail</code></td>
+                              <td><code>/Workflow/List</code>, <code>/Workflow/Detail</code></td>
+                              <td>Yes</td>
+                              <td>Yes</td>
+                            </tr>
+                            <tr>
+                              <td>Workflow runs</td>
+                              <td><code>/Workflow/Run</code>, <code>/Workflow/RunResume</code>, <code>/Workflow/RunDetail</code>, <code>/Workflow/RunHistory</code>, <code>/Workflow/RunNodeDetail</code></td>
                               <td>Yes</td>
                               <td>No</td>
                             </tr>
@@ -11255,7 +11261,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <ul>
                       <li><strong>Full Access</strong>: every tool works as this page describes.</li>
                       <li><strong>Run Access</strong>: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as <code>list_projects</code>, <code>list_my_agents</code> and <code>get_my_agent</code>. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. <code>manage_spend_limit</code> and <code>manage_model_access</code> change nothing.</li>
-                      <li><strong>Read Access</strong>: the assistant can only search models, read schemas and prices, and read the project's own tasks and the balance. The tools that work at every level, listed below, work too.</li>
+                      <li><strong>Read Access</strong>: the assistant can only search models, read schemas and prices, list and read saved workflows (<code>list_workflows</code>, <code>get_workflow</code>), and read the project's own tasks and the balance. It can't run workflows or follow their runs: <code>run_workflow</code>, <code>wait_for_workflow_run</code>, <code>resume_workflow_run</code> and <code>list_workflow_runs</code> are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.</li>
                     </ul>
                     <p>A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. <code>get_account</code> and <code>get_controls</code> show the key's level in a <strong>Key Access</strong> line; for a Run Access or Read Access key their structured output also carries <code>keyAccess</code> (<code>run</code> or <code>read</code>). With Run Access or Read Access, <code>manage_spend_limit</code> and <code>manage_model_access</code> come back without an error, headed <code>Not changed</code>: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, <code>get_account</code> says in one line that the key can't list them. With Read Access, <code>get_account</code> also says the key can't see the spend limits, and <code>get_controls</code> that it can't read the limits or the rules. With Run Access in a team, <code>get_controls</code> names the team but can't list its members. <code>search_docs</code> and <code>get_playbook</code> don't use the key, and the agent catalog tools (<code>list_agent_templates</code>, <code>get_agent_template</code>, <code>list_agent_skills</code>, and <code>list_agent_connectors</code> without <code>agent_guid</code>) read public data, so they work at every level.</p>
                     <h3>Authentication errors</h3>
@@ -13667,7 +13673,7 @@ import type {
 <p>A workflow is a saved chain of steps. Each step runs one Wiro model or one built-in utility. The Start node holds the inputs people fill in, and the End node lists the results. A saved workflow runs each time someone starts it, on <a href="https://wiro.ai/workflows">wiro.ai/workflows</a> or through the API.</p>
 <p>The <code>/Workflow/*</code> endpoints list and read workflows, save new ones from a graph, edit, clone and delete them, run them and follow their runs. To design a workflow in plain language, use the <a href="/docs/workflow-agent">Workflow Agent</a>. The <a href="/docs/wiro-mcp-server">Wiro MCP Server</a> offers these endpoints as tools for AI assistants.</p>
 <h3 id="authentication">Authentication</h3>
-<p>Every <code>/Workflow/*</code> route on this page takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace. The project's <a href="/docs/projects#key-access">Key Access</a> narrows this. A Run Access key can call <code>List</code>, <code>Detail</code>, <code>Run</code>, <code>RunDetail</code>, <code>RunNodeDetail</code>, <code>RunHistory</code>, <code>RunResume</code> and <code>UtilityDetail</code>, and sees only the runs its own project started; <code>Prepare</code>, <code>Add</code>, <code>Update</code>, <code>Clone</code> and <code>Delete</code> answer it with HTTP <code>403</code>. A Read Access key can call only <code>UtilityDetail</code>.</p>
+<p>Every <code>/Workflow/*</code> route on this page takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace. The project's <a href="/docs/projects#key-access">Key Access</a> narrows this. A Run Access key can call <code>List</code>, <code>Detail</code>, <code>Run</code>, <code>RunDetail</code>, <code>RunNodeDetail</code>, <code>RunHistory</code>, <code>RunResume</code> and <code>UtilityDetail</code>, and sees only the runs its own project started; <code>Prepare</code>, <code>Add</code>, <code>Update</code>, <code>Clone</code> and <code>Delete</code> answer it with HTTP <code>403</code>. A Read Access key can call only <code>List</code>, <code>Detail</code> and <code>UtilityDetail</code>. It sees the same workflows as a Run Access key, those of its project's workspace and the ones published in the gallery, but it can't run them, resume a run or follow runs.</p>
 <h3 id="workspaces-and-the-gallery">Workspaces and the gallery</h3>
 <ul>
 <li>A workflow belongs to the workspace it was created in: personal, or a team. Another workspace cannot read, run or change it, unless it is published in the public gallery: anyone can read and run a published workflow.</li>
