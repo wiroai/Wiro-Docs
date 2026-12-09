@@ -13041,7 +13041,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>WIRO_TOOLSETS</code></td>
                           <td>No</td>
-                          <td>Comma-separated tool groups to load: <code>models</code>, <code>workflows</code>, <code>agents</code>, <code>controls</code> (default: all)</td>
+                          <td>Comma-separated tool groups to load: <code>models</code>, <code>workflows</code>, <code>agents</code>, <code>controls</code> (default: all). An unknown name stops the server at startup</td>
                         </tr>
                       </tbody>
                     </table>
@@ -13052,6 +13052,9 @@ WIRO_API_SECRET=your-api-secret</code></pre>
   "WIRO_TOOLSETS": "models,workflows"
 }</code></pre>
                     <p><code>get_account</code>, <code>get_playbook</code> and <code>search_docs</code> are always available, and <code>workflows</code> also brings the model search tools it needs. <code>controls</code> loads the four Controls tools. The conversation tools for Studio and the Workflow Agent, with <code>save_workflow_from_agent</code>, come with either <code>workflows</code> or <code>agents</code>, and each prompt appears only when its tools are loaded. If a job needs a tool from a group that is not loaded, the server instructions tell the assistant to say so.</p>
+                    <p>Names are case-insensitive and the spaces around them are ignored. When <code>WIRO_TOOLSETS</code> is set, every name in it must be one of the four groups. An unknown name, even next to valid ones (<code>models,readonly</code>), stops the server before it loads any tool, and so does a value with no name in it, such as <code>,</code>. The error lists the unknown names and the valid ones:</p>
+                    <pre><code class="language-text">Error: WIRO_TOOLSETS has an unknown tool group: &quot;readonly&quot;. Valid tool groups: models, workflows, agents, controls.</code></pre>
+                    <p>So a typo such as <code>model</code> never loads more tools than you asked for. Some clients show only that the server failed to start; the error is in the client's log for that server. Left out, empty or blank, <code>WIRO_TOOLSETS</code> loads every group. With Docker, pass <code>-e WIRO_TOOLSETS</code> as well, or the container never sees it. Versions before 2.4.0 ignored unknown names.</p>
                   </section>
 
                   <section id="self-hosted-links">
@@ -13079,7 +13082,7 @@ const modelsAndWorkflows = createMcpServer(client, { toolsets: ['models', 'workf
                       <tbody>
                         <tr>
                           <td><code>createMcpServer(client, options?)</code></td>
-                          <td>Creates an McpServer with the tools, prompts and server instructions registered. <code>options.toolsets</code> picks tool groups and the prompts that use them; <code>options.instructions</code> replaces the instructions; <code>options.wrapTool(tool, handler)</code> returns the handler to register for each tool, for your own logging or permission checks; <code>options.maxToolInputElements</code> caps the array elements and object members one tool call may carry (default 10000, <code>Infinity</code> turns the check off)</td>
+                          <td>Creates an McpServer with the tools, prompts and server instructions registered. <code>options.toolsets</code> picks tool groups and the prompts that use them (an unknown group throws); <code>options.instructions</code> replaces the instructions; <code>options.wrapTool(tool, handler)</code> returns the handler to register for each tool, for your own logging or permission checks; <code>options.maxToolInputElements</code> caps the array elements and object members one tool call may carry (default 10000, <code>Infinity</code> turns the check off)</td>
                         </tr>
                         <tr>
                           <td><code>WiroClient</code></td>
@@ -13099,7 +13102,7 @@ const modelsAndWorkflows = createMcpServer(client, { toolsets: ['models', 'workf
                         </tr>
                         <tr>
                           <td><code>parseToolsets(value)</code></td>
-                          <td>Parse a <code>WIRO_TOOLSETS</code>-style list such as <code>"models,agents"</code></td>
+                          <td>Parse a <code>WIRO_TOOLSETS</code>-style list such as <code>"models,agents"</code>. Returns <code>undefined</code> for a missing or blank value, which loads every group, and throws when the list names a group that does not exist or names none</td>
                         </tr>
                       </tbody>
                     </table>
