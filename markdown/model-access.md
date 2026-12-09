@@ -20,6 +20,8 @@ Each rule covers one scope of the wallet's work, the same scopes as [spend limit
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: the models it runs through Wiro, the chat models it answers with and its built-in voice |
 
+A `project` rule covers everything its key starts, its saved-workflow runs included, while a `surface` rule does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
+
 ### Surfaces
 
 | Surface | Covers |
@@ -134,20 +136,20 @@ Nothing runs and nothing is charged. Retrying does not help: run a model the rul
 - **Personal account**: its owner
 - **Team**: a team admin or the organization owner. The person who created the team is one of its admins
 
-Every team member can read the team's rules with `/ModelAccess/List` and `/ModelAccess/Check`. A member who is not an admin can't change any rule: not their own member rule, and not the rules of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/ModelAccess` endpoints are refused with HTTP `403`, reads included.
+Every team member can read the team's rules with `/ModelAccess/List` and `/ModelAccess/Check`. A member who is not an admin can't change any rule: not their own member rule, and not the rules of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/ModelAccess` endpoints are refused with HTTP `403`, reads included. A Run Access key can read rules but can't change any rule, in a personal account too, and a Read Access key can't call the `/ModelAccess` endpoints (see [Key Access](/docs/projects#key-access)).
 
 ### Changing Rules With the API
 
-`/ModelAccess/Set`, `/ModelAccess/Remove` and `/ModelAccess/Preview` work in the dashboard, with a signed-in user's Bearer token and with an API key:
+`/ModelAccess/Set`, `/ModelAccess/Remove` and `/ModelAccess/Preview` work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:
 
-- **With an API key**, the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them.
+- **With an API key**, the key's project needs Full Access (see [Key Access](/docs/projects#key-access)), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them. A Run Access or Read Access key gets HTTP `403` from these three endpoints, in a personal account too; a Run Access key can still read rules with `/ModelAccess/List` and `/ModelAccess/Check`.
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
 `/ModelAccess/List` and `/ModelAccess/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.
 
 ## **POST** /ModelAccess/List
 
-Returns the Model Access rules of the call's workspace, the categories a rule can name, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see [Changing Rules With the API](#changing-rules-with-the-api)). Any team member can call it, and it works with an API key. Send an empty body: `{}`.
+Returns the Model Access rules of the call's workspace, the categories a rule can name, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see [Changing Rules With the API](#changing-rules-with-the-api)). Any team member can call it, and it works with a Full Access or Run Access API key. Send an empty body: `{}`.
 
 ```json
 // Response
@@ -161,7 +163,8 @@ Returns the Model Access rules of the call's workspace, the categories a rule ca
   },
   "caller": {
     "surface": "api",
-    "projectid": "48211"
+    "projectid": "48211",
+    "keyaccess": "full"
   },
   "rules": [
     {
@@ -225,9 +228,10 @@ Returns the Model Access rules of the call's workspace, the categories a rule ca
 |-------|-------------|
 | `workspace.type` | `team` or `personal` |
 | `workspace.teamguid` | The team's guid, or `null` for a personal account |
-| `workspace.canmanage` | Whether the caller can change rules in this workspace: `true` for a personal account's owner, a team admin and the organization owner, also with the API key of a project they created; `false` for other team members and their keys |
+| `workspace.canmanage` | Whether the caller can change rules in this workspace: `true` for a personal account's owner, a team admin and the organization owner, also with the Full Access API key of a project they created; `false` for other team members and their keys, and for a Run Access key |
 | `caller.surface` | The surface this call counts on, such as `api` for a call with an API key (see [Surfaces](#how-model-access-works)) |
 | `caller.projectid` | The project id of the API key the call used, or `null` without a key |
+| `caller.keyaccess` | The [Key Access](/docs/projects#key-access) of the API key the call used: `full` or `run`; `null` for a signed-in call without a key |
 | `rules[].guid` | The rule's guid, for `/ModelAccess/Remove` |
 | `rules[].scope` | `account`, `member`, `project`, `surface` or `agent` |
 | `rules[].target` | The member's `useruuid`, the project id, the surface or the agent's guid; `""` for `account` |
@@ -241,7 +245,7 @@ Returns the Model Access rules of the call's workspace, the categories a rule ca
 
 ## **POST** /ModelAccess/Set
 
-Adds a rule to the call's workspace, or replaces the rule with the same `scope` and `target`. The rule you send replaces the old one as a whole, so a category or model you leave out is no longer named. Only the people who can change rules can call it (see [Who Can Change Rules](#who-can-change-rules)), in the dashboard, with a Bearer token or with an API key. To check a change first, send the same body to [`/ModelAccess/Preview`](#model-access-preview).
+Adds a rule to the call's workspace, or replaces the rule with the same `scope` and `target`. The rule you send replaces the old one as a whole, so a category or model you leave out is no longer named. Only the people who can change rules can call it (see [Who Can Change Rules](#who-can-change-rules)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to [`/ModelAccess/Preview`](#model-access-preview).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -348,6 +352,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
+| `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /ModelAccess/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` rule for an agent of another workspace |
@@ -433,7 +438,7 @@ When `agentchatmodel.blocked` is `true`, the agent stops answering within about 
 
 ## **POST** /ModelAccess/Remove
 
-Removes a rule from the call's workspace. The people who can change rules can remove one, in the dashboard, with a Bearer token or with an API key.
+Removes a rule from the call's workspace. The people who can change rules can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -454,11 +459,12 @@ Removes a rule from the call's workspace. The people who can change rules can re
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
+| `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /ModelAccess/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
 | `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
 
 ## **POST** /ModelAccess/Check
 
-Shows how the rules of the call's workspace decide one model for one run: which rules apply, what each one decides and why, and the refusal the run would get. Nothing runs. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with an API key. With only `model`, it checks a dashboard run of yours. To check another run, name it with `member`, `project`, `agent` or `surface`. `check.context` in the response says which run was checked.
+Shows how the rules of the call's workspace decide one model for one run: which rules apply, what each one decides and why, and the refusal the run would get. Nothing runs. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key. With only `model`, it checks a dashboard run of yours. To check another run, name it with `member`, `project`, `agent` or `surface`. `check.context` in the response says which run was checked.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

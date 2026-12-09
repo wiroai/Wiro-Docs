@@ -64,7 +64,8 @@ Wiro's list: write to [support@wiro.ai](mailto:support@wiro.ai) to add one.
 
 - Each connection uses one project. A personal project bills your personal wallet, a team project the team's wallet.
 - In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.
-- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when that person can: a personal account's owner, or in a team a team admin or the organization owner.
+- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
+- The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 - A project with an IP whitelist only accepts calls from the addresses on it. ChatGPT and Claude call from their own servers, so pick a project open to all addresses for them. Apps on your computer, such as Claude Code, Cursor and VS Code, call from your own address.
 
 ### How long it stays connected
@@ -608,6 +609,16 @@ Authorization: Bearer YOUR_API_KEY
 
 No base64 encoding needed. Your credentials are sent per-request in the Authorization header and are never stored. The server is fully stateless.
 
+### Key Access
+
+The MCP server calls the Wiro API with the connected project's key, whether the key is in your client's settings or you picked the project on the browser sign-in page. So the project's [Key Access](/docs/projects#key-access) applies to every tool:
+
+- **Full Access**: every tool works as this page describes.
+- **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit` and `manage_model_access` change nothing.
+- **Read Access**: the assistant can only search models, read schemas and prices, list and read saved workflows (`list_workflows`, `get_workflow`), and read the project's own tasks and the balance. It can't run workflows or follow their runs: `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run` and `list_workflow_runs` are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.
+
+A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, `manage_spend_limit` and `manage_model_access` come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
+
 ### Authentication errors
 
 A failed tool call comes back as a normal tool result with `isError: true`. Its
@@ -776,7 +787,7 @@ admin can. See [Permissions and Approvals](/docs/agent-connectors#permissions-an
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. Reading them is free. They change limits and rules only when the person who created the connected project can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections can read them.
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 
 | Tool | What it does |
 |------|-------------|

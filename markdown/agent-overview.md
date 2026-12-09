@@ -47,7 +47,7 @@ Agents use the same authentication as the rest of the Wiro API. Include your key
 
 **Public endpoints**: `Agent/List`, `Agent/Detail`, `Skills/List`, `Skills/Detail`, `Skills/CredentialSchema`, `Skills/Capabilities`, `Credentials/List`, `Credentials/Detail`, `AgentConnector/List`, and `AgentConnector/Detail` are catalog endpoints and do not require authentication. You can browse available agents, the skill registry, the credential schema, and the connector catalog without an API key.
 
-**Authenticated endpoints**: All `UserAgent/*` endpoints require a valid API key.
+**Authenticated endpoints**: All `UserAgent/*` endpoints require a valid API key. A Run Access or Read Access key gets HTTP `403` from every one of them: deploying, managing and messaging agents needs a project with Full Access (see [Key Access](/docs/projects#key-access)).
 
 For full details, see [Authentication](/docs/authentication).
 

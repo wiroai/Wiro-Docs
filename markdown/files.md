@@ -14,7 +14,8 @@ The Files API lets you organize and upload data that can be referenced in model 
 
 All file-management endpoints, including `FolderCreate`, `Upload`, `List`,
 `Edit`, `Delete`, `CheckDisk`, and `Unzip`, require normal Wiro project or
-Bearer authentication.
+Bearer authentication. A Run Access key can call only `Upload`, and a Read
+Access key none of them (see [Key Access](/docs/projects#key-access)).
 
 - **API Key Only projects:** send `x-api-key`.
 - **Signature projects:** send `x-api-key`, `x-nonce`, and `x-signature`.
@@ -60,11 +61,13 @@ Uploads a file using `multipart/form-data`. You can optionally assign it to a fo
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `file` | file | Yes | The file to upload (multipart form field) |
-| `folderid` | string | No | Target folder ID (uploads to user's default folder if omitted) |
+| `folderid` | string | No | Target folder ID (uploads to user's default folder if omitted). A Run Access key can't send it |
 
 **File size limit:** 100 MB per file.
 
 **Supported file types:** Images (jpg, png, gif, jpeg, webp, heic), video (mp4, webm, mov), audio (mp3, wav, m4a), documents (pdf, csv, docx, xlsx, pptx, txt, md, epub), and ZIP archives (automatically extracted).
+
+**Run Access keys:** the file goes to your default upload folder, as when `folderid` is left out. A Run Access key can't send `folderid` or upload a ZIP archive: the call is refused with code `0` and a message that says so (see [Key Access](/docs/projects#key-access-field-limits)). To give a saved workflow a file input with a Run Access key, pass the `url` this endpoint returns.
 
 ### Response
 

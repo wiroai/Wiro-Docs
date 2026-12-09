@@ -18,7 +18,7 @@ When an API request fails, the response includes `result: false` and an `errors`
 }
 ```
 
-Most errors return HTTP `200`, so use the `result` field and error `code` to determine success or failure, whatever the status. Some errors also use another HTTP status, such as `401` for a failed API key or bearer token, `404` for an unknown endpoint and `403` for the Studio and Workflow Agent team check (see below).
+Most errors return HTTP `200`, so use the `result` field and error `code` to determine success or failure, whatever the status. Some errors also use another HTTP status, such as `401` for a failed API key or bearer token, `404` for an unknown endpoint, and `403` for a call the project's [Key Access](/docs/projects#key-access) does not allow and for the Studio and Workflow Agent team check (see below).
 
 ## Error Codes
 
@@ -84,6 +84,24 @@ Studio and the Workflow Agent are stricter: the user who created the key's proje
 |-------|------|---------|
 | Not a team member | `0` | "You must be a member of this team to perform this action" |
 
+## Key Access Errors
+
+A project's [Key Access](/docs/projects#key-access) decides what its API key can do. A Run Access or Read Access key that calls an endpoint its level does not allow gets HTTP `403`. The message names the level and the endpoint, the path that was called without `/v1` and the query string:
+
+| Error | Code | Message |
+|-------|------|---------|
+| Endpoint not allowed for Run Access | `0` | "This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access." |
+| Endpoint not allowed for Read Access | `0` | "This project's API key has Read access: it can find models, read prices and read its own tasks and balance, but it can't call /Run/{owner}/{model}. A signed-in owner or admin can change the project's Key Access." |
+
+Two endpoints a Run Access key can call refuse some of their fields to it. `/Run/{owner}/{model}` refuses `marketplaceid` and `storeSlug` with code `120` (see [Run Errors](/docs/error-reference#error-run)), and `/File/Upload` refuses these with code `0`:
+
+| Error | Code | Message |
+|-------|------|---------|
+| `folderid` sent | `0` | "This project's API key has Run access, so it can't send folderid. A signed-in owner or admin can change the project's Key Access." |
+| Zip archive uploaded | `0` | "This project's API key has Run access, so it can't upload a zip archive: upload its files one by one. A signed-in owner or admin can change the project's Key Access." |
+
+A Full Access key that sends `keyaccess` to `/Project/Update` gets code `0` and "Sign in to wiro.ai to change a project's IP whitelist, authentication method or key access." Only a person signed in to wiro.ai can change Key Access. Sending the same call again does not help: use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access.
+
 ## Run Errors
 
 These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
@@ -118,6 +136,7 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | Reserved text | `120` | `Request parameter {name} is not valid: "~>" followed by a capital letter, "{" or ":" is reserved.` |
 | Reserved text in this field | `120` | `Request parameter {name} is not valid: "~>" and "<~" are not allowed in this field.` |
 | Invalid request body | `120` | "Request parameters are invalid." |
+| `marketplaceid` or `storeSlug` with a Run Access key | `120` | "This project's API key has Run access, so it can't send {name}. A signed-in owner or admin can change the project's Key Access." |
 
 A validation error comes back before any task starts, so nothing is charged. Most messages name the parameter: fix it and send the request again, since the same request fails the same way. One request can get several, one for each parameter. Through the [LLM gateway](/docs/completions-api#gateway-errors) code `120` is an HTTP `400` `invalid_request_error`.
 
@@ -159,6 +178,8 @@ These errors are returned by `POST /Task/Detail`, `POST /Task/List`, `POST /Task
 | Kill failed | `1` | "Task could not be killed: {reason}" | Kill |
 | Task not completed | `0` | "Task must be completed or cancelled before deleting files" | InputOutputDelete |
 | Permission denied | `0` | "You don't have any permission for this action." | Detail, Cancel |
+
+For a task another project started, a Run Access or Read Access key gets the Task not found answer of each endpoint (see [Key Access](/docs/projects#key-access-project-scope)).
 
 ## Error Handling Best Practices
 
@@ -208,6 +229,7 @@ if (!data.result) {
 |------|-----------|----------|
 | `0` (validation) | No | Fix the request parameters |
 | `0` (server) | Yes | Retry with exponential backoff |
+| `0` (HTTP `403`, Key Access) | No | Use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access |
 | `1` | No | Resource not found: check model slug or task token |
 | `92` | No | Run a model the rules allow, or ask someone who manages the rule to change it |
 | `93` | No | Wait until the limit resets or someone who manages it raises it |

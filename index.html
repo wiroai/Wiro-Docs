@@ -570,6 +570,7 @@
                       Wiro supports two authentication methods. You choose the method when
                       <a href="https://wiro.ai/panel/project/new" class="docs-link">creating a project</a> and can switch it later in the project's settings on the <a href="https://wiro.ai/panel/project" class="docs-link">Projects page</a>. Your API key and secret stay the same, and the change applies right away, so your requests must then use the new method.
                     </p>
+                    <p>What a key can do once it is accepted is set by its project's <a href="/docs/projects#key-access">Key Access</a>: Full Access (the default), Run Access or Read Access. A call the key's level does not allow is refused with HTTP <code>403</code>.</p>
 
                     <div class="auth-method-toggle" id="authMethodToggle">
                       <button class="active" data-method="signature">Signature-Based (Recommended)</button>
@@ -845,6 +846,7 @@
                       <li>Each project has its own API key and (optionally) API secret</li>
                       <li>Usage and spending are tracked per project</li>
                       <li>A project has no wallet of its own. Its runs are paid from your personal wallet, or from the team wallet for a team project</li>
+                      <li>A project also decides what its API key can do: its <a href="/docs/projects#key-access">Key Access</a> is Full Access, Run Access or Read Access</li>
                       <li>You can create multiple projects under one account</li>
                     </ul>
                     <p>Each workspace also has a Studio project: the project <a href="/docs/studio">Studio</a> and the <a href="/docs/workflow-agent">Workflow Agent</a> work on for messages sent from wiro.ai, so their usage is tracked there. The first such message in a workspace that has none uses its project named "Studio", or creates one with that name, with its own API key and the email that comes with a new key. You can pick another project with <a href="/docs/studio#post-studioprojectset">Studio/ProjectSet</a>; in a team, a team admin or the organization owner can. If the Studio project is deleted, the next such message gives the workspace one again the same way. Messages sent with an API key run on that key's own project.</p>
@@ -862,6 +864,9 @@
                       <li><strong>Name your project</strong> <span>Enter a descriptive project name</span></li>
                       <li>
                         <strong>Select authentication method</strong> <span><strong style="font-size: 0.92rem">Signature-Based</strong>: generates API key + secret &nbsp;|&nbsp; <strong style="font-size: 0.92rem">API Key Only</strong>: generates only an API key</span>
+                      </li>
+                      <li>
+                        <strong>Choose Key Access</strong> <span><strong style="font-size: 0.92rem">Full Access</strong> by default, or <strong style="font-size: 0.92rem">Run Access</strong> or <strong style="font-size: 0.92rem">Read Access</strong> for a key you give to an agent or another automation (see <a href="/docs/projects#key-access" class="docs-link">Key Access</a>)</span>
                       </li>
                       <li>
                         <strong>Create</strong> <span>Click <strong style="font-size: 0.92rem">Create</strong> and copy your credentials immediately</span>
@@ -883,10 +888,177 @@
                     <ul>
                       <li><strong>Update name</strong>: rename your project at any time</li>
                       <li><strong>Change authentication method</strong>: switch between Signature-Based and API Key Only; your API key and secret stay the same</li>
+                      <li><strong>Change Key Access</strong>: pick Full Access, Run Access or Read Access for the project's API key; it applies to the key's next request (see <a href="/docs/projects#key-access">Key Access</a>)</li>
                       <li><strong>View usage</strong>: see API calls, costs, and task history</li>
                       <li><strong>Delete project</strong>: permanently removes the project and revokes all keys</li>
                     </ul>
                     <p>A project's API key never changes. To replace it, create a new project, move your application to the new key, then delete the old project, which revokes its key at once. Changing a project's IP whitelist gives the project a new API secret.</p>
+                  </section>
+
+                  <section id="key-access">
+                    <h2>Key Access</h2>
+                    <p>A project's Key Access decides what its API key can do. Set it under <strong>Key Access</strong> on the <a href="https://wiro.ai/panel/project/new" class="docs-link">New Project</a> page, or on the project's edit page on the <a href="https://wiro.ai/panel/project" class="docs-link">Projects page</a>. The project's <code>keyaccess</code> field holds it: <code>full</code>, <code>run</code> or <code>read</code>. Give Run Access or Read Access to a key you hand to an agent or another automation, so it can do its work but can't change what controls money, permissions or keys.</p>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Level</th>
+                              <th><code>keyaccess</code></th>
+                              <th>What the key can do</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><strong>Full Access</strong></td>
+                              <td><code>full</code></td>
+                              <td>Everything an API key can do, including changing Spend Limits, Model Access rules and projects. It is the default for every project, new and existing, so existing keys work as before</td>
+                            </tr>
+                            <tr>
+                              <td><strong>Run Access</strong></td>
+                              <td><code>run</code></td>
+                              <td>Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and Model Access rules. It changes nothing that controls money, permissions or keys</td>
+                            </tr>
+                            <tr>
+                              <td><strong>Read Access</strong></td>
+                              <td><code>read</code></td>
+                              <td>Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored <a href="/docs/completions-api#gateway-key-access">LLM gateway</a> responses</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p>Key Access applies wherever the project's key is used: direct API calls, the <a href="/docs/wiro-mcp-server#mcp-key-access">MCP server</a>, the <a href="/docs/completions-api#gateway-key-access">LLM gateway</a> and the agents that run models with the project (see <a href="/docs/agent-credentials#the-agents-wiro-project">The Agent's Wiro Project</a>).</p>
+
+                    <h3 id="key-access-calls">What Each Level Can Call</h3>
+                    <p>A Full Access key can call every endpoint an API key can call. A Run Access or Read Access key can call only these:</p>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>What</th>
+                              <th>Endpoints</th>
+                              <th>Run Access</th>
+                              <th>Read Access</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>Models and prices</td>
+                              <td><code>/Tool/List</code>, <code>/Tool/Detail</code>, <code>/Tool/Explore</code>, <code>/Tool/Categories</code>, <code>/Tool/Tags</code>, <code>/Tool/SimilarTools</code>, <code>/Workflow/UtilityDetail</code></td>
+                              <td>Yes</td>
+                              <td>Yes</td>
+                            </tr>
+                            <tr>
+                              <td>Runs</td>
+                              <td><code>/Run/{owner}/{model}</code> and its <code>/sync</code> form</td>
+                              <td>Yes</td>
+                              <td>No</td>
+                            </tr>
+                            <tr>
+                              <td>Its tasks</td>
+                              <td><code>/Task/Detail</code>, <code>/Task/List</code></td>
+                              <td>Yes</td>
+                              <td>Yes</td>
+                            </tr>
+                            <tr>
+                              <td>Stopping its tasks</td>
+                              <td><code>/Task/Cancel</code>, <code>/Task/Kill</code></td>
+                              <td>Yes</td>
+                              <td>No</td>
+                            </tr>
+                            <tr>
+                              <td>Input files</td>
+                              <td><code>/File/Upload</code></td>
+                              <td>Yes, with <a href="/docs/projects#key-access-field-limits">limits</a></td>
+                              <td>No</td>
+                            </tr>
+                            <tr>
+                              <td>Balance</td>
+                              <td><code>/Wallet/List</code></td>
+                              <td>Yes</td>
+                              <td>Yes</td>
+                            </tr>
+                            <tr>
+                              <td>Spend Limits and Model Access, read only</td>
+                              <td><code>/SpendLimit/List</code>, <code>/SpendLimit/Usage</code>, <code>/ModelAccess/List</code>, <code>/ModelAccess/Check</code></td>
+                              <td>Yes</td>
+                              <td>No</td>
+                            </tr>
+                            <tr>
+                              <td>Saved workflows</td>
+                              <td><code>/Workflow/List</code>, <code>/Workflow/Detail</code></td>
+                              <td>Yes</td>
+                              <td>Yes</td>
+                            </tr>
+                            <tr>
+                              <td>Workflow runs</td>
+                              <td><code>/Workflow/Run</code>, <code>/Workflow/RunResume</code>, <code>/Workflow/RunDetail</code>, <code>/Workflow/RunHistory</code>, <code>/Workflow/RunNodeDetail</code></td>
+                              <td>Yes</td>
+                              <td>No</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p>Everything else is refused to a Run Access or Read Access key. That includes:</p>
+                    <ul>
+                      <li>changing Spend Limits and Model Access rules: <code>/SpendLimit/Set</code>, <code>/SpendLimit/Preview</code>, <code>/SpendLimit/Remove</code>, <code>/ModelAccess/Set</code>, <code>/ModelAccess/Preview</code> and <code>/ModelAccess/Remove</code></li>
+                      <li>every <code>/Project/...</code> endpoint, <code>/Project/List</code> included, because it carries project keys</li>
+                      <li>wallet transactions, payments, coupons and billing, and account settings</li>
+                      <li>deployed agents (<code>/UserAgent/...</code>)</li>
+                      <li><a href="/docs/studio">Studio</a> and the <a href="/docs/workflow-agent">Workflow Agent</a> (<code>/Studio/...</code> and <code>/StudioWorkflow/...</code>); a Run Access key runs models with <code>/Run/{owner}/{model}</code> and saved workflows with <code>/Workflow/Run</code> instead</li>
+                      <li>editing saved workflows: <code>/Workflow/Add</code>, <code>/Workflow/Update</code>, <code>/Workflow/Delete</code>, <code>/Workflow/Clone</code> and <code>/Workflow/Prepare</code></li>
+                      <li>listing or deleting the account's files: <code>/File/List</code> and <code>/File/Delete</code></li>
+                    </ul>
+                    <p>Team and organization management still answers every API key, whatever its Key Access, with HTTP <code>401</code> and <code>API keys can't manage teams or organizations. Sign in and try again.</code> (see <a href="/docs/organizations-api-access">Team API Access</a>).</p>
+                    <p>Public endpoints that need no key answer a Run Access or Read Access key as if no key were sent, unless its level lists them. The model and price endpoints above are listed, so they still answer for the key's account.</p>
+
+                    <h3 id="key-access-refusal">Refused Calls</h3>
+                    <p>A call the key's level does not allow is refused with HTTP <code>403</code>, the usual error body and error code <code>0</code>. The message names the level and the endpoint:</p>
+                    <pre><code class="language-json">{
+  "result": false,
+  "errors": [
+    {
+      "code": 0,
+      "message": "This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access."
+    }
+  ]
+}</code></pre>
+                    <p>A Read Access key gets <code>This project's API key has Read access: it can find models, read prices and read its own tasks and balance, but it can't call /Run/{owner}/{model}. A signed-in owner or admin can change the project's Key Access.</code> The endpoint in the message is the path that was called, without <code>/v1</code> and the query string. Nothing runs and nothing changes. Sending the call again does not help until someone changes the project's Key Access.</p>
+
+                    <h3 id="who-can-change-key-access">Who Can Change Key Access</h3>
+                    <p>Whoever creates a project picks its Key Access on the New Project page (in a team, any member can create a project). After that, only a person signed in to wiro.ai can change it, on the project's edit page:</p>
+                    <ul>
+                      <li><strong>Personal project</strong>: its owner</li>
+                      <li><strong>Team project</strong>: a team admin or the organization owner</li>
+                    </ul>
+                    <p>An API key can't change an existing project's Key Access: not a Full Access key, and not for another project. A Full Access key that sends <code>keyaccess</code> to <code>/Project/Update</code> is refused with <code>Sign in to wiro.ai to change a project's IP whitelist, authentication method or key access.</code> Run Access and Read Access keys can't call any <code>/Project/...</code> endpoint. A change applies to the key's next request.</p>
+
+                    <h3 id="key-access-project-scope">Its Own Project's Tasks and Runs</h3>
+                    <p>A Run Access or Read Access key sees only the tasks its own project started. A Run Access key also sees only the workflow runs its own project started, and stops only those tasks and resumes only those runs (a Read Access key can't call the workflow run endpoints):</p>
+                    <ul>
+                      <li><a href="/docs/tasks#task-list"><code>/Task/List</code></a> lists only them. A <code>projectid</code> sent in the body is ignored.</li>
+                      <li><a href="/docs/tasks#task-detail"><code>/Task/Detail</code></a> answers another project's task as if it did not exist. <a href="/docs/tasks#task-cancel"><code>/Task/Cancel</code></a> and <a href="/docs/tasks#task-kill"><code>/Task/Kill</code></a> answer the same way as for a task that does not exist.</li>
+                      <li><a href="/docs/workflows#post-workflowrunhistory"><code>/Workflow/RunHistory</code></a> lists only its project's runs, whatever <code>projectid</code> the body sends.</li>
+                      <li><a href="/docs/workflows#post-workflowrundetail"><code>/Workflow/RunDetail</code></a>, <a href="/docs/workflows#post-workflowrunnodedetail"><code>/Workflow/RunNodeDetail</code></a> and <a href="/docs/workflows#post-workflowrunresume"><code>/Workflow/RunResume</code></a> refuse another project's run with <code>You don't have any permission for this action.</code>, as they refuse another person's run.</li>
+                    </ul>
+                    <p>A Full Access key and a signed-in session are not affected.</p>
+                    <p>No key and no signed-in session can stop a task that is a step of a workflow run: <code>/Task/Cancel</code> and <code>/Task/Kill</code> answer code <code>1</code> and <code>This task belongs to a workflow run, so it can't be stopped on its own.</code></p>
+                    <p>A Read Access key's task rows from <code>/Task/List</code> and <code>/Task/Detail</code> carry no <code>socketaccesstoken</code>, the token that follows and controls a live task over the <a href="/docs/websocket">WebSocket</a>, because a Read Access key runs nothing. It follows its tasks by polling <code>/Task/Detail</code>. Run Access and Full Access keys still get the field.</p>
+
+                    <h3 id="key-access-field-limits">Field Limits for Run Access</h3>
+                    <p>Two endpoints a Run Access key can call refuse some of their fields to it:</p>
+                    <ul>
+                      <li><code>/Run/{owner}/{model}</code> refuses the body fields <code>marketplaceid</code> and <code>storeSlug</code>, which run marketplace items, before anything starts. The error has code <code>120</code> and the message <code>This project's API key has Run access, so it can't send marketplaceid. A signed-in owner or admin can change the project's Key Access.</code>, with the field's name in place of <code>marketplaceid</code>. A blank value counts as not sent.</li>
+                      <li><a href="/docs/files#file-upload"><code>/File/Upload</code></a> puts the file in the account's upload folder. A Run Access key can't send <code>folderid</code> (code <code>0</code>, <code>This project's API key has Run access, so it can't send folderid. A signed-in owner or admin can change the project's Key Access.</code>), and it can't upload a zip archive (code <code>0</code>, <code>This project's API key has Run access, so it can't upload a zip archive: upload its files one by one. A signed-in owner or admin can change the project's Key Access.</code>).</li>
+                    </ul>
+                    <p>For a saved workflow's file inputs, a Run Access key sends URLs, for example the <code>url</code> that <code>/File/Upload</code> returns.</p>
+
+                    <h3 id="key-access-spend-limits">Spend Limits and Model Access</h3>
+                    <p>A Run Access key can read <a href="/docs/spend-limits">Spend Limits</a> and <a href="/docs/model-access">Model Access</a> rules with <code>/SpendLimit/List</code>, <code>/SpendLimit/Usage</code>, <code>/ModelAccess/List</code> and <code>/ModelAccess/Check</code>, but it can never change them, in a personal account too. In the <code>List</code> answers, <code>workspace.canmanage</code> is <code>false</code> for it, and <code>caller.keyaccess</code> gives the calling key's level. Changing limits and rules with an API key needs a Full Access key, and the person who created the key's project must be a personal account's owner, a team admin or the organization owner.</p>
+                    <p>To give an agent or another automation a budget, give it the key of a project of its own with Run Access, and set the agent's <a href="/docs/spend-limits#how-spend-limits-work">Spend Limit</a> and <a href="/docs/model-access#how-model-access-works">Model Access</a> rules on that project (the API key scope, <code>project</code>). A project-scoped limit or rule covers everything the key starts, its saved-workflow runs included. A limit or rule scoped to a surface does not follow the key: the key's saved-workflow runs count as the <code>workflow</code> surface, not the <code>api</code> surface. The agent can then spend inside the limit but can't change it.</p>
                   </section>
                 </article>
 
@@ -1691,6 +1863,14 @@ data: {
                     <p>The same endpoints also accept <code>x-api-key</code> containing either <code>YOUR_API_KEY</code> or <code>YOUR_API_KEY:YOUR_API_SECRET</code>. Direct LLM routes do not accept the Run API's <code>x-nonce</code>/<code>x-signature</code> HMAC trio. If Bearer and <code>x-api-key</code> are sent together, they must contain the same complete project credential. Mismatched keys or secrets and malformed credentials return <code>401</code> without cross-project fallback.</p>
                     <p>Never expose a project key or secret in browser or mobile application code.</p>
                     <p>Anthropic Messages takes the credential in <code>x-api-key</code>, where Anthropic SDKs send it, or in an <code>Authorization: Bearer</code> header. Send <code>YOUR_API_KEY</code> for an API Key Only project or <code>YOUR_API_KEY:YOUR_API_SECRET</code> for a Signature project. Generic <code>/sync</code> waits stay on <code>api.wiro.ai</code> and use normal Run headers.</p>
+                    <h3 id="gateway-key-access">Key Access</h3>
+                    <p>The gateway works with the authenticated project's key, so the project's <a href="/docs/projects#key-access">Key Access</a> applies:</p>
+                    <ul>
+                      <li><strong>Full Access</strong>: every route.</li>
+                      <li><strong>Run Access</strong>: model discovery, the protocol routes, <code>/generation</code> and file uploads (<code>POST /v1/files</code>). Listing files, reading a file's metadata or content, deleting a file, and sending a gateway <code>file-...</code> ID in a request need Full Access: send a public HTTPS URL or base64 data instead.</li>
+                      <li><strong>Read Access</strong>: model discovery, <code>/v1/messages/count_tokens</code>, <code>/generation</code>, and reading or deleting the project's stored responses (<code>GET</code> and <code>DELETE /v1/responses/{response_id}</code>), including those stored while the project had more access. A Read Access key can't generate or upload files.</li>
+                    </ul>
+                    <p>A request the key's level does not allow gets HTTP <code>403</code> with type <code>permission_error</code> (see <a href="/docs/completions-api#gateway-errors">Errors</a>).</p>
                     <h3>Session identifier</h3>
                     <p><code>session_id</code> is the only public session field. It is optional on Chat Completions and Anthropic Messages, and must contain 1 to 128 letters, digits, <code>.</code>, <code>_</code>, <code>:</code>, or <code>-</code>. Reuse the same value for related turns. Wiro maps it to a project-scoped internal session; it does not replace the protocol's normal client-history requirements. Responses uses <code>previous_response_id</code> instead, and <code>/v1/messages/count_tokens</code> does not accept <code>session_id</code>.</p>
                   </section>
@@ -3754,6 +3934,7 @@ console.log(providerMetadata.wiro.videos[0]); // { taskId, cost, url, mediaType 
                       </table>
                     </div>
                     <p>File IDs use <code>file-...</code> form and are valid only inside the project whose credentials created or listed them. A missing, deleted, or foreign ID returns <code>file_not_found</code>; the gateway never falls back to another project.</p>
+                    <p>With a Run Access key, only <code>POST /v1/files</code> works: the other Files routes, and a <code>file-...</code> ID in a model request, answer HTTP <code>403</code> (see <a href="/docs/completions-api#gateway-errors">Errors</a>). A Read Access key can't use the Files routes (see <a href="/docs/completions-api#gateway-key-access">Key Access</a>).</p>
 
                     <h3>OpenAI Files</h3>
                     <p>OpenAI clients use Bearer authentication. The only supported OpenAI purpose is <code>assistants</code>:</p>
@@ -4113,6 +4294,15 @@ claude</code></pre>
     "message": "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC.",
     "type": "insufficient_quota",
     "code": "spend_limit_reached",
+    "param": null
+  }
+}</code></pre>
+                    <p>A request the project's <a href="/docs/projects#key-access">Key Access</a> does not allow, such as a model request with a Read Access key or a file list with a Run Access key, gets HTTP <code>403</code> with type <code>permission_error</code> and the message <code>The project is not permitted to perform this request.</code> OpenAI-shaped errors also carry code <code>permission_denied</code>. Nothing runs and nothing is charged, and sending the request again does not help: use a project whose Key Access allows the request (see <a href="/docs/completions-api#gateway-key-access">Key Access</a>).</p>
+                    <pre><code class="language-json">{
+  "error": {
+    "message": "The project is not permitted to perform this request.",
+    "type": "permission_error",
+    "code": "permission_denied",
     "param": null
   }
 }</code></pre>
@@ -4837,7 +5027,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <span class="endpoint-badge post">POST</span>
                       /Task/Detail
                     </h2>
-                    <p>Retrieves the current status and output of a task. You can query by either <code>tasktoken</code> or <code>taskid</code>.</p>
+                    <p>Retrieves the current status and output of a task. You can query by either <code>tasktoken</code> or <code>taskid</code>. With a Run Access or Read Access key, it answers only for the tasks the key's own project started: another project's task gets the same answer as a task that does not exist (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -4915,7 +5105,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           <tr>
                             <td><code>socketaccesstoken</code></td>
                             <td><code>string</code></td>
-                            <td>Token to connect via WebSocket.</td>
+                            <td>Token to connect via WebSocket. Task/List and Task/Detail leave it out for a Read Access key, which follows its tasks by polling Task/Detail (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</td>
                           </tr>
                           <tr>
                             <td><code>parameters</code></td>
@@ -5001,7 +5191,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <span class="endpoint-badge post">POST</span>
                       /Task/List
                     </h2>
-                    <p>Lists the tasks of the call's workspace, newest first. A team project's API key lists the team's tasks, a personal project's key your personal tasks, and a signed-in call the tasks of the team named in <code>x-team-guid</code>, or your personal tasks without it. Every field is optional: send <code>{}</code> for the 20 most recent tasks.</p>
+                    <p>Lists the tasks of the call's workspace, newest first. A team project's API key lists the team's tasks, a personal project's key your personal tasks, and a signed-in call the tasks of the team named in <code>x-team-guid</code>, or your personal tasks without it. A Run Access or Read Access key lists only the tasks its own project started (see <a href="/docs/projects#key-access-project-scope">Key Access</a>). Every field is optional: send <code>{}</code> for the 20 most recent tasks.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -5031,7 +5221,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                               <td><code>projectid</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td>Only the tasks of this project, by its <code>id</code> from <code>/Project/List</code></td>
+                              <td>Only the tasks of this project, by its <code>id</code> from <code>/Project/List</code>. Ignored for a Run Access or Read Access key, which always lists its own project's tasks</td>
                             </tr>
                             <tr>
                               <td><code>modelid</code></td>
@@ -5148,7 +5338,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <span class="endpoint-badge post">POST</span>
                       /Task/Cancel
                     </h2>
-                    <p>Cancels a task that is still in the <code>queue</code> stage. Use Kill for a running task.</p>
+                    <p>Cancels a task that is still in the <code>queue</code> stage. Use Kill for a running task. A Run Access key can cancel only the tasks its own project started: for another project's task it gets the same answer as for a task that does not exist (see <a href="/docs/projects#key-access-project-scope">Key Access</a>). A Read Access key can't call it.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -5212,7 +5402,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                         </table>
                       </div>
                     </div>
-                    <p>Provide either <code>taskid</code> or <code>socketaccesstoken</code>.</p>
+                    <p>Provide either <code>taskid</code> or <code>socketaccesstoken</code>. A Run Access key can kill only the tasks its own project started: for another project's task it gets the same answer as for a task that does not exist (see <a href="/docs/projects#key-access-project-scope">Key Access</a>). A Read Access key can't call it.</p>
                   </section>
 
                   <section id="task-inputoutputdelete">
@@ -5221,7 +5411,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       /Task/InputOutputDelete
                     </h2>
                     <p>Deletes the task's input and output files. Their URLs stop working right away.</p>
-                    <p>The task must be in a terminal state (<code>task_postprocess_end</code> or <code>task_cancel</code>). Only the task owner can delete files. Shared sample input files are kept.</p>
+                    <p>The task must be in a terminal state (<code>task_postprocess_end</code> or <code>task_cancel</code>). Only the task owner can delete files. Shared sample input files are kept. A Run Access or Read Access key can't call it (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -5641,6 +5831,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       Connect to this URL after calling the Run endpoint. Use the
                       <code>socketaccesstoken</code> from the run response to register your session.
                     </p>
+                    <p>A Read Access key runs nothing, and its task rows carry no <code>socketaccesstoken</code>: it follows its tasks by polling <a href="/docs/tasks#task-detail">Task Detail</a> instead (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
                   </section>
 
                   <section id="ws-flow">
@@ -6937,7 +7128,7 @@ if (msg.type === 'task_output' &amp;&amp;
 
                   <section id="files-authentication">
                     <h2>Authentication and Public File URLs</h2>
-                    <p>All file-management endpoints, including <code>FolderCreate</code>, <code>Upload</code>, <code>List</code>, <code>Edit</code>, <code>Delete</code>, <code>CheckDisk</code>, and <code>Unzip</code>, require normal Wiro project or Bearer authentication.</p>
+                    <p>All file-management endpoints, including <code>FolderCreate</code>, <code>Upload</code>, <code>List</code>, <code>Edit</code>, <code>Delete</code>, <code>CheckDisk</code>, and <code>Unzip</code>, require normal Wiro project or Bearer authentication. A Run Access key can call only <code>Upload</code>, and a Read Access key none of them (see <a href="/docs/projects#key-access">Key Access</a>).</p>
                     <ul>
                       <li><strong>API Key Only projects:</strong> send <code>x-api-key</code>.</li>
                       <li><strong>Signature projects:</strong> send <code>x-api-key</code>, <code>x-nonce</code>, and <code>x-signature</code>. See <a href="/docs/authentication">Authentication</a>.</li>
@@ -7042,7 +7233,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>folderid</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td>Target folder ID (uploads to user's default folder if omitted)</td>
+                              <td>Target folder ID (uploads to user's default folder if omitted). A Run Access key can't send it</td>
                             </tr>
                           </tbody>
                         </table>
@@ -7051,6 +7242,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                     <p><strong>File size limit:</strong> 100 MB per file.</p>
                     <p><strong>Supported file types:</strong> Images (jpg, png, gif, jpeg, webp, heic), video (mp4, webm, mov), audio (mp3, wav, m4a), documents (pdf, csv, docx, xlsx, pptx, txt, md, epub), and ZIP archives (automatically extracted).</p>
+                    <p><strong>Run Access keys:</strong> the file goes to your default upload folder, as when <code>folderid</code> is left out. A Run Access key can't send <code>folderid</code> or upload a ZIP archive: the call is refused with code <code>0</code> and a message that says so (see <a href="/docs/projects#key-access-field-limits">Key Access</a>). To give a saved workflow a file input with a Run Access key, pass the <code>url</code> this endpoint returns.</p>
 
                     <h3>Response</h3>
                     <pre><code>{
@@ -7695,6 +7887,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
+                    <p>A <code>project</code> limit covers everything its key starts, its saved-workflow runs included, while a <code>surface</code> limit does not follow the key: the key's saved-workflow runs count as the <code>workflow</code> surface, not the <code>api</code> surface.</p>
 
                     <h3>Surfaces</h3>
                     <div class="docs-param-table">
@@ -7883,12 +8076,12 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><strong>Personal account</strong>: its owner</li>
                       <li><strong>Team</strong>: a team admin or the organization owner. The person who created the team is one of its admins</li>
                     </ul>
-                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included.</p>
+                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the <code>/SpendLimit</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 
                     <h3 id="changing-limits-with-the-api">Changing Limits With the API</h3>
-                    <p><code>/SpendLimit/Set</code>, <code>/SpendLimit/Remove</code> and <code>/SpendLimit/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with an API key:</p>
+                    <p><code>/SpendLimit/Set</code>, <code>/SpendLimit/Remove</code> and <code>/SpendLimit/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:</p>
                     <ul>
-                      <li><strong>With an API key</strong>, the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read limits but not change them.</li>
+                      <li><strong>With an API key</strong>, the key's project needs Full Access (see <a href="/docs/projects#key-access">Key Access</a>), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read limits but not change them. A Run Access or Read Access key gets HTTP <code>403</code> from these three endpoints, in a personal account too; a Run Access key can still read limits with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>.</li>
                       <li><strong>With a Bearer token</strong>, the call acts as you, in your personal account. To work in a team, send the team's guid in the <code>x-team-guid</code> header. A call whose <code>x-team-guid</code> names a team you are not a member of, and whose organization you don't own, is refused with <code>You are not a member of this team.</code> Calls with an API key ignore this header.</li>
                     </ul>
                     <p><code>/SpendLimit/List</code> and <code>/SpendLimit/Preview</code> return the <code>workspace</code> they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.</p>
@@ -7899,7 +8092,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/List
                     </h2>
-                    <p>Returns the spend limits of the call's workspace, each with what has been spent in its current period, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see <a href="#changing-limits-with-the-api">Changing Limits With the API</a>). Any team member can call it, and it works with an API key. Send an empty body: <code>{}</code>.</p>
+                    <p>Returns the spend limits of the call's workspace, each with what has been spent in its current period, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see <a href="#changing-limits-with-the-api">Changing Limits With the API</a>). Any team member can call it, and it works with a Full Access or Run Access API key. Send an empty body: <code>{}</code>.</p>
 
                     <h3>Response</h3>
                     <pre><code class="language-json">{
@@ -7912,7 +8105,8 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
   },
   "caller": {
     "surface": "api",
-    "projectid": "48211"
+    "projectid": "48211",
+    "keyaccess": "full"
   },
   "limits": [
     {
@@ -7984,7 +8178,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>workspace.canmanage</code></td>
-                              <td>Whether the caller can change limits in this workspace: <code>true</code> for a personal account's owner, a team admin and the organization owner, also with the API key of a project they created; <code>false</code> for other team members and their keys</td>
+                              <td>Whether the caller can change limits in this workspace: <code>true</code> for a personal account's owner, a team admin and the organization owner, also with the Full Access API key of a project they created; <code>false</code> for other team members and their keys, and for a Run Access key</td>
                             </tr>
                             <tr>
                               <td><code>caller.surface</code></td>
@@ -7993,6 +8187,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>caller.projectid</code></td>
                               <td>The project id of the API key the call used, or <code>null</code> without a key</td>
+                            </tr>
+                            <tr>
+                              <td><code>caller.keyaccess</code></td>
+                              <td>The <a href="/docs/projects#key-access">Key Access</a> of the API key the call used: <code>full</code> or <code>run</code>; <code>null</code> for a signed-in call without a key</td>
                             </tr>
                             <tr>
                               <td><code>limits[].guid</code></td>
@@ -8057,7 +8255,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Set
                     </h2>
-                    <p>Adds a spend limit to the call's workspace, or changes the existing limit with the same <code>scope</code>, <code>target</code> and <code>period</code>. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see <a href="#who-can-change-limits">Who Can Change Limits</a>), in the dashboard, with a Bearer token or with an API key. To check a change first, send the same body to <a href="#spend-limit-preview"><code>/SpendLimit/Preview</code></a>.</p>
+                    <p>Adds a spend limit to the call's workspace, or changes the existing limit with the same <code>scope</code>, <code>target</code> and <code>period</code>. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see <a href="#who-can-change-limits">Who Can Change Limits</a>), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to <a href="#spend-limit-preview"><code>/SpendLimit/Preview</code></a>.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -8215,6 +8413,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>With an API key, the person who created the key's project is a team member who is not an admin</td>
                             </tr>
                             <tr>
+                              <td><code>This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access.</code></td>
+                              <td>HTTP <code>403</code>. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see <a href="/docs/projects#key-access-refusal">Key Access</a>)</td>
+                            </tr>
+                            <tr>
                               <td><code>That person is not an active member of this team.</code></td>
                               <td>A <code>member</code> limit for someone who is not an active member of the team</td>
                             </tr>
@@ -8332,7 +8534,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Remove
                     </h2>
-                    <p>Removes a spend limit from the call's workspace. The people who can change limits can remove one, in the dashboard, with a Bearer token or with an API key.</p>
+                    <p>Removes a spend limit from the call's workspace. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -8394,6 +8596,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>With an API key, the person who created the key's project is a team member who is not an admin</td>
                             </tr>
                             <tr>
+                              <td><code>This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Remove. A signed-in owner or admin can change the project's Key Access.</code></td>
+                              <td>HTTP <code>403</code>. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see <a href="/docs/projects#key-access-refusal">Key Access</a>)</td>
+                            </tr>
+                            <tr>
                               <td><code>Too many changes to Spend Limits and Model Access in the last hour. Try again later.</code></td>
                               <td>With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour</td>
                             </tr>
@@ -8408,7 +8614,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Usage
                     </h2>
-                    <p>Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with an API key.</p>
+                    <p>Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -8579,6 +8785,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
+                    <p>A <code>project</code> rule covers everything its key starts, its saved-workflow runs included, while a <code>surface</code> rule does not follow the key: the key's saved-workflow runs count as the <code>workflow</code> surface, not the <code>api</code> surface.</p>
 
                     <h3>Surfaces</h3>
                     <div class="docs-param-table">
@@ -8806,12 +9013,12 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><strong>Personal account</strong>: its owner</li>
                       <li><strong>Team</strong>: a team admin or the organization owner. The person who created the team is one of its admins</li>
                     </ul>
-                    <p>Every team member can read the team's rules with <code>/ModelAccess/List</code> and <code>/ModelAccess/Check</code>. A member who is not an admin can't change any rule: not their own member rule, and not the rules of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/ModelAccess</code> endpoints are refused with HTTP <code>403</code>, reads included.</p>
+                    <p>Every team member can read the team's rules with <code>/ModelAccess/List</code> and <code>/ModelAccess/Check</code>. A member who is not an admin can't change any rule: not their own member rule, and not the rules of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/ModelAccess</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read rules but can't change any rule, in a personal account too, and a Read Access key can't call the <code>/ModelAccess</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 
                     <h3 id="changing-rules-with-the-api">Changing Rules With the API</h3>
-                    <p><code>/ModelAccess/Set</code>, <code>/ModelAccess/Remove</code> and <code>/ModelAccess/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with an API key:</p>
+                    <p><code>/ModelAccess/Set</code>, <code>/ModelAccess/Remove</code> and <code>/ModelAccess/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:</p>
                     <ul>
-                      <li><strong>With an API key</strong>, the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them.</li>
+                      <li><strong>With an API key</strong>, the key's project needs Full Access (see <a href="/docs/projects#key-access">Key Access</a>), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them. A Run Access or Read Access key gets HTTP <code>403</code> from these three endpoints, in a personal account too; a Run Access key can still read rules with <code>/ModelAccess/List</code> and <code>/ModelAccess/Check</code>.</li>
                       <li><strong>With a Bearer token</strong>, the call acts as you, in your personal account. To work in a team, send the team's guid in the <code>x-team-guid</code> header. A call whose <code>x-team-guid</code> names a team you are not a member of, and whose organization you don't own, is refused with <code>You are not a member of this team.</code> Calls with an API key ignore this header.</li>
                     </ul>
                     <p><code>/ModelAccess/List</code> and <code>/ModelAccess/Preview</code> return the <code>workspace</code> they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.</p>
@@ -8822,7 +9029,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /ModelAccess/List
                     </h2>
-                    <p>Returns the Model Access rules of the call's workspace, the categories a rule can name, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see <a href="#changing-rules-with-the-api">Changing Rules With the API</a>). Any team member can call it, and it works with an API key. Send an empty body: <code>{}</code>.</p>
+                    <p>Returns the Model Access rules of the call's workspace, the categories a rule can name, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see <a href="#changing-rules-with-the-api">Changing Rules With the API</a>). Any team member can call it, and it works with a Full Access or Run Access API key. Send an empty body: <code>{}</code>.</p>
 
                     <h3>Response</h3>
                     <pre><code class="language-json">{
@@ -8835,7 +9042,8 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
   },
   "caller": {
     "surface": "api",
-    "projectid": "48211"
+    "projectid": "48211",
+    "keyaccess": "full"
   },
   "rules": [
     {
@@ -8914,7 +9122,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>workspace.canmanage</code></td>
-                              <td>Whether the caller can change rules in this workspace: <code>true</code> for a personal account's owner, a team admin and the organization owner, also with the API key of a project they created; <code>false</code> for other team members and their keys</td>
+                              <td>Whether the caller can change rules in this workspace: <code>true</code> for a personal account's owner, a team admin and the organization owner, also with the Full Access API key of a project they created; <code>false</code> for other team members and their keys, and for a Run Access key</td>
                             </tr>
                             <tr>
                               <td><code>caller.surface</code></td>
@@ -8923,6 +9131,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>caller.projectid</code></td>
                               <td>The project id of the API key the call used, or <code>null</code> without a key</td>
+                            </tr>
+                            <tr>
+                              <td><code>caller.keyaccess</code></td>
+                              <td>The <a href="/docs/projects#key-access">Key Access</a> of the API key the call used: <code>full</code> or <code>run</code>; <code>null</code> for a signed-in call without a key</td>
                             </tr>
                             <tr>
                               <td><code>rules[].guid</code></td>
@@ -8975,7 +9187,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /ModelAccess/Set
                     </h2>
-                    <p>Adds a rule to the call's workspace, or replaces the rule with the same <code>scope</code> and <code>target</code>. The rule you send replaces the old one as a whole, so a category or model you leave out is no longer named. Only the people who can change rules can call it (see <a href="#who-can-change-rules">Who Can Change Rules</a>), in the dashboard, with a Bearer token or with an API key. To check a change first, send the same body to <a href="#model-access-preview"><code>/ModelAccess/Preview</code></a>.</p>
+                    <p>Adds a rule to the call's workspace, or replaces the rule with the same <code>scope</code> and <code>target</code>. The rule you send replaces the old one as a whole, so a category or model you leave out is no longer named. Only the people who can change rules can call it (see <a href="#who-can-change-rules">Who Can Change Rules</a>), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to <a href="#model-access-preview"><code>/ModelAccess/Preview</code></a>.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -9167,6 +9379,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>With an API key, the person who created the key's project is a team member who is not an admin</td>
                             </tr>
                             <tr>
+                              <td><code>This project's API key has Run access: it can find and run models and track its tasks, but it can't call /ModelAccess/Set. A signed-in owner or admin can change the project's Key Access.</code></td>
+                              <td>HTTP <code>403</code>. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see <a href="/docs/projects#key-access-refusal">Key Access</a>)</td>
+                            </tr>
+                            <tr>
                               <td><code>That person is not an active member of this team.</code></td>
                               <td>A <code>member</code> rule for someone who is not an active member of the team</td>
                             </tr>
@@ -9293,7 +9509,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /ModelAccess/Remove
                     </h2>
-                    <p>Removes a rule from the call's workspace. The people who can change rules can remove one, in the dashboard, with a Bearer token or with an API key.</p>
+                    <p>Removes a rule from the call's workspace. The people who can change rules can remove one, in the dashboard, with a Bearer token or with a Full Access API key.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -9355,6 +9571,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>With an API key, the person who created the key's project is a team member who is not an admin</td>
                             </tr>
                             <tr>
+                              <td><code>This project's API key has Run access: it can find and run models and track its tasks, but it can't call /ModelAccess/Remove. A signed-in owner or admin can change the project's Key Access.</code></td>
+                              <td>HTTP <code>403</code>. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see <a href="/docs/projects#key-access-refusal">Key Access</a>)</td>
+                            </tr>
+                            <tr>
                               <td><code>Too many changes to Spend Limits and Model Access in the last hour. Try again later.</code></td>
                               <td>With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour</td>
                             </tr>
@@ -9369,7 +9589,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /ModelAccess/Check
                     </h2>
-                    <p>Shows how the rules of the call's workspace decide one model for one run: which rules apply, what each one decides and why, and the refusal the run would get. Nothing runs. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with an API key. With only <code>model</code>, it checks a dashboard run of yours. To check another run, name it with <code>member</code>, <code>project</code>, <code>agent</code> or <code>surface</code>. <code>check.context</code> in the response says which run was checked.</p>
+                    <p>Shows how the rules of the call's workspace decide one model for one run: which rules apply, what each one decides and why, and the refusal the run would get. Nothing runs. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key. With only <code>model</code>, it checks a dashboard run of yours. To check another run, name it with <code>member</code>, <code>project</code>, <code>agent</code> or <code>surface</code>. <code>check.context</code> in the response says which run was checked.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -9635,7 +9855,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
     }
   ]
 }</code></pre>
-                    <p>Most errors return HTTP <code>200</code>, so use the <code>result</code> field and error <code>code</code> to determine success or failure, whatever the status. Some errors also use another HTTP status, such as <code>401</code> for a failed API key or bearer token, <code>404</code> for an unknown endpoint and <code>403</code> for the Studio and Workflow Agent team check (see below).</p>
+                    <p>Most errors return HTTP <code>200</code>, so use the <code>result</code> field and error <code>code</code> to determine success or failure, whatever the status. Some errors also use another HTTP status, such as <code>401</code> for a failed API key or bearer token, <code>404</code> for an unknown endpoint, and <code>403</code> for a call the project's <a href="/docs/projects#key-access">Key Access</a> does not allow and for the Studio and Workflow Agent team check (see below).</p>
                   </section>
 
                   <section id="error-codes">
@@ -9811,6 +10031,55 @@ x-nonce: Unix timestamp or random integer</code></pre>
                     </table>
                   </section>
 
+                  <section id="error-key-access">
+                    <h2>Key Access Errors</h2>
+                    <p>A project's <a href="/docs/projects#key-access">Key Access</a> decides what its API key can do. A Run Access or Read Access key that calls an endpoint its level does not allow gets HTTP <code>403</code>. The message names the level and the endpoint, the path that was called without <code>/v1</code> and the query string:</p>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Error</th>
+                          <th>Code</th>
+                          <th>Message</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Endpoint not allowed for Run Access</td>
+                          <td><code>0</code></td>
+                          <td>This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access.</td>
+                        </tr>
+                        <tr>
+                          <td>Endpoint not allowed for Read Access</td>
+                          <td><code>0</code></td>
+                          <td>This project's API key has Read access: it can find models, read prices and read its own tasks and balance, but it can't call /Run/{owner}/{model}. A signed-in owner or admin can change the project's Key Access.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p>Two endpoints a Run Access key can call refuse some of their fields to it. <code>/Run/{owner}/{model}</code> refuses <code>marketplaceid</code> and <code>storeSlug</code> with code <code>120</code> (see <a href="/docs/error-reference#error-run">Run Errors</a>), and <code>/File/Upload</code> refuses these with code <code>0</code>:</p>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Error</th>
+                          <th>Code</th>
+                          <th>Message</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>folderid</code> sent</td>
+                          <td><code>0</code></td>
+                          <td>This project's API key has Run access, so it can't send folderid. A signed-in owner or admin can change the project's Key Access.</td>
+                        </tr>
+                        <tr>
+                          <td>Zip archive uploaded</td>
+                          <td><code>0</code></td>
+                          <td>This project's API key has Run access, so it can't upload a zip archive: upload its files one by one. A signed-in owner or admin can change the project's Key Access.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p>A Full Access key that sends <code>keyaccess</code> to <code>/Project/Update</code> gets code <code>0</code> and "Sign in to wiro.ai to change a project's IP whitelist, authentication method or key access." Only a person signed in to wiro.ai can change Key Access. Sending the same call again does not help: use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access.</p>
+                  </section>
+
                   <section id="error-run">
                     <h2>Run Errors</h2>
                     <p>Returned by <code>POST /Run/{owner}/{model}</code>.</p>
@@ -9948,6 +10217,11 @@ x-nonce: Unix timestamp or random integer</code></pre>
                           <td>Invalid request body</td>
                           <td><code>120</code></td>
                           <td>Request parameters are invalid.</td>
+                        </tr>
+                        <tr>
+                          <td><code>marketplaceid</code> or <code>storeSlug</code> with a Run Access key</td>
+                          <td><code>120</code></td>
+                          <td>This project's API key has Run access, so it can't send {name}. A signed-in owner or admin can change the project's Key Access.</td>
                         </tr>
                       </tbody>
                     </table>
@@ -10097,6 +10371,7 @@ x-nonce: Unix timestamp or random integer</code></pre>
                         </tr>
                       </tbody>
                     </table>
+                    <p>For a task another project started, a Run Access or Read Access key gets the Task not found answer of each endpoint (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
                   </section>
 
                   <section id="error-handling">
@@ -10149,6 +10424,11 @@ if (!data.result) {
                           <td><code>0</code> (server)</td>
                           <td>Yes</td>
                           <td>Retry with exponential backoff</td>
+                        </tr>
+                        <tr>
+                          <td><code>0</code> (HTTP <code>403</code>, Key Access)</td>
+                          <td>No</td>
+                          <td>Use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access</td>
                         </tr>
                         <tr>
                           <td><code>1</code></td>
@@ -10599,7 +10879,8 @@ if (!data.result) {
                     <ul>
                       <li>Each connection uses one project. A personal project bills your personal wallet, a team project the team's wallet.</li>
                       <li>In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.</li>
-                      <li>The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when that person can: a personal account's owner, or in a team a team admin or the organization owner.</li>
+                      <li>The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.</li>
+                      <li>The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see <a href="/docs/wiro-mcp-server#mcp-key-access">Key Access</a>).</li>
                       <li>A project with an IP whitelist only accepts calls from the addresses on it. ChatGPT and Claude call from their own servers, so pick a project open to all addresses for them. Apps on your computer, such as Claude Code, Cursor and VS Code, call from your own address.</li>
                     </ul>
                     <h3>How long it stays connected</h3>
@@ -11012,6 +11293,14 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <p>Simpler. Only requires the API key:</p>
                     <pre><code>Authorization: Bearer YOUR_API_KEY</code></pre>
                     <p>No base64 encoding needed. Credentials are sent per-request and are never stored. The server is fully stateless.</p>
+                    <h3 id="mcp-key-access">Key Access</h3>
+                    <p>The MCP server calls the Wiro API with the connected project's key, whether the key is in your client's settings or you picked the project on the browser sign-in page. So the project's <a href="/docs/projects#key-access">Key Access</a> applies to every tool:</p>
+                    <ul>
+                      <li><strong>Full Access</strong>: every tool works as this page describes.</li>
+                      <li><strong>Run Access</strong>: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as <code>list_projects</code>, <code>list_my_agents</code> and <code>get_my_agent</code>. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. <code>manage_spend_limit</code> and <code>manage_model_access</code> change nothing.</li>
+                      <li><strong>Read Access</strong>: the assistant can only search models, read schemas and prices, list and read saved workflows (<code>list_workflows</code>, <code>get_workflow</code>), and read the project's own tasks and the balance. It can't run workflows or follow their runs: <code>run_workflow</code>, <code>wait_for_workflow_run</code>, <code>resume_workflow_run</code> and <code>list_workflow_runs</code> are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.</li>
+                    </ul>
+                    <p>A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. <code>get_account</code> and <code>get_controls</code> show the key's level in a <strong>Key Access</strong> line; for a Run Access or Read Access key their structured output also carries <code>keyAccess</code> (<code>run</code> or <code>read</code>). With Run Access or Read Access, <code>manage_spend_limit</code> and <code>manage_model_access</code> come back without an error, headed <code>Not changed</code>: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, <code>get_account</code> says in one line that the key can't list them. With Read Access, <code>get_account</code> also says the key can't see the spend limits, and <code>get_controls</code> that it can't read the limits or the rules. With Run Access in a team, <code>get_controls</code> names the team but can't list its members. <code>search_docs</code> and <code>get_playbook</code> don't use the key, and the agent catalog tools (<code>list_agent_templates</code>, <code>get_agent_template</code>, <code>list_agent_skills</code>, and <code>list_agent_connectors</code> without <code>agent_guid</code>) read public data, so they work at every level.</p>
                     <h3>Authentication errors</h3>
                     <p>A failed tool call comes back as a normal tool result with <code>isError: true</code>. Its text starts with <code>Wiro API error</code> and the HTTP status, then a message that says what to fix. For example, when a project uses signature-based auth and only its API key was sent:</p>
                     <pre><code class="language-json">{
@@ -11325,7 +11614,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <p><strong>Connector permissions and approvals.</strong> Each connected connector's actions fall into three groups, Read-only, Create and send, and Change and delete, and each group or action is Allow, Ask or Block in Chat and in Autopilot (scheduled tasks and the work before and after a voice call). By default Create and send and Change and delete ask in chat and run in scheduled tasks. An action that asks does not run: the reply lists it under <code>approvals</code> with its exact request, and <code>answer_agent_approval</code> answers it once you have decided. A card asked in a Telegram, Slack or Discord chat is answered in that chat. <code>get_agent_connector_permissions</code> and <code>set_agent_connector_permissions</code> read and change the values; only the agent's owner or a team admin can. See <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>.</p>
 
                     <h3 id="mcp-controls">Controls</h3>
-                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. Reading them is free. They change limits and rules only when the person who created the connected project can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections can read them.</p>
+                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see <a href="/docs/wiro-mcp-server#mcp-key-access">Key Access</a>).</p>
                     <table>
                       <thead>
                         <tr>
@@ -12350,6 +12639,8 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                     <h3>API Key Only</h3>
                     <p>Omit <code>WIRO_API_SECRET</code>:</p>
                     <pre><code class="language-bash">WIRO_API_KEY=your-api-key</code></pre>
+                    <h3 id="self-hosted-key-access">Key Access</h3>
+                    <p>The server calls the Wiro API with the key in <code>WIRO_API_KEY</code>, so that project's <a href="/docs/projects#key-access">Key Access</a> applies to every tool, as on the hosted server (see <a href="/docs/wiro-mcp-server#mcp-key-access">Key Access</a>).</p>
                     <h3>Authentication errors</h3>
                     <p>If the project uses signature-based auth and <code>WIRO_API_SECRET</code> is not set, tool calls fail with:</p>
                     <pre><code>Wiro API error 401: This project uses signature-based auth. Set WIRO_API_SECRET to the project's API secret in your MCP server config.</code></pre>
@@ -12659,7 +12950,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                       </tbody>
                     </table>
                     <h3 id="self-hosted-controls">Controls</h3>
-                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the person who created the key's project can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
+                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
                     <table>
                       <thead>
                         <tr>
@@ -13419,7 +13710,7 @@ import type {
 <p>A workflow is a saved chain of steps. Each step runs one Wiro model or one built-in utility. The Start node holds the inputs people fill in, and the End node lists the results. A saved workflow runs each time someone starts it, on <a href="https://wiro.ai/workflows">wiro.ai/workflows</a> or through the API.</p>
 <p>The <code>/Workflow/*</code> endpoints list and read workflows, save new ones from a graph, edit, clone and delete them, run them and follow their runs. To design a workflow in plain language, use the <a href="/docs/workflow-agent">Workflow Agent</a>. The <a href="/docs/wiro-mcp-server">Wiro MCP Server</a> offers these endpoints as tools for AI assistants.</p>
 <h3 id="authentication">Authentication</h3>
-<p>Every <code>/Workflow/*</code> route on this page takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace.</p>
+<p>Every <code>/Workflow/*</code> route on this page takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace. The project's <a href="/docs/projects#key-access">Key Access</a> narrows this. A Run Access key can call <code>List</code>, <code>Detail</code>, <code>Run</code>, <code>RunDetail</code>, <code>RunNodeDetail</code>, <code>RunHistory</code>, <code>RunResume</code> and <code>UtilityDetail</code>, and sees only the runs its own project started; <code>Prepare</code>, <code>Add</code>, <code>Update</code>, <code>Clone</code> and <code>Delete</code> answer it with HTTP <code>403</code>. A Read Access key can call only <code>List</code>, <code>Detail</code> and <code>UtilityDetail</code>. It sees the same workflows as a Run Access key, those of its project's workspace and the ones published in the gallery, but it can't run them, resume a run or follow runs.</p>
 <h3 id="workspaces-and-the-gallery">Workspaces and the gallery</h3>
 <ul>
 <li>A workflow belongs to the workspace it was created in: personal, or a team. Another workspace cannot read, run or change it, unless it is published in the public gallery: anyone can read and run a published workflow.</li>
@@ -14133,7 +14424,7 @@ import type {
 </table>
 </div>
 </div>
-<p>The response has <code>workflowrun</code> and <code>workflowrunnodes</code>. Runs are private: the person who started a run can read it, and in a team workspace every member of the team can.</p>
+<p>The response has <code>workflowrun</code> and <code>workflowrunnodes</code>. Runs are private: the person who started a run can read it, and in a team workspace every member of the team can. A Run Access key reads only the runs its own project started: another project's run answers <code>You don't have any permission for this action.</code> (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -14322,9 +14613,9 @@ import type {
 </table>
 </div>
 </div>
-<p>The response's <code>workflowrunnode</code> has the step's RunDetail fields plus <code>taskDetail</code>: the <code>parameters</code> the model received, its <code>debugoutput</code>, <code>taskStatus</code>, and <code>modelslugowner</code> and <code>modelslugproject</code>. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers <code>You don't have any permission for this action.</code></p>
+<p>The response's <code>workflowrunnode</code> has the step's RunDetail fields plus <code>taskDetail</code>: the <code>parameters</code> the model received, its <code>debugoutput</code>, <code>taskStatus</code>, and <code>modelslugowner</code> and <code>modelslugproject</code>. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers <code>You don't have any permission for this action.</code> So does a step of another project's run, for a Run Access key.</p>
 <h2 id="post-workflowrunhistory"><strong>POST</strong> /Workflow/RunHistory</h2>
-<p>Lists runs, newest first. A personal key lists your own runs; a team key lists the runs of every member of the team. Runs started on wiro.ai are included.</p>
+<p>Lists runs, newest first. A personal key lists your own runs; a team key lists the runs of every member of the team. Runs started on wiro.ai are included. A Run Access key lists only the runs its own project started (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -14420,6 +14711,7 @@ import type {
 <li>The balance check runs again for the steps that will run.</li>
 <li><code>This run is already resuming or still wrapping up. Try again in a moment</code> and <code>A step of this run is still finishing. Try again in a few minutes</code> mean an earlier step is still settling: wait a few minutes and try once more.</li>
 <li>Any other status is refused with <code>Only a failed or stopped run can be resumed</code>.</li>
+<li>A Run Access key can resume only the runs its own project started: another project's run is refused with <code>You don't have any permission for this action.</code>.</li>
 </ul>
 <h2 id="post-workflowutilitydetail"><strong>POST</strong> /Workflow/UtilityDetail</h2>
 <p>Returns a built-in utility's parameters and output ports, in the same shape as a model's parameters in <a href="/docs/models">Tool/Detail</a>.</p>
@@ -14472,7 +14764,7 @@ import type {
 <tr>
 <td><code>You don't have any permission for this action.</code></td>
 <td>0</td>
-<td>The key's project creator has no rights on this workflow or run.</td>
+<td>The key's project creator has no rights on this workflow or run, or the run was started by another project and the key has Run Access.</td>
 </tr>
 <tr>
 <td><code>You must be a member of this team to perform this action</code></td>
@@ -14639,7 +14931,7 @@ import type {
 </ol>
 <p>A question the catalog answers, such as which model is cheapest for a job, needs no turn: <a href="/docs/models">Tool/List</a> and <a href="/docs/models">Tool/Detail</a> answer it for free. When you already know the graph, write it yourself and save it with <a href="/docs/workflows#post-workflowadd">Workflow/Add</a>.</p>
 <h3 id="authentication">Authentication</h3>
-<p>Every <code>/StudioWorkflow/*</code> route takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with <code>You must be a member of this team to perform this action</code>.</p>
+<p>Every <code>/StudioWorkflow/*</code> route takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with <code>You must be a member of this team to perform this action</code>. A Run Access or Read Access key gets HTTP <code>403</code> from every route: the Workflow Agent needs a project with Full Access (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 <h3 id="sessions">Sessions</h3>
 <p>A session is one conversation with its own memory. <code>sessionkey</code> names it, and <code>"default"</code> is used when you leave it out.</p>
 <ul>
@@ -15029,7 +15321,7 @@ import type {
 <p>There is no agent guid to pass: every route talks to Studio. Studio is paid from your Wiro wallet, as described under <a href="#costs">Costs</a>.</p>
 <p>Studio runs on one setup shared by everyone who uses it, so it never changes that setup: it proposes no <a href="/docs/agent-messaging#setup-from-chat">setup cards</a>, and its connectors, skills and scheduled tasks are fixed. Asked to remember a rule or to repeat a job on a schedule, it helps with the request once, as a one-time task. It has no connector permissions and never shows an approval card: its model runs follow your spend limits and Model Access.</p>
 <h3 id="authentication">Authentication</h3>
-<p>Every <code>/Studio/*</code> route takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace: a personal project works in the personal workspace and pays from the personal wallet, a team project works in the team and pays from the team wallet. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with <code>You must be a member of this team to perform this action</code>. The one exception is <a href="#post-studioprojectset">ProjectSet</a>, which works only signed in.</p>
+<p>Every <code>/Studio/*</code> route takes a project API key: <code>x-api-key</code>, plus <code>x-nonce</code> and <code>x-signature</code> for a project that uses signature authentication (see <a href="/docs/authentication">Authentication</a>). A key acts as the person who created its project, in that project's workspace: a personal project works in the personal workspace and pays from the personal wallet, a team project works in the team and pays from the team wallet. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with <code>You must be a member of this team to perform this action</code>. The one exception is <a href="#post-studioprojectset">ProjectSet</a>, which works only signed in. A Run Access or Read Access key gets HTTP <code>403</code> from every route: Studio needs a project with Full Access (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 <h3 id="sessions">Sessions</h3>
 <p>A session is one conversation with its own memory. <code>sessionkey</code> names it, and <code>"default"</code> is used when you leave it out.</p>
 <ul>
@@ -16115,7 +16407,7 @@ import type {
 </div>
 </div>
 <p><strong>Public endpoints</strong>: <code>Agent/List</code>, <code>Agent/Detail</code>, <code>Skills/List</code>, <code>Skills/Detail</code>, <code>Skills/CredentialSchema</code>, <code>Skills/Capabilities</code>, <code>Credentials/List</code>, <code>Credentials/Detail</code>, <code>AgentConnector/List</code>, and <code>AgentConnector/Detail</code> are catalog endpoints and do not require authentication. You can browse available agents, the skill registry, the credential schema, and the connector catalog without an API key.</p>
-<p><strong>Authenticated endpoints</strong>: All <code>UserAgent/*</code> endpoints require a valid API key.</p>
+<p><strong>Authenticated endpoints</strong>: All <code>UserAgent/*</code> endpoints require a valid API key. A Run Access or Read Access key gets HTTP <code>403</code> from every one of them: deploying, managing and messaging agents needs a project with Full Access (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 <p>For full details, see <a href="/docs/authentication">Authentication</a>.</p>
 <h2 id="pricing-model-plans-ai-usage-balance">Pricing Model: Plans, AI Usage &amp; Balance</h2>
 <p>Every agent runs on one of three monthly plans, and the plan alone sets its price, the AI usage it includes and its disk space. Templates and custom builds use the same plans, and the skills an agent has never change the price. AI usage is what the agent's own model uses on each turn, priced by its tokens. Once the plan's included usage for the period is used up, the agent runs on the Wiro balance of its workspace, the same balance your model runs use. Its AI usage draws on that balance's deposits, store revenue and coupon credit that isn't limited to certain models; a coupon limited to certain models never pays for it (see <a href="#usage-object"><code>usage.balanceusd</code></a>).</p>
@@ -33351,6 +33643,7 @@ Completing the required fields again reactivates it automatically.</p>
 <li><strong>Credential key:</strong> <code>wiro</code></li>
 <li><strong>Field:</strong> <code>apikey</code> (label "Wiro Project"; single field, type <code>custom:wiro-project-picker</code> in the registry; the dashboard renders it as a project picker).</li>
 <li><strong>No secret to supply.</strong> Only the project is needed. Request signing for the agent's own Wiro calls is handled automatically, so there is no <code>apisecret</code> (or similar) field to paste.</li>
+<li><strong>Key Access:</strong> the project's <a href="/docs/projects#key-access">Key Access</a> applies to every call the agent makes with it, including the calls of the Wiro AI Models connector. With a Read Access project the agent's model runs are refused, so pick a project with Run Access or Full Access.</li>
 <li><strong>Setup in the dashboard:</strong> open the agent's settings and pick a project, or create one on the <a href="https://wiro.ai/panel/project">Projects page</a>.</li>
 <li><strong>Setup through the API:</strong> take the project's <code>id</code> from <code>POST /Project/List</code> and call <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>POST /UserAgent/CredentialProjectBind</code></a>. A request made with a project API key can leave <code>projectid</code> out to bind that key's own project:</li>
 </ul>
@@ -42462,7 +42755,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana" \
                     <p>These examples use API-key-only authentication. For projects that use signature authentication, also send <code>x-nonce</code> and <code>x-signature</code> (see <a href="/docs/authentication">Authentication</a>).</p>
                     <p>Create a project inside a team to get a team API key, or use a personal project for personal context. The same <code>x-api-key</code> header works for both, with no extra configuration needed.</p>
                     <p>A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP <code>401</code> and <code>The person who created this API key is no longer in its team. Ask a team admin for a new key.</code> Public endpoints such as <code>Agent/List</code> still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit (see <a href="/docs/spend-limits">Spend Limits</a>).</p>
-                    <p>API keys can't change teams or organizations. <code>Organization/Create</code>, <code>Organization/Remove</code>, <code>Organization/Restore</code>, <code>Team/Create</code>, <code>Team/Update</code>, <code>Team/Remove</code>, <code>Team/Member/Invite</code>, <code>Team/Member/CancelInvite</code>, <code>Team/Member/UpdateRole</code>, <code>Team/Member/Remove</code>, <code>Team/TransferAgent</code>, <code>Team/TransferProject</code> and <code>Team/TransferCredit</code> need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP <code>401</code> and <code>API keys can't manage teams or organizations. Sign in and try again.</code> Endpoints that only read, such as <code>Organization/List</code>, <code>Team/Member/List</code>, <code>SpendLimit/List</code>, <code>SpendLimit/Usage</code>, <code>ModelAccess/List</code> and <code>ModelAccess/Check</code>, work with an API key. Spend limits and Model Access rules are not team settings, and API keys can change them: <code>SpendLimit/Set</code>, <code>SpendLimit/Remove</code>, <code>SpendLimit/Preview</code>, <code>ModelAccess/Set</code>, <code>ModelAccess/Remove</code> and <code>ModelAccess/Preview</code> work with a personal project's key and with the key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. See <a href="/docs/spend-limits#changing-limits-with-the-api">Spend Limits</a> and <a href="/docs/model-access#changing-rules-with-the-api">Model Access</a>.</p>
+                    <p>API keys can't change teams or organizations. <code>Organization/Create</code>, <code>Organization/Remove</code>, <code>Organization/Restore</code>, <code>Team/Create</code>, <code>Team/Update</code>, <code>Team/Remove</code>, <code>Team/Member/Invite</code>, <code>Team/Member/CancelInvite</code>, <code>Team/Member/UpdateRole</code>, <code>Team/Member/Remove</code>, <code>Team/TransferAgent</code>, <code>Team/TransferProject</code> and <code>Team/TransferCredit</code> need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP <code>401</code> and <code>API keys can't manage teams or organizations. Sign in and try again.</code> Endpoints that only read, such as <code>Organization/List</code>, <code>Team/Member/List</code>, <code>SpendLimit/List</code>, <code>SpendLimit/Usage</code>, <code>ModelAccess/List</code> and <code>ModelAccess/Check</code>, work with a Full Access API key; of these, a Run Access key can call only the last four, and a Read Access key none (see <a href="/docs/projects#key-access">Key Access</a>). Spend limits and Model Access rules are not team settings, and Full Access API keys can change them: <code>SpendLimit/Set</code>, <code>SpendLimit/Remove</code>, <code>SpendLimit/Preview</code>, <code>ModelAccess/Set</code>, <code>ModelAccess/Remove</code> and <code>ModelAccess/Preview</code> work with a personal project's Full Access key and with the Full Access key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. Run Access and Read Access keys can never change them. See <a href="/docs/spend-limits#changing-limits-with-the-api">Spend Limits</a> and <a href="/docs/model-access#changing-rules-with-the-api">Model Access</a>.</p>
                   </section>
 
                   <section id="filtered-endpoints">

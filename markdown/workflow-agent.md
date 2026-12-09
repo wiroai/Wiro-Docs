@@ -18,7 +18,7 @@ A question the catalog answers, such as which model is cheapest for a job, needs
 
 ### Authentication
 
-Every `/StudioWorkflow/*` route takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with `You must be a member of this team to perform this action`.
+Every `/StudioWorkflow/*` route takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with `You must be a member of this team to perform this action`. A Run Access or Read Access key gets HTTP `403` from every route: the Workflow Agent needs a project with Full Access (see [Key Access](/docs/projects#key-access)).
 
 ### Sessions
 

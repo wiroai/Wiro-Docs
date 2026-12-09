@@ -10,6 +10,8 @@ wss://socket.wiro.ai/v1
 
 Connect to this URL after calling the Run endpoint. Use the `socketaccesstoken` from the run response to register your session.
 
+A Read Access key runs nothing, and its task rows carry no `socketaccesstoken`: it follows its tasks by polling [Task Detail](/docs/tasks#task-detail) instead (see [Key Access](/docs/projects#key-access-project-scope)).
+
 ## Connection Flow
 
 1. **Connect**: open a WebSocket connection to `wss://socket.wiro.ai/v1`

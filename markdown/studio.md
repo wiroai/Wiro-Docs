@@ -18,7 +18,7 @@ Studio runs on one setup shared by everyone who uses it, so it never changes tha
 
 ### Authentication
 
-Every `/Studio/*` route takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace: a personal project works in the personal workspace and pays from the personal wallet, a team project works in the team and pays from the team wallet. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with `You must be a member of this team to perform this action`. The one exception is [ProjectSet](#post-studioprojectset), which works only signed in.
+Every `/Studio/*` route takes a project API key: `x-api-key`, plus `x-nonce` and `x-signature` for a project that uses signature authentication (see [Authentication](/docs/authentication)). A key acts as the person who created its project, in that project's workspace: a personal project works in the personal workspace and pays from the personal wallet, a team project works in the team and pays from the team wallet. For a team project, that person must still be a member of the team; otherwise every route answers HTTP 403 with `You must be a member of this team to perform this action`. The one exception is [ProjectSet](#post-studioprojectset), which works only signed in. A Run Access or Read Access key gets HTTP `403` from every route: Studio needs a project with Full Access (see [Key Access](/docs/projects#key-access)).
 
 ### Sessions
 
