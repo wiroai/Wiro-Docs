@@ -21,10 +21,10 @@ Pick a model from a searchable list and its inputs load into the node with their
 | Category | Models | Examples |
 |----------|--------|----------|
 | Video Generation | Text-to-video, image-to-video | Veo 3.1, Kling V3, Seedance, Hailuo, PixVerse, Runway |
-| Image Generation | Text-to-image, style transfer | GPT Image 2, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
+| Image Generation | Text-to-image, style transfer | GPT Image 2.6 Sunburst, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
 | Image Editing | Try-on, face swap, background removal | Virtual Try-On, Face Swap, Prompt-based Editing, Style Transfer |
 | Audio & Speech | TTS, STT, voice clone, music | ElevenLabs TTS, Gemini TTS, Whisper STT, Voice Clone |
-| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-5 Mini, Gemini 3, Claude Fable 5.2, RAG Chat |
+| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2, RAG Chat |
 | 3D Generation | Image/text to 3D | Trellis 2, Hunyuan3D 2.1 |
 | Translation | Multi-language with image support | Gemma-based (4B, 12B, 27B) |
 | E-Commerce | Product photos, ads, templates | Product Photoshoot, Shopify Templates, UGC Creator |
@@ -122,7 +122,7 @@ Search the node picker for "Wiro AI" and add the node with the **Run a model** a
 
 ### Example: Turn an LLM Reply into an Image
 
-1. Add a Wiro AI node with `openai/gpt-5-mini` and a **Prompt** that asks for one image prompt. Its reply is in `text`
+1. Add a Wiro AI node with `openai/gpt-6-1-terra` and a **Prompt** that asks for one image prompt. Its reply is in `text`
 2. Add a second Wiro AI node with `pruna/p-image` and map its **Prompt** to `{{ $json.text }}`
 3. Run the workflow: `url` in the second node's output links to the image
 

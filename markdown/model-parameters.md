@@ -176,8 +176,8 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 Realtime voice models accept configuration parameters (voice, system instructions, audio format, etc.) as JSON. Parameters vary per model. Use `/Tool/Detail` to discover them. The actual audio interaction happens over [WebSocket](/docs/realtime-voice-conversation) after the task starts:
 
 Available realtime models include:
-- [openai/gpt-realtime-mini](https://wiro.ai/models/openai/gpt-realtime-mini)
-- [openai/gpt-realtime](https://wiro.ai/models/openai/gpt-realtime)
+- [openai/gpt-realtime-2-1-mini](https://wiro.ai/models/openai/gpt-realtime-2-1-mini)
+- [openai/gpt-realtime-2-1](https://wiro.ai/models/openai/gpt-realtime-2-1)
 - [elevenlabs/realtime-conversational-ai](https://wiro.ai/models/elevenlabs/realtime-conversational-ai)
 
 ```json

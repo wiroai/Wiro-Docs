@@ -844,8 +844,8 @@ End session:
 The server never sends task_session_end. A session the server ends itself (after a period without speech, or after the turn that uses up the balance or reaches a spend limit) closes with task_end and task_postprocess_end. When a spend limit or the balance ends it, task_session_stopped comes first, right after that turn's task_cost: `{ "type": "task_session_stopped", "id", "reason": "spend_limit"|"balance", "code": 93|97, "message", "result": true, "success": null, "terminal": false, "exitCode": null }`. `message` is the refusal /Run gives for that limit (it names the limit and when it resets), or `The balance ran out, so the session ended.` It is not a failure: stop sending audio and keep listening until task_postprocess_end; task_session_end is not needed. It can also follow a task_session_end of yours when that last turn uses up the limit or the balance, and no other end sends it.
 
 Parameters vary per model. Available realtime models:
-- https://wiro.ai/models/openai/gpt-realtime-mini
-- https://wiro.ai/models/openai/gpt-realtime
+- https://wiro.ai/models/openai/gpt-realtime-2-1-mini
+- https://wiro.ai/models/openai/gpt-realtime-2-1
 - https://wiro.ai/models/elevenlabs/realtime-conversational-ai
 
 ## Realtime Text to Speech

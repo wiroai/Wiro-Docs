@@ -2932,7 +2932,7 @@ Each row also carries `user`, your key owner's account, left out here. The rows 
 - [Screen and Take Control](/docs/agent-overview#screen-and-take-control): the agent's Screen in the Wiro panel, with its rules, limits and log rows, and the [`ScreenInfo`](/docs/agent-overview#post-useragentrealtimescreeninfo) and [`ScreenStart`](/docs/agent-overview#post-useragentrealtimescreenstart) reference.
 - Each connector's own page, such as `https://wiro.ai/connectors/serper`: its fields, setup steps and tools.
 - [Voice & Realtime](/docs/agent-overview#voice-realtime): the `WebStart`, `Realtime/Cancel` and `TwilioCallHistory/List` reference.
-- [Realtime Voice Conversation](/docs/realtime-voice-conversation): the underlying model-level realtime protocol (used by `wiro.ai/models/openai/gpt-realtime-mini`, etc.). Web Voice is the agent-aware wrapper around it.
+- [Realtime Voice Conversation](/docs/realtime-voice-conversation): the underlying model-level realtime protocol (used by `wiro.ai/models/openai/gpt-realtime-2-1-mini`, etc.). Web Voice is the agent-aware wrapper around it.
 - [Twilio Voice](https://wiro.ai/connectors/twilio-voice): pair the same agent with a real phone number for inbound PSTN calls. Both channels surface in the same [Call History](/docs/agent-overview#post-useragenttwiliocallhistorylist) feed.
 - [Agent Skills](/docs/agent-skills): turning on Web Voice Channel (`util-web-channel`) on any agent.
 - [Agent Use Cases: Voice Receptionist](/docs/agent-use-cases), the preset that ships Web + Twilio channels on by default.
