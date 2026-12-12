@@ -63,6 +63,7 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | Realtime Voice Conversation | `/docs/realtime-voice-conversation` | [realtime-voice-conversation.md](./markdown/realtime-voice-conversation.md) |
 | Realtime Text to Speech | `/docs/realtime-text-to-speech` | [realtime-text-to-speech.md](./markdown/realtime-text-to-speech.md) |
 | Realtime Speech to Text | `/docs/realtime-speech-to-text` | [realtime-speech-to-text.md](./markdown/realtime-speech-to-text.md) |
+| Realtime Music | `/docs/realtime-music` | [realtime-music.md](./markdown/realtime-music.md) |
 | Files | `/docs/files` | [files.md](./markdown/files.md) |
 | Pricing | `/docs/pricing` | [pricing.md](./markdown/pricing.md) |
 | Concurrency Limits | `/docs/concurrency-limits` | [concurrency-limits.md](./markdown/concurrency-limits.md) |
