@@ -251,10 +251,10 @@ to retrieve the persisted task.
 
 ### Realtime Events
 
-These events are exclusive to realtime models ([voice conversation](/docs/realtime-voice-conversation), [text-to-speech](/docs/realtime-text-to-speech), and [speech-to-text](/docs/realtime-speech-to-text)):
+These events are exclusive to realtime models ([voice conversation](/docs/realtime-voice-conversation), [text-to-speech](/docs/realtime-text-to-speech), [speech-to-text](/docs/realtime-speech-to-text), and [music](/docs/realtime-music)):
 
 ```json
-// Session is ready — start sending audio (voice conversation, speech-to-text)
+// Session is ready: start sending audio (voice conversation, speech-to-text, music)
 {
   "type": "task_stream_ready",
   "id": "534574",
@@ -300,7 +300,7 @@ contract described above and can omit `total_tokens` or detail objects.
 
 ## Binary Frames
 
-For **realtime models** that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's `id` and a pipe character `|` (0x7C), and the PCM audio follows. Check if the received message is a `Blob` (browser) or `Buffer` (Node.js) before parsing as JSON.
+For **realtime models** that return audio (voice conversation, text-to-speech, and music), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's `id` and a pipe character `|` (0x7C), and the PCM audio follows. Check if the received message is a `Blob` (browser) or `Buffer` (Node.js) before parsing as JSON. The frames you send to a [realtime music](/docs/realtime-music#realtime-music-send) session carry records rather than bare audio.
 
 ## Ending a Session
 
