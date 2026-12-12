@@ -9254,7 +9254,7 @@ Play an instrument and hear a live part play along with you, in step, over a Web
 
 ## Overview
 
-Realtime music models play along with you while you play. You stream your instrument to the server as audio frames, and a part (bass, drums, other instruments or any mix of them, in the style you describe) streams back in step with you, one chunk for every frame you send. You can change what plays and the style while you play. When the session ends, it saves the mix, the part and your own track as MP3 files.
+Realtime music models play along with you while you play. You stream your instrument to the server as audio frames, and a part (bass, drums, piano, strings, other instruments or any mix of them, in the style you describe) streams back in step with you, one chunk for every frame you send. You can change what plays and the style while you play. When the session ends, it saves the mix, the part and your own track as MP3 files.
 
 The flow is:
 
@@ -9288,9 +9288,19 @@ Available realtime music models include [google/magenta-realtime-3](https://wiro
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `play` | multiselect | Yes | What plays along with you: `Bass`, `Drums`, `Other` or any mix of them. Other is the instruments that are neither bass nor drums, such as keys or guitar. Send a list (`["Bass", "Drums"]`) or the names joined by commas (`Bass,Drums`), spelled as shown. |
+| `play` | multiselect | Yes | What plays along with you: one or more of the choices below, in any mix. Send a list (`["Bass", "Drums"]`) or the names joined by commas (`Bass,Drums`), spelled as shown. |
 | `style` | string | Yes | The style to start in, 1 to 200 characters, such as `Laid-back soul, warm upright bass, brushes`. |
 | `seed` | number | No | A whole number from 1 to 4,294,967,295. Leave it out, empty or at 0 for a random seed. |
+
+The choices for `play`:
+
+| Choice | What plays |
+|--------|------------|
+| `Bass` | A bass line |
+| `Drums` | A drum part |
+| `Other` | Instruments that are neither bass nor drums, left to the model, such as keys or guitar; next to any instrument below, it adds nothing |
+| `Piano` | A piano part |
+| `Strings` | A string section |
 
 Example run for Magenta RealTime 3:
 
@@ -9391,7 +9401,7 @@ A session that fails sends a `task_output` event whose `message` is `ERROR:` fol
 
 The start is refused with one of these lines:
 
-- `ERROR:play must be one or more of Bass, Drums and Other.`
+- `ERROR:play must be one or more of Bass, Drums, Other, Piano and Strings.`
 - `ERROR:style must be a text of 1 to 200 characters.`
 - `ERROR:seed must be a whole number from 0 to 4294967295, or empty for a random one.`
 
@@ -9472,18 +9482,18 @@ The frame starts with the task's `id` as text, the same value as the `id` field 
 Send a change as a record of type `2` in a binary frame. Its payload is UTF-8 JSON of at most 4,096 bytes, with a `style`, a `play` list or both:
 
 ```json
-{ "style": "Half-time groove, heavier drums", "play": ["bass", "drums", "other"] }
+{ "style": "Half-time groove, heavier drums", "play": ["bass", "drums", "piano"] }
 ```
 
 | Key | Value |
 |-----|-------|
 | `style` | The new style, 1 to 200 characters once extra spaces are removed |
-| `play` | A list of one or more of `bass`, `drums` and `other` |
+| `play` | A list of one or more of `bass`, `drums`, `other`, `piano` and `strings` |
 
 A change applies between your frames: after the frames you sent before it and before the ones after it. The session echoes each change it applied as a `task_output` line:
 
 ```
-MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","play":["bass","drums","other"]}
+MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","play":["bass","drums","piano"]}
 ```
 
 | Field | Meaning |
@@ -9491,7 +9501,7 @@ MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","
 | `frame` | How many of your frames the session had taken when it applied the change |
 | `at` | The same point in seconds: `frame` × 0.04 |
 | `style` | The style playing now |
-| `play` | What plays now, in the order `bass`, `drums`, `other` |
+| `play` | What plays now, in the order `bass`, `drums`, `other`, `piano`, `strings` |
 
 A new style starts in the track 7 frames after the frame in the echo: a change echoed at frame 250 starts 10.28 seconds into the track, (250 + 7) × 40 ms. A change before your first frame replaces the opening style. When two changes come between the same two frames, the later one plays.
 
@@ -9512,7 +9522,7 @@ Besides the chunks, the session sends text lines as `task_output` events. `messa
 
 - A change record that is not JSON, or has neither key: `Warning: a control came that is not a JSON object with a style or a play list, so it was ignored.`
 - A style that is empty or longer than 200 characters, so the style stays: `Warning: a style change was empty or longer than 200 characters, so the style stayed as it was.`
-- A play list that names no part, or a part other than these three, so the parts stay: `Warning: a play change named no part, or a part other than Bass, Drums and Other, so the parts stayed as they were.`
+- A play list that names no part, or a name that is not one of the choices, so the parts stay: `Warning: a play change named no part, or a part that is not Bass, Drums, Other, Piano or Strings, so the parts stayed as they were.`
 - Frames were skipped, counted once at the end of the session (see Playing the Part): `Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).`
 - The session reached its time limit and saves its files: `Warning: the session reached its limit of 30 minutes, so it ended.`
 - No sound came in for two minutes, and the session saves its files: `Warning: no sound came in for 120 seconds, so the session ended.`
@@ -9536,7 +9546,7 @@ When the session ends, it saves three files and lists them in the `message` of `
 | File | Content |
 |------|---------|
 | `mix.mp3` | Your instrument and the part together |
-| The part, such as `bass-drums.mp3` | The part alone, named after every part that played during the session: `bass.mp3`, `bass-drums.mp3`, `bass-drums-other.mp3` and so on |
+| The part, such as `bass-drums.mp3` | The part alone, named after every part that played during the session: `bass.mp3`, `bass-drums.mp3`, `bass-drums-other.mp3`, `bass-piano.mp3`, `piano-strings.mp3` and so on |
 | `track.mp3` | Your instrument as it came in |
 
 All three are 320 kbps, 48 kHz stereo MP3 files of the same length, so they line up with each other. A session that got no frames saves no files.
@@ -9699,7 +9709,7 @@ ws.onmessage = function(event) {
   }
 };
 
-// Change what plays (any of 'bass', 'drums', 'other') and the style
+// Change what plays (any of 'bass', 'drums', 'other', 'piano', 'strings') and the style
 function setPlay(parts) {
   sendChange({ play: parts });
 }
@@ -10031,7 +10041,7 @@ ws.on('message', (data, isBinary) => {
       "type": 2,
       "payload": "UTF-8 JSON, at most 4,096 bytes",
       "style": "1 to 200 characters",
-      "play": ["bass", "drums", "other"]
+      "play": ["bass", "drums", "other", "piano", "strings"]
     }
   },
   "down": {
