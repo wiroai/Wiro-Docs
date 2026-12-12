@@ -92,13 +92,14 @@ The server passes each microphone frame to the model as it arrives. Smaller chun
 
 ### Binary Frame Format
 
-Every binary WebSocket frame (in both directions) is structured as:
+Every binary WebSocket frame is a text prefix, the pipe character `|` (0x7C), then the raw audio bytes. The prefix depends on the direction:
 
 ```
-[tasktoken]|[PCM audio data]
+client → server:  [tasktoken]|[PCM audio data]
+server → client:  [task id]|[PCM audio data]
 ```
 
-The pipe character `|` (0x7C) separates the token from the raw audio bytes.
+Frames you send start with your socket access token, the `tasktoken` you registered with. Frames the server sends start with the task's `id`, the same value as the `id` field of the JSON events; your token is not in them.
 
 ## Sending Microphone Audio
 
@@ -550,7 +551,10 @@ function endSession() {
     "channels": 1,
     "byte_order": "little-endian"
   },
-  "binary_frame": "tasktoken|pcm_audio_data",
+  "binary_frame": {
+    "client_to_server": "tasktoken|pcm_audio_data",
+    "server_to_client": "taskid|pcm_audio_data"
+  },
   "example_chunk": {
     "samples": 4800,
     "duration_ms": 200,

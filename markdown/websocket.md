@@ -300,7 +300,7 @@ contract described above and can omit `total_tokens` or detail objects.
 
 ## Binary Frames
 
-For **realtime models** that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Check if the received message is a `Blob` (browser) or `Buffer` (Node.js) before parsing as JSON.
+For **realtime models** that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's `id` and a pipe character `|` (0x7C), and the PCM audio follows. Check if the received message is a `Blob` (browser) or `Buffer` (Node.js) before parsing as JSON.
 
 ## Ending a Session
 

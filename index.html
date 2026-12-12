@@ -6115,7 +6115,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 
                   <section id="ws-binary">
                     <h2>Binary Frames</h2>
-                    <p>For <strong>realtime models</strong> that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Check if the received message is a <code>Blob</code> (browser) or <code>Buffer</code> (Node.js) before parsing as JSON.</p>
+                    <p>For <strong>realtime models</strong> that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's <code>id</code> and a pipe character <code>|</code> (0x7C), and the PCM audio follows. Check if the received message is a <code>Blob</code> (browser) or <code>Buffer</code> (Node.js) before parsing as JSON.</p>
                   </section>
 
                   <section id="ws-end-session">
@@ -6360,9 +6360,10 @@ ws.onopen = function() {
                     </div>
                     <p>The server passes each microphone frame to the model as it arrives. Smaller chunks, such as 20 ms (480 samples, 960 bytes), reach the model sooner, so it notices sooner when the user starts talking.</p>
                     <h3>Binary Frame Format</h3>
-                    <p>Every binary WebSocket frame (in both directions) is structured as:</p>
-                    <pre><code>[tasktoken]|[PCM audio data]</code></pre>
-                    <p>The pipe character <code>|</code> (0x7C) separates the token from the raw audio bytes.</p>
+                    <p>Every binary WebSocket frame is a text prefix, the pipe character <code>|</code> (0x7C), then the raw audio bytes. The prefix depends on the direction:</p>
+                    <pre><code>client → server:  [tasktoken]|[PCM audio data]
+server → client:  [task id]|[PCM audio data]</code></pre>
+                    <p>Frames you send start with your socket access token, the <code>tasktoken</code> you registered with. Frames the server sends start with the task's <code>id</code>, the same value as the <code>id</code> field of the JSON events; your token is not in them.</p>
                   </section>
 
                   <section id="realtime-send-audio">
@@ -6489,7 +6490,7 @@ ws.onopen = function() {
                     {
                       "label": "Format",
                       "language": "json",
-                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": \"tasktoken|pcm_audio_data\",\n  \"example_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending audio\",\n    \"task_stream_end\": \"AI finished speaking\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_output\": \"TRANSCRIPT_USER: / TRANSCRIPT_AI:\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_interrupt\": \"Send to stop the current reply (Wiro-hosted models)\",\n    \"task_session_end\": \"Send to end session\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete: safe to close\"\n  }\n}"
+                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": {\n    \"client_to_server\": \"tasktoken|pcm_audio_data\",\n    \"server_to_client\": \"taskid|pcm_audio_data\"\n  },\n  \"example_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending audio\",\n    \"task_stream_end\": \"AI finished speaking\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_output\": \"TRANSCRIPT_USER: / TRANSCRIPT_AI:\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_interrupt\": \"Send to stop the current reply (Wiro-hosted models)\",\n    \"task_session_end\": \"Send to end session\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete: safe to close\"\n  }\n}"
                     }
                   ]
                 </script>
@@ -6618,6 +6619,10 @@ ws.onopen = function() {
                             <td>The model finished generating audio for the current segment</td>
                           </tr>
                           <tr>
+                            <td><code>task_output</code></td>
+                            <td>Sent only when the session fails: <code>message</code> starts with <code>ERROR:</code> and says why (see When a Session Fails)</td>
+                          </tr>
+                          <tr>
                             <td><code>task_cost</code></td>
                             <td>Cost update: includes <code>turnCost</code>, <code>cumulativeCost</code>, and <code>usage</code> (raw cost breakdown from the model provider)</td>
                           </tr>
@@ -6636,20 +6641,46 @@ ws.onopen = function() {
                         </tbody>
                       </table>
                     </div>
+                    <p>The lifecycle events listed on the <a href="/docs/websocket" class="docs-link">WebSocket</a> page arrive too: <code>task_accept</code> to <code>task_assign</code> before <code>task_stream_ready</code>, then <code>task_start</code>, <code>task_output_full</code> and <code>task_postprocess_start</code> after the audio. In a TTS session <code>task_start</code> comes after <code>task_stream_end</code>, so it is not the sign that audio is coming: <code>task_stream_ready</code> is.</p>
                     <div class="info-callout">
                       <p>
-                        <strong>No <code>task_output</code> events.</strong> Unlike voice conversation, TTS sessions do not produce transcript events. The input text is already known (you provided it), and the AI output is audio, not text.
+                        <strong><code>task_output</code> means the session failed.</strong> Unlike voice conversation, TTS sessions do not produce transcript events. The input text is already known (you provided it), and the AI output is audio, not text. The only <code>task_output</code> a TTS session sends is an error.
                       </p>
                     </div>
 
                     <h3>Event Sequence</h3>
                     <p>A typical TTS session produces events in this order:</p>
-                    <pre><code>task_stream_ready     ← model is ready, audio chunks start arriving
-[binary frames]       ← PCM audio data (many frames)
-task_stream_end       ← audio generation complete for this segment
-task_cost             ← cost for this segment
-task_end              ← model process exiting
-task_postprocess_end  ← safe to close WebSocket</code></pre>
+                    <pre><code>task_stream_ready       ← model is ready, audio chunks start arriving
+[binary frames]         ← PCM audio data (many frames)
+task_stream_end         ← audio generation complete for this segment
+task_start              ← lifecycle event, sent after the audio
+task_output_full        ← lifecycle event
+task_end                ← model process exited
+task_cost               ← cost for this segment
+task_postprocess_start  ← final output preparation
+task_postprocess_end    ← last event: safe to close the WebSocket</code></pre>
+                    <p><code>task_cost</code> can also come right after <code>task_postprocess_start</code>. <code>task_postprocess_end</code> is always the last event.</p>
+
+                    <h3>When a Session Fails</h3>
+                    <p>A TTS session that fails sends a <code>task_output</code> event whose <code>message</code> is <code>ERROR:</code> followed by the reason:</p>
+                    <pre><code>{
+  "type": "task_output",
+  "id": "534574",
+  "message": "ERROR:Text is empty: provide a text to synthesize.",
+  "result": true,
+  "success": null,
+  "terminal": false,
+  "exitCode": null
+}</code></pre>
+                    <p>A request the model cannot speak, such as an empty text, is refused before <code>task_stream_ready</code>, so no audio arrives. A failure during generation comes after <code>task_stream_ready</code>, when some audio may already have arrived. Either way no more audio follows, <code>task_stream_end</code> may not come, and the session closes with the usual events. For the empty text above they are:</p>
+                    <pre><code>task_start
+task_output             ← the ERROR: line above
+task_start              ← sent a second time
+task_output_full
+task_end
+task_postprocess_start
+task_postprocess_end    ← success true, exitCode 0</code></pre>
+                    <p><code>task_postprocess_end</code> still reports <code>success</code> <code>true</code> and <code>exitCode</code> <code>0</code>, so the <code>ERROR:</code> line is the only sign that the session failed. Treat it as the failure: show the text after <code>ERROR:</code> and keep listening until <code>task_postprocess_end</code>. A session can also fail the standard way, with <code>task_postprocess_end</code> reporting <code>success</code> <code>false</code> and a non-zero <code>exitCode</code>, so check for both.</p>
                   </section>
 
                   <section id="realtime-tts-audio-format">
@@ -6693,13 +6724,14 @@ task_postprocess_end  ← safe to close WebSocket</code></pre>
                     </div>
                     <h3>Binary Frame Format</h3>
                     <p>Every binary WebSocket frame from the server is structured as:</p>
-                    <pre><code>[tasktoken]|[PCM audio data]</code></pre>
-                    <p>The pipe character <code>|</code> (0x7C) separates the token from the raw audio bytes. To extract the audio:</p>
+                    <pre><code>[task id]|[PCM audio data]</code></pre>
+                    <p>The frame starts with the task's <code>id</code> as text, the same value as the <code>id</code> field of the JSON events (for example <code>534574</code>). The pipe character <code>|</code> (0x7C) separates it from the raw audio bytes. Your socket access token is not in the frame. To extract the audio:</p>
                     <ol>
                       <li>Find the first <code>|</code> byte in the binary frame</li>
                       <li>Everything after it is raw PCM Int16 audio data</li>
                       <li>Convert Int16 samples to your playback format (e.g., Float32 for Web Audio API)</li>
                     </ol>
+                    <p>If one socket follows several tasks, the <code>id</code> before the <code>|</code> tells you which task a frame belongs to.</p>
                     <div class="info-callout">
                       <p><strong>Client → server:</strong> In TTS mode, you do not send binary audio frames. The only messages you send are <code>task_info</code> (to register) and <code>task_session_end</code> (to end the session).</p>
                     </div>
@@ -6733,7 +6765,7 @@ task_postprocess_end  ← safe to close WebSocket</code></pre>
   "tasktoken": "YOUR_SOCKET_ACCESS_TOKEN"
 }</code></pre>
                     <p>After sending this, the server will finish any in-progress generation, send final cost events, and then emit <code>task_postprocess_end</code>. Wait for <code>task_postprocess_end</code> before closing the WebSocket.</p>
-                    <p>For TTS sessions, the stream often ends naturally when the model finishes generating audio for the provided text. In this case, you'll receive <code>task_stream_end</code> followed by <code>task_end</code> without needing to send <code>task_session_end</code>. However, it's good practice to send it explicitly for a clean shutdown, especially if you want to stop playback early.</p>
+                    <p>For TTS sessions, the stream often ends naturally when the model finishes generating audio for the provided text. In this case, you'll receive <code>task_stream_end</code> and then the closing events (see Event Sequence) without needing to send <code>task_session_end</code>. However, it's good practice to send it explicitly for a clean shutdown, especially if you want to stop playback early.</p>
                     <p>The server can also end a session on its own, after the turn that uses up your balance or reaches a <a href="/docs/spend-limits" class="docs-link">spend limit</a>. It then sends the same closing events, ending with <code>task_postprocess_end</code>.</p>
                     <p>When a spend limit or the balance ends the session, the server first sends <code>task_session_stopped</code>, right after that turn's <code>task_cost</code>:</p>
                     <pre><code>{
@@ -6762,27 +6794,27 @@ task_postprocess_end  ← safe to close WebSocket</code></pre>
                     {
                       "label": "JavaScript",
                       "language": "javascript",
-                      "code": "// Realtime TTS Session \u2014 Connect, Receive Audio, and Play\n\nvar socketToken = 'YOUR_SOCKET_ACCESS_TOKEN';\nvar ws = new WebSocket('wss://socket.wiro.ai/v1');\n\n// Audio playback state\nvar playCtx = new AudioContext({ sampleRate: 24000 });\nvar nextPlayTime = 0;\n\nws.onopen = function() {\n  ws.send(JSON.stringify({\n    type: 'task_info',\n    tasktoken: socketToken\n  }));\n};\n\nws.onmessage = function(event) {\n  if (event.data instanceof Blob) {\n    playAudioChunk(event.data);\n    return;\n  }\n\n  var msg = JSON.parse(event.data);\n\n  if (msg.type === 'task_stream_ready') {\n    console.log('TTS stream ready \u2014 audio chunks incoming');\n    nextPlayTime = 0;\n  }\n\n  if (msg.type === 'task_stream_end') {\n    console.log('Audio generation complete');\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Turn cost:', msg.turnCost,\n      'Total:', msg.cumulativeCost);\n  }\n\n  if (msg.type === 'task_end') {\n    console.log('Session ended');\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    console.log('Post-processing done \u2014 closing');\n    ws.close();\n  }\n};\n\nfunction endSession() {\n  ws.send(JSON.stringify({\n    type: 'task_session_end',\n    tasktoken: socketToken\n  }));\n}"
+                      "code": "// Realtime TTS Session \u2014 Connect, Receive Audio, and Play\n\nvar socketToken = 'YOUR_SOCKET_ACCESS_TOKEN';\nvar ws = new WebSocket('wss://socket.wiro.ai/v1');\n\n// Audio playback state\nvar playCtx = new AudioContext({ sampleRate: 24000 });\nvar nextPlayTime = 0;\n\nws.onopen = function() {\n  ws.send(JSON.stringify({\n    type: 'task_info',\n    tasktoken: socketToken\n  }));\n};\n\nws.onmessage = function(event) {\n  if (event.data instanceof Blob) {\n    playAudioChunk(event.data);\n    return;\n  }\n\n  var msg = JSON.parse(event.data);\n\n  if (msg.type === 'task_stream_ready') {\n    console.log('TTS stream ready \u2014 audio chunks incoming');\n    nextPlayTime = 0;\n  }\n\n  if (msg.type === 'task_stream_end') {\n    console.log('Audio generation complete');\n  }\n\n  // The only task_output in a TTS session is a failure\n  if (msg.type === 'task_output' &&\n      String(msg.message).indexOf('ERROR:') === 0) {\n    console.error('TTS failed:', msg.message.slice(6));\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Turn cost:', msg.turnCost,\n      'Total:', msg.cumulativeCost);\n  }\n\n  if (msg.type === 'task_end') {\n    console.log('Session ended');\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    console.log('Post-processing done \u2014 closing');\n    ws.close();\n  }\n};\n\nfunction endSession() {\n  ws.send(JSON.stringify({\n    type: 'task_session_end',\n    tasktoken: socketToken\n  }));\n}"
                     },
                     {
                       "label": "Play Audio",
                       "language": "javascript",
-                      "code": "// Receive and play AI audio (PCM Int16 24kHz)\n// Gapless scheduling ensures smooth, uninterrupted playback\n\nfunction playAudioChunk(blob) {\n  blob.arrayBuffer().then(function(buffer) {\n    var bytes = new Uint8Array(buffer);\n\n    // Find pipe separator between token and audio\n    var pipeIndex = bytes.indexOf(0x7C);\n    if (pipeIndex < 0) return;\n\n    var audioData = buffer.slice(pipeIndex + 1);\n    if (audioData.byteLength === 0) return;\n\n    // Convert Int16 \u2192 Float32 for Web Audio API\n    var int16 = new Int16Array(audioData);\n    var float32 = new Float32Array(int16.length);\n    for (var i = 0; i < int16.length; i++) {\n      float32[i] = int16[i] / 32768.0;\n    }\n\n    // Create AudioBuffer and schedule gapless playback\n    var audioBuf = playCtx.createBuffer(\n      1, float32.length, 24000\n    );\n    audioBuf.getChannelData(0).set(float32);\n\n    var src = playCtx.createBufferSource();\n    src.buffer = audioBuf;\n    src.connect(playCtx.destination);\n\n    var now = playCtx.currentTime;\n    var startAt = Math.max(now, nextPlayTime);\n    src.start(startAt);\n    nextPlayTime = startAt + audioBuf.duration;\n  });\n}"
+                      "code": "// Receive and play AI audio (PCM Int16 24kHz)\n// Gapless scheduling ensures smooth, uninterrupted playback\n\nfunction playAudioChunk(blob) {\n  blob.arrayBuffer().then(function(buffer) {\n    var bytes = new Uint8Array(buffer);\n\n    // Find the pipe separator between the task id and the audio\n    var pipeIndex = bytes.indexOf(0x7C);\n    if (pipeIndex < 0) return;\n\n    var audioData = buffer.slice(pipeIndex + 1);\n    if (audioData.byteLength === 0) return;\n\n    // Convert Int16 \u2192 Float32 for Web Audio API\n    var int16 = new Int16Array(audioData);\n    var float32 = new Float32Array(int16.length);\n    for (var i = 0; i < int16.length; i++) {\n      float32[i] = int16[i] / 32768.0;\n    }\n\n    // Create AudioBuffer and schedule gapless playback\n    var audioBuf = playCtx.createBuffer(\n      1, float32.length, 24000\n    );\n    audioBuf.getChannelData(0).set(float32);\n\n    var src = playCtx.createBufferSource();\n    src.buffer = audioBuf;\n    src.connect(playCtx.destination);\n\n    var now = playCtx.currentTime;\n    var startAt = Math.max(now, nextPlayTime);\n    src.start(startAt);\n    nextPlayTime = startAt + audioBuf.duration;\n  });\n}"
                     },
                     {
                       "label": "Python",
                       "language": "python",
-                      "code": "import asyncio\nimport json\nimport websockets\nimport pyaudio\n\nSOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN'\nSAMPLE_RATE = 24000\n\nasync def tts_session():\n    uri = 'wss://socket.wiro.ai/v1'\n    async with websockets.connect(uri) as ws:\n        # Register\n        await ws.send(json.dumps({\n            'type': 'task_info',\n            'tasktoken': SOCKET_TOKEN\n        }))\n\n        # Audio output setup (speaker only \u2014 no mic needed)\n        pa = pyaudio.PyAudio()\n        speaker = pa.open(\n            format=pyaudio.paInt16,\n            channels=1,\n            rate=SAMPLE_RATE,\n            output=True\n        )\n\n        async def receive():\n            async for msg in ws:\n                if isinstance(msg, bytes):\n                    # Binary frame: tasktoken|pcm_data\n                    pipe = msg.find(0x7C)\n                    if pipe == -1:\n                        continue\n                    audio = msg[pipe + 1:]\n                    speaker.write(audio)\n                    continue\n\n                data = json.loads(msg)\n                t = data['type']\n\n                if t == 'task_stream_ready':\n                    print('TTS stream ready', flush=True)\n                elif t == 'task_stream_end':\n                    print('Audio generation complete', flush=True)\n                elif t == 'task_cost':\n                    print(f'Cost: {data[\"cumulativeCost\"]}', flush=True)\n                elif t in ('task_end', 'task_postprocess_end'):\n                    print('Session ended', flush=True)\n                    break\n\n        try:\n            await receive()\n        finally:\n            speaker.stop_stream()\n            speaker.close()\n            pa.terminate()\n\nasyncio.run(tts_session())"
+                      "code": "import asyncio\nimport json\nimport websockets\nimport pyaudio\n\nSOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN'\nSAMPLE_RATE = 24000\n\nasync def tts_session():\n    uri = 'wss://socket.wiro.ai/v1'\n    async with websockets.connect(uri) as ws:\n        # Register\n        await ws.send(json.dumps({\n            'type': 'task_info',\n            'tasktoken': SOCKET_TOKEN\n        }))\n\n        # Audio output setup (speaker only \u2014 no mic needed)\n        pa = pyaudio.PyAudio()\n        speaker = pa.open(\n            format=pyaudio.paInt16,\n            channels=1,\n            rate=SAMPLE_RATE,\n            output=True\n        )\n\n        async def receive():\n            async for msg in ws:\n                if isinstance(msg, bytes):\n                    # Binary frame: taskid|pcm_data\n                    pipe = msg.find(0x7C)\n                    if pipe == -1:\n                        continue\n                    audio = msg[pipe + 1:]\n                    speaker.write(audio)\n                    continue\n\n                data = json.loads(msg)\n                t = data['type']\n\n                if t == 'task_stream_ready':\n                    print('TTS stream ready', flush=True)\n                elif t == 'task_stream_end':\n                    print('Audio generation complete', flush=True)\n                elif t == 'task_output' and str(data.get('message')).startswith('ERROR:'):\n                    # The only task_output in a TTS session is a failure\n                    print('TTS failed:', data['message'][6:], flush=True)\n                elif t == 'task_cost':\n                    print(f'Cost: {data[\"cumulativeCost\"]}', flush=True)\n                elif t == 'task_postprocess_end':\n                    print('Session ended', flush=True)\n                    break\n\n        try:\n            await receive()\n        finally:\n            speaker.stop_stream()\n            speaker.close()\n            pa.terminate()\n\nasyncio.run(tts_session())"
                     },
                     {
                       "label": "Node.js",
                       "language": "javascript",
-                      "code": "const WebSocket = require('ws');\n\nconst SOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN';\nconst ws = new WebSocket('wss://socket.wiro.ai/v1');\n\nvar audioChunks = [];\n\nws.on('open', () => {\n  ws.send(JSON.stringify({\n    type: 'task_info',\n    tasktoken: SOCKET_TOKEN\n  }));\n});\n\nws.on('message', (data, isBinary) => {\n  if (isBinary) {\n    const buf = Buffer.from(data);\n    const pipe = buf.indexOf(0x7C);\n    if (pipe !== -1) {\n      const audio = buf.slice(pipe + 1);\n      audioChunks.push(audio);\n      console.log('Audio chunk:', audio.length, 'bytes');\n    }\n    return;\n  }\n\n  const msg = JSON.parse(data.toString());\n\n  if (msg.type === 'task_stream_ready') {\n    console.log('TTS stream ready \u2014 receiving audio');\n    audioChunks = [];\n  }\n\n  if (msg.type === 'task_stream_end') {\n    const total = Buffer.concat(audioChunks);\n    console.log('Audio complete:',\n      audioChunks.length, 'chunks,',\n      total.length, 'bytes',\n      '(' + (total.length / 2 / 24000).toFixed(1) + 's)');\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Cost:', msg.cumulativeCost);\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    ws.close();\n  }\n});\n\n// End session early (optional \u2014 stream ends naturally)\nfunction endSession() {\n  ws.send(JSON.stringify({\n    type: 'task_session_end',\n    tasktoken: SOCKET_TOKEN\n  }));\n}"
+                      "code": "const WebSocket = require('ws');\n\nconst SOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN';\nconst ws = new WebSocket('wss://socket.wiro.ai/v1');\n\nvar audioChunks = [];\n\nws.on('open', () => {\n  ws.send(JSON.stringify({\n    type: 'task_info',\n    tasktoken: SOCKET_TOKEN\n  }));\n});\n\nws.on('message', (data, isBinary) => {\n  if (isBinary) {\n    const buf = Buffer.from(data);\n    const pipe = buf.indexOf(0x7C);\n    if (pipe !== -1) {\n      const audio = buf.slice(pipe + 1);\n      audioChunks.push(audio);\n      console.log('Audio chunk:', audio.length, 'bytes');\n    }\n    return;\n  }\n\n  const msg = JSON.parse(data.toString());\n\n  if (msg.type === 'task_stream_ready') {\n    console.log('TTS stream ready \u2014 receiving audio');\n    audioChunks = [];\n  }\n\n  if (msg.type === 'task_stream_end') {\n    const total = Buffer.concat(audioChunks);\n    console.log('Audio complete:',\n      audioChunks.length, 'chunks,',\n      total.length, 'bytes',\n      '(' + (total.length / 2 / 24000).toFixed(1) + 's)');\n  }\n\n  // The only task_output in a TTS session is a failure\n  if (msg.type === 'task_output' &&\n      String(msg.message).startsWith('ERROR:')) {\n    console.error('TTS failed:', msg.message.slice(6));\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Cost:', msg.cumulativeCost);\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    ws.close();\n  }\n});\n\n// End session early (optional \u2014 stream ends naturally)\nfunction endSession() {\n  ws.send(JSON.stringify({\n    type: 'task_session_end',\n    tasktoken: SOCKET_TOKEN\n  }));\n}"
                     },
                     {
                       "label": "Format",
                       "language": "json",
-                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": {\n    \"direction\": \"server \u2192 client\",\n    \"format\": \"tasktoken|pcm_audio_data\",\n    \"separator\": \"|\",\n    \"separator_byte\": \"0x7C\"\n  },\n  \"typical_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Audio generation started\",\n    \"task_stream_end\": \"Audio generation complete\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_end\": \"Send to end session early\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete \u2014 safe to close\"\n  }\n}"
+                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": {\n    \"direction\": \"server \u2192 client\",\n    \"format\": \"taskid|pcm_audio_data\",\n    \"separator\": \"|\",\n    \"separator_byte\": \"0x7C\"\n  },\n  \"typical_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Audio generation started\",\n    \"task_stream_end\": \"Audio generation complete\",\n    \"task_output\": \"Only when the session fails: ERROR:<reason>\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_end\": \"Send to end session early\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete \u2014 safe to close\"\n  }\n}"
                     }
                   ]
                 </script>
