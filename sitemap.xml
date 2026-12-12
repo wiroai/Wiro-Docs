@@ -66,6 +66,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://wiro.ai/docs/realtime-music</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://wiro.ai/docs/files</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
