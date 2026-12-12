@@ -4600,6 +4600,17 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <pre><code>{
   "transcriptionDelay": "balanced"
 }</code></pre>
+
+                    <h3>Realtime Music</h3>
+                    <p>Realtime music models play a part along with an instrument you stream over <a href="/docs/realtime-music" class="docs-link">WebSocket</a>. The run sets what plays and the style to start in; both can change while you play.</p>
+                    <p>Available realtime music models include:</p>
+                    <ul>
+                      <li><a href="https://wiro.ai/models/google/magenta-realtime-3" class="docs-link" target="_blank">google/magenta-realtime-3</a></li>
+                    </ul>
+                    <pre><code>{
+  "play": ["Bass", "Drums"],
+  "style": "Laid-back soul, warm upright bass, brushes"
+}</code></pre>
                   </section>
 
                   <section id="callback-url">
@@ -4768,7 +4779,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     </div>
 
                     <h3>Realtime Sessions</h3>
-                    <p>The following statuses are exclusive to realtime models (voice conversation, text-to-speech, and speech-to-text). They are not emitted for standard model runs.</p>
+                    <p>The following statuses are exclusive to realtime models (voice conversation, text-to-speech, speech-to-text, and music). They are not emitted for standard model runs.</p>
                     <div class="status-table-wrapper">
                       <table class="status-table">
                         <thead>
@@ -4784,7 +4795,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           </tr>
                           <tr>
                             <td><code>task_stream_end</code></td>
-                            <td>The model finished its current output: a turn in a voice conversation, after which the session stays open for the next one, a segment in text-to-speech, or the transcript stream in speech-to-text</td>
+                            <td>The model finished its current output: a turn in a voice conversation, after which the session stays open for the next one, a segment in text-to-speech, the transcript stream in speech-to-text, or the live part in music, after which the session saves its files</td>
                           </tr>
                           <tr>
                             <td><code>task_cost</code></td>
@@ -6072,8 +6083,8 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 }</code></pre>
 
                     <h3>Realtime Events</h3>
-                    <p>These events are exclusive to realtime models (<a href="/docs/realtime-voice-conversation" class="docs-link">voice conversation</a>, <a href="/docs/realtime-text-to-speech" class="docs-link">text-to-speech</a>, and <a href="/docs/realtime-speech-to-text" class="docs-link">speech-to-text</a>):</p>
-                    <pre><code>// Session is ready — start sending audio (voice conversation, speech-to-text)
+                    <p>These events are exclusive to realtime models (<a href="/docs/realtime-voice-conversation" class="docs-link">voice conversation</a>, <a href="/docs/realtime-text-to-speech" class="docs-link">text-to-speech</a>, <a href="/docs/realtime-speech-to-text" class="docs-link">speech-to-text</a>, and <a href="/docs/realtime-music" class="docs-link">music</a>):</p>
+                    <pre><code>// Session is ready: start sending audio (voice conversation, speech-to-text, music)
 {
   "type": "task_stream_ready",
   "id": "534574",
@@ -6115,7 +6126,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 
                   <section id="ws-binary">
                     <h2>Binary Frames</h2>
-                    <p>For <strong>realtime models</strong> that return audio (voice conversation and text-to-speech), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's <code>id</code> and a pipe character <code>|</code> (0x7C), and the PCM audio follows. Check if the received message is a <code>Blob</code> (browser) or <code>Buffer</code> (Node.js) before parsing as JSON.</p>
+                    <p>For <strong>realtime models</strong> that return audio (voice conversation, text-to-speech, and music), the WebSocket may send binary frames containing raw audio data. Each frame starts with the task's <code>id</code> and a pipe character <code>|</code> (0x7C), and the PCM audio follows. Check if the received message is a <code>Blob</code> (browser) or <code>Buffer</code> (Node.js) before parsing as JSON. The frames you send to a <a href="/docs/realtime-music#realtime-music-send" class="docs-link">realtime music</a> session carry records rather than bare audio.</p>
                   </section>
 
                   <section id="ws-end-session">
@@ -7141,6 +7152,640 @@ if (msg.type === 'task_output' &amp;&amp;
                 </script>
               </div>
 
+              <!-- ==================== REALTIME MUSIC ==================== -->
+              <div class="docs-page-section" data-page="realtime-music" style="display: none">
+                <article class="docs-section">
+                  <div class="docs-section-md-row"><span>This section as Markdown:</span> <a href="/docs/markdown/realtime-music.md" target="_blank" class="docs-section-md-btn">View</a> <a href="/docs/markdown/realtime-music.md" download class="docs-section-md-btn">Download</a></div>
+                  <h1>Realtime Music</h1>
+                  <p class="section-subtitle">Play an instrument and hear a live part play along with you, in step, over a WebSocket.</p>
+
+                  <section id="realtime-music-overview">
+                    <h2>Overview</h2>
+                    <p>Realtime music models play along with you while you play. You stream your instrument to the server as audio frames, and a part (bass, drums, other instruments or any mix of them, in the style you describe) streams back in step with you, one chunk for every frame you send. You can change what plays and the style while you play. When the session ends, it saves the mix, the part and your own track as MP3 files.</p>
+                    <p>The flow is:</p>
+                    <ol>
+                      <li><strong>Run</strong> the model via <a href="/docs/run-a-model" class="docs-link">POST /Run</a> with what to play and the style to start in</li>
+                      <li><strong>Connect</strong> to the WebSocket and send <code>task_info</code> with your <code>socketaccesstoken</code></li>
+                      <li><strong>Wait</strong> for <code>task_stream_ready</code>: the session is ready for your first frame</li>
+                      <li><strong>Stream</strong> your instrument as one 40 ms audio frame every 40 ms, and play each chunk of the part that comes back</li>
+                      <li><strong>Change</strong> what plays and the style whenever you like, with a change record</li>
+                      <li><strong>End</strong> the session with <code>task_session_end</code> and get the saved files from <code>task_postprocess_end</code></li>
+                    </ol>
+                    <div class="info-callout">
+                      <p><strong>Use headphones.</strong> Through speakers, your microphone picks up the part and sends it back as if you played it. Ask the browser for the microphone with echo cancellation, noise suppression and automatic gain control turned off: they are made for voices and change the sound of an instrument.</p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-vs-voice">
+                    <h2>How It Differs from Realtime Voice Conversation</h2>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th></th>
+                            <th>Realtime Voice Conversation</th>
+                            <th>Realtime Music</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Input</td>
+                            <td>Microphone audio (streamed)</td>
+                            <td>Your instrument (streamed), 48 kHz mono</td>
+                          </tr>
+                          <tr>
+                            <td>Output</td>
+                            <td>AI audio + transcripts</td>
+                            <td>A part that plays along, 48 kHz stereo</td>
+                          </tr>
+                          <tr>
+                            <td>Timing</td>
+                            <td>A reply after each turn of speech</td>
+                            <td>One chunk for every frame you send, in step with you</td>
+                          </tr>
+                          <tr>
+                            <td>Sending</td>
+                            <td>Chunks of any size</td>
+                            <td>One 40 ms frame every 40 ms, silence included</td>
+                          </tr>
+                          <tr>
+                            <td>Client frames</td>
+                            <td><code>tasktoken|pcm_audio_data</code></td>
+                            <td><code>tasktoken|</code> and records: audio or a change</td>
+                          </tr>
+                          <tr>
+                            <td>During the session</td>
+                            <td>Interrupt a reply (some models)</td>
+                            <td>Change what plays and the style</td>
+                          </tr>
+                          <tr>
+                            <td>Transcripts</td>
+                            <td><code>TRANSCRIPT_USER:</code> / <code>TRANSCRIPT_AI:</code> via <code>task_output</code></td>
+                            <td>None</td>
+                          </tr>
+                          <tr>
+                            <td>Use case</td>
+                            <td>Interactive voice chat</td>
+                            <td>Jamming, practice, live accompaniment</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-run-params">
+                    <h2>Run Parameters</h2>
+                    <p>Each realtime music model has its own set of parameters. Use <a href="/docs/models" class="docs-link">POST /Tool/Detail</a> to discover the exact parameters for a specific model. See <a href="/docs/model-parameters" class="docs-link">Model Parameters</a> for parameter types.</p>
+                    <p>Available realtime music models include <a href="https://wiro.ai/models/google/magenta-realtime-3" class="docs-link" target="_blank">google/magenta-realtime-3</a>. Its parameters:</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>play</code></td>
+                            <td>multiselect</td>
+                            <td>Yes</td>
+                            <td>What plays along with you: <code>Bass</code>, <code>Drums</code>, <code>Other</code> or any mix of them. Other is the instruments that are neither bass nor drums, such as keys or guitar. Send a list (<code>["Bass", "Drums"]</code>) or the names joined by commas (<code>Bass,Drums</code>), spelled as shown.</td>
+                          </tr>
+                          <tr>
+                            <td><code>style</code></td>
+                            <td>string</td>
+                            <td>Yes</td>
+                            <td>The style to start in, 1 to 200 characters, such as <code>Laid-back soul, warm upright bass, brushes</code>.</td>
+                          </tr>
+                          <tr>
+                            <td><code>seed</code></td>
+                            <td>number</td>
+                            <td>No</td>
+                            <td>A whole number from 0 to 4,294,967,295. Leave it out for a random seed.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>Example run for Magenta RealTime 3:</p>
+                    <pre><code>curl -X POST "https://api.wiro.ai/v1/Run/google/magenta-realtime-3" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -d '{
+    "play": ["Bass", "Drums"],
+    "style": "Laid-back soul, warm upright bass, brushes"
+  }'</code></pre>
+                    <p>The response has the task id and the <code>socketaccesstoken</code> used to subscribe to the WebSocket:</p>
+                    <pre><code>{
+  "result": true,
+  "errors": [],
+  "taskid": "534574",
+  "socketaccesstoken": "YOUR_SOCKET_ACCESS_TOKEN"
+}</code></pre>
+                    <div class="info-callout">
+                      <p><strong>Important:</strong> Parameters vary per model. Always check the model's detail page or use <code>/Tool/Detail</code> to get the exact parameter list before integrating. The session checks <code>play</code>, <code>style</code> and <code>seed</code> again when it starts, and refuses one it cannot use with an <code>ERROR:</code> line (see When a Session Fails).</p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-connection">
+                    <h2>Connection &amp; Registration</h2>
+                    <p>After running the task, connect to the WebSocket and register with <code>task_info</code>:</p>
+                    <pre><code>var ws = new WebSocket("wss://socket.wiro.ai/v1");
+ws.binaryType = "arraybuffer";
+
+ws.onopen = function() {
+  ws.send(JSON.stringify({
+    type: "task_info",
+    tasktoken: "YOUR_SOCKET_ACCESS_TOKEN"
+  }));
+};</code></pre>
+                    <div class="info-callout">
+                      <p><strong>Note:</strong> Both standard and realtime models use <code>type: "task_info"</code> with <code>tasktoken</code> to register on the WebSocket. The registration flow is identical to <a href="/docs/realtime-voice-conversation" class="docs-link">Realtime Voice Conversation</a>. With <code>binaryType</code> set to <code>arraybuffer</code>, each chunk of the part arrives as an <code>ArrayBuffer</code> you can read at once.</p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-events">
+                    <h2>Realtime Events</h2>
+                    <p>During a realtime music session, you'll receive these WebSocket events:</p>
+                    <div class="status-table-wrapper">
+                      <table class="status-table">
+                        <thead>
+                          <tr>
+                            <th>Event</th>
+                            <th>Direction</th>
+                            <th>Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>task_stream_ready</code></td>
+                            <td>server → client</td>
+                            <td>The session is ready: start sending frames</td>
+                          </tr>
+                          <tr>
+                            <td>Binary frame</td>
+                            <td>server → client</td>
+                            <td>One chunk of the part for every audio frame you send (see Playing the Part)</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_output</code></td>
+                            <td>server → client</td>
+                            <td>A line from the session: <code>MUSIC_CONTROL:</code> for a change it applied, <code>Warning:</code> for a change it could not use or a limit that ended the session, <code>ERROR:</code> when the session fails, and last the style history (see Session Lines)</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_cost</code></td>
+                            <td>server → client</td>
+                            <td>Cost update every 10 seconds of the session: <code>turnCost</code>, <code>cumulativeCost</code>, and <code>usage</code> with the turn's <code>durationSeconds</code> (see Pricing)</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_stream_end</code></td>
+                            <td>server → client</td>
+                            <td>Streaming stopped: no more chunks arrive, and the session is saving its files</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_session_stopped</code></td>
+                            <td>server → client</td>
+                            <td>The server is ending the session after the turn that reached a spend limit or used up the balance: <code>reason</code> is <code>spend_limit</code> or <code>balance</code>, with <code>code</code> and <code>message</code>. The closing events follow (see Ending a Session)</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_end</code></td>
+                            <td>server → client</td>
+                            <td>The session has ended. Post-processing follows. Wait for <code>task_postprocess_end</code> before closing.</td>
+                          </tr>
+                          <tr>
+                            <td><code>task_postprocess_end</code></td>
+                            <td>server → client</td>
+                            <td>The saved files are in <code>message</code> (see Saved Files). Safe to close the WebSocket now.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>The lifecycle events listed on the <a href="/docs/websocket" class="docs-link">WebSocket</a> page arrive too: <code>task_accept</code> to <code>task_assign</code> before <code>task_stream_ready</code>, then <code>task_start</code>, <code>task_output_full</code> and <code>task_postprocess_start</code>. <code>task_start</code> comes with the first line the session sends, which can be a <code>MUSIC_CONTROL:</code> line in the middle of the session or the style history at its end, and it can come a second time. It is not the sign that the session is live: <code>task_stream_ready</code> is.</p>
+
+                    <h3>Event Sequence</h3>
+                    <p>A session with no changes produces events in this order:</p>
+                    <pre><code>task_stream_ready       ← start sending frames
+[binary frames]         ← one chunk of the part for every frame you send
+task_cost               ← every 10 seconds while the session runs
+task_stream_end         ← streaming stopped, the files are being saved
+task_cost               ← the last, shorter turn
+task_start              ← lifecycle event, sent with the first line
+task_output             ← the style history: [0:00] Laid-back soul, ...
+task_start              ← sent a second time
+task_output_full        ← lifecycle event
+task_end                ← the session has ended
+task_postprocess_start  ← final output preparation
+task_postprocess_end    ← last event: the saved files, safe to close</code></pre>
+                    <p><code>MUSIC_CONTROL:</code> and <code>Warning:</code> lines come between the chunks, as they happen. The last <code>task_cost</code> can also come later, after the style history. <code>task_postprocess_end</code> is always the last event.</p>
+
+                    <h3>When a Session Fails</h3>
+                    <p>A session that fails sends a <code>task_output</code> event whose <code>message</code> is <code>ERROR:</code> followed by the reason. A start the session cannot use is refused before <code>task_stream_ready</code>, so no chunks arrive:</p>
+                    <pre><code>{
+  "type": "task_output",
+  "id": "534574",
+  "message": "ERROR:style must be a text of 1 to 200 characters.",
+  "result": true,
+  "success": null,
+  "terminal": false,
+  "exitCode": null
+}</code></pre>
+                    <p>The start is refused with one of these lines:</p>
+                    <ul>
+                      <li><code>ERROR:play must be one or more of Bass, Drums and Other.</code></li>
+                      <li><code>ERROR:style must be a text of 1 to 200 characters.</code></li>
+                      <li><code>ERROR:seed must be a whole number from 0 to 4294967295, or empty for a random one.</code></li>
+                    </ul>
+                    <p>A failure during the session comes after <code>task_stream_ready</code>. No more chunks arrive, <code>task_stream_end</code> may not come, and the session closes with the usual events. A frame the session cannot read, such as a record of another type or one longer than its limit, ends it with <code>ERROR:The stream is out of step:</code> followed by what was wrong; the files are saved first, so this line comes after the style history. Any other failure sends <code>ERROR:Music generation failed.</code> and may save no files.</p>
+                    <p><code>task_postprocess_end</code> can still report <code>success</code> <code>true</code> and <code>exitCode</code> <code>0</code>, so treat the <code>ERROR:</code> line as the failure: stop sending, show the text after <code>ERROR:</code> and keep listening until <code>task_postprocess_end</code>. A session can also fail the standard way, with <code>task_postprocess_end</code> reporting <code>success</code> <code>false</code> and a non-zero <code>exitCode</code>, so check for both.</p>
+                  </section>
+
+                  <section id="realtime-music-send">
+                    <h2>Sending Your Instrument</h2>
+                    <p>Every binary frame you send starts with your <code>socketaccesstoken</code> and a pipe character <code>|</code> (0x7C). One or more records follow:</p>
+                    <pre><code>[tasktoken]|[type: 1 byte][length: 4 bytes][payload]</code></pre>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Bytes</th>
+                            <th>Content</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>1</td>
+                            <td>The record type: <code>1</code> for audio, <code>2</code> for a change (see Changing What Plays and the Style)</td>
+                          </tr>
+                          <tr>
+                            <td>4</td>
+                            <td>The payload's length in bytes, an unsigned 32-bit integer, big-endian</td>
+                          </tr>
+                          <tr>
+                            <td>Length</td>
+                            <td>The payload</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>The audio is your instrument:</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Property</th>
+                            <th>Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Format</td>
+                            <td>PCM (raw, uncompressed)</td>
+                          </tr>
+                          <tr>
+                            <td>Bit depth</td>
+                            <td>16-bit signed integer (Int16)</td>
+                          </tr>
+                          <tr>
+                            <td>Sample rate</td>
+                            <td>48,000 Hz (48 kHz)</td>
+                          </tr>
+                          <tr>
+                            <td>Channels</td>
+                            <td>Mono (1 channel)</td>
+                          </tr>
+                          <tr>
+                            <td>Byte order</td>
+                            <td>Little-endian</td>
+                          </tr>
+                          <tr>
+                            <td>Frame</td>
+                            <td>40 ms = 1,920 samples = 3,840 bytes</td>
+                          </tr>
+                          <tr>
+                            <td>Largest audio record</td>
+                            <td>19,200 bytes (5 frames)</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>Send one frame every 40 ms from <code>task_stream_ready</code> on, and keep sending while the session runs, silence included: the part follows your frames, so a gap in your frames is a gap in the part. To mute, send frames of zeros. One frame as one audio record is 3,845 bytes after the <code>|</code>: the header <code>01 00 00 0F 00</code>, then the audio. The session joins the audio of all your records and cuts it into 40 ms frames, so a record can also hold several frames, up to 19,200 bytes.</p>
+                    <p>Key steps in a browser:</p>
+                    <ol>
+                      <li>Request the microphone with <code>getUserMedia</code>, with <code>echoCancellation</code>, <code>noiseSuppression</code> and <code>autoGainControl</code> set to <code>false</code></li>
+                      <li>Create an <code>AudioContext</code> at 48,000 Hz</li>
+                      <li>Cut the input into frames of 1,920 samples and convert the Float32 samples to Int16</li>
+                      <li>Send each frame as an audio record as soon as it is ready</li>
+                    </ol>
+                    <div class="info-callout">
+                      <p><strong>Records must stay whole.</strong> A record of another type, or one longer than its limit, ends the session with an <code>ERROR:The stream is out of step:</code> line. A frame may carry several whole records.</p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-receive">
+                    <h2>Playing the Part</h2>
+                    <p>The part arrives as binary frames from the server. Each one carries a 40 ms chunk:</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Property</th>
+                            <th>Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Format</td>
+                            <td>PCM (raw, uncompressed)</td>
+                          </tr>
+                          <tr>
+                            <td>Bit depth</td>
+                            <td>16-bit signed integer (Int16)</td>
+                          </tr>
+                          <tr>
+                            <td>Sample rate</td>
+                            <td>48,000 Hz (48 kHz)</td>
+                          </tr>
+                          <tr>
+                            <td>Channels</td>
+                            <td>Stereo (2 channels), interleaved: left, right</td>
+                          </tr>
+                          <tr>
+                            <td>Byte order</td>
+                            <td>Little-endian</td>
+                          </tr>
+                          <tr>
+                            <td>Chunk</td>
+                            <td>40 ms = 1,920 stereo samples = 7,680 bytes</td>
+                          </tr>
+                          <tr>
+                            <td>Level</td>
+                            <td>6 dB of headroom: play it at twice its level</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <h3>Binary Frame Format</h3>
+                    <pre><code>[task id]|[PCM audio data]</code></pre>
+                    <p>The frame starts with the task's <code>id</code> as text, the same value as the <code>id</code> field of the JSON events (for example <code>534574</code>). The pipe character <code>|</code> (0x7C) separates it from the audio. Your socket access token is not in the frame.</p>
+
+                    <h3>In Step with You</h3>
+                    <ul>
+                      <li>Exactly one chunk comes back for every audio frame you send, in the same order. The first chunk is silence.</li>
+                      <li>Chunk <em>n</em> answers your frame <em>n</em> and belongs 9,610 samples (200.2 ms) after that frame ended. Keep the time each frame you sent ended, and start chunk <em>n</em> 200.2 ms after it to stay in time with what you played.</li>
+                      <li>For a simpler player, schedule the chunks back to back a little ahead of the clock: start each one at <code>max(nextStart, currentTime + 0.06)</code> and add its 40 ms to <code>nextStart</code>.</li>
+                      <li>Play the part at a gain of 2 behind a limiter to hear it at full level. The saved files are already at full level.</li>
+                    </ul>
+                    <div class="info-callout">
+                      <p><strong>Falling behind:</strong> When more than 5 of your frames are waiting, the oldest are skipped. Each skipped frame still gets a silent chunk, so the counts keep matching, and it is still saved in your track. One line says so: <code>Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.</code></p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-changes">
+                    <h2>Changing What Plays and the Style</h2>
+                    <p>Send a change as a record of type <code>2</code> in a binary frame. Its payload is UTF-8 JSON of at most 4,096 bytes, with a <code>style</code>, a <code>play</code> list or both:</p>
+                    <pre><code>{ "style": "Half-time groove, heavier drums", "play": ["bass", "drums", "other"] }</code></pre>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Key</th>
+                            <th>Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>style</code></td>
+                            <td>The new style, 1 to 200 characters once extra spaces are removed</td>
+                          </tr>
+                          <tr>
+                            <td><code>play</code></td>
+                            <td>A list of one or more of <code>bass</code>, <code>drums</code> and <code>other</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>A change applies between your frames: after the frames you sent before it and before the ones after it. The session echoes each change it applied as a <code>task_output</code> line:</p>
+                    <pre><code>MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","play":["bass","drums","other"]}</code></pre>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Field</th>
+                            <th>Meaning</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>frame</code></td>
+                            <td>How many of your frames the session had taken when it applied the change</td>
+                          </tr>
+                          <tr>
+                            <td><code>at</code></td>
+                            <td>The same point in seconds: <code>frame</code> × 0.04</td>
+                          </tr>
+                          <tr>
+                            <td><code>style</code></td>
+                            <td>The style playing now</td>
+                          </tr>
+                          <tr>
+                            <td><code>play</code></td>
+                            <td>What plays now, in the order <code>bass</code>, <code>drums</code>, <code>other</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>A new style starts in the track 7 frames after the frame in the echo: a change echoed at frame 250 starts 10.28 seconds into the track, (250 + 7) × 40 ms. A change before your first frame replaces the opening style. When two changes come between the same two frames, the later one plays.</p>
+                    <p>A change the session cannot use keeps the old value and sends a <code>Warning:</code> line instead of an echo (see Session Lines).</p>
+                  </section>
+
+                  <section id="realtime-music-lines">
+                    <h2>Session Lines</h2>
+                    <p>Besides the chunks, the session sends text lines as <code>task_output</code> events. <code>message</code> is the line:</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Line</th>
+                            <th>When</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>MUSIC_CONTROL:{...}</code></td>
+                            <td>A change was applied (see Changing What Plays and the Style)</td>
+                          </tr>
+                          <tr>
+                            <td><code>Warning: ...</code></td>
+                            <td>A change could not be used, frames were skipped, or a limit ended the session</td>
+                          </tr>
+                          <tr>
+                            <td><code>ERROR:...</code></td>
+                            <td>The session failed or refused its start, and ends (see When a Session Fails)</td>
+                          </tr>
+                          <tr>
+                            <td><code>[0:00] ...</code></td>
+                            <td>The style history, sent last, once the files are saved</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <h3>Warnings</h3>
+                    <ul>
+                      <li>A change record that is not JSON, or has neither key: <code>Warning: a control came that is not a JSON object with a style or a play list, so it was ignored.</code></li>
+                      <li>A style that is empty or longer than 200 characters, so the style stays: <code>Warning: a style change was empty or longer than 200 characters, so the style stayed as it was.</code></li>
+                      <li>A play list that names no part, or a part other than these three, so the parts stay: <code>Warning: a play change named no part, or a part other than Bass, Drums and Other, so the parts stayed as they were.</code></li>
+                      <li>Frames were skipped, sent once in a session (see Playing the Part): <code>Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.</code></li>
+                      <li>The session reached its time limit and saves its files: <code>Warning: the session reached its limit of 30 minutes, so it ended.</code></li>
+                      <li>No sound came in for two minutes, and the session saves its files: <code>Warning: no sound came in for 120 seconds, so the session ended.</code></li>
+                    </ul>
+                    <p>A change record that carries both keys applies the one it can use and warns about the other.</p>
+
+                    <h3>Style History</h3>
+                    <p>The last line lists every style that played and where it started in the track:</p>
+                    <pre><code>[0:00] Laid-back soul, warm upright bass, brushes [0:10.28] Half-time groove, heavier drums</code></pre>
+                    <p>Times are minutes and seconds into the track, with hundredths when needed, and hours past the first hour, such as <code>[1:02:05.5]</code>. A session that got no frames sends no history.</p>
+                  </section>
+
+                  <section id="realtime-music-outputs">
+                    <h2>Saved Files</h2>
+                    <p>When the session ends, it saves three files and lists them in the <code>message</code> of <code>task_postprocess_end</code>. <a href="/docs/tasks" class="docs-link">Task/Detail</a> returns them too.</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>File</th>
+                            <th>Content</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>mix.mp3</code></td>
+                            <td>Your instrument and the part together</td>
+                          </tr>
+                          <tr>
+                            <td>The part, such as <code>bass-drums.mp3</code></td>
+                            <td>The part alone, named after every part that played during the session: <code>bass.mp3</code>, <code>bass-drums.mp3</code>, <code>bass-drums-other.mp3</code> and so on</td>
+                          </tr>
+                          <tr>
+                            <td><code>track.mp3</code></td>
+                            <td>Your instrument as it came in</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>All three are 320 kbps, 48 kHz stereo MP3 files of the same length, so they line up with each other. A session that got no frames saves no files.</p>
+                    <pre><code>{
+  "type": "task_postprocess_end",
+  "id": "534574",
+  "message": [
+    { "id": "3b9e1c7a5d2f4e8a9c0b6d1e2f3a4b5c", "name": "mix.mp3", "contenttype": "audio/mpeg", "size": "601965", "url": "https://cdn1.wiro.ai/.../mix.mp3" },
+    { "id": "8d4f2a6c1e9b3d7f0a5c2e8b4d6f1a3c", "name": "bass-drums.mp3", "contenttype": "audio/mpeg", "size": "601965", "url": "https://cdn1.wiro.ai/.../bass-drums.mp3" },
+    { "id": "c2a7e5f1b8d3a6c9e0f4b2d7a1c5e8f3", "name": "track.mp3", "contenttype": "audio/mpeg", "size": "601965", "url": "https://cdn1.wiro.ai/.../track.mp3" }
+  ],
+  "result": true,
+  "success": true,
+  "terminal": true,
+  "exitCode": 0
+}</code></pre>
+                    <p>The files can come in any order: find them by <code>name</code>.</p>
+                  </section>
+
+                  <section id="realtime-music-end-session">
+                    <h2>Ending a Session</h2>
+                    <p>To end the session and save the files, send <code>task_session_end</code>:</p>
+                    <pre><code>{
+  "type": "task_session_end",
+  "tasktoken": "YOUR_SOCKET_ACCESS_TOKEN"
+}</code></pre>
+                    <p>After sending this, stop sending frames. The server stops the stream (<code>task_stream_end</code>), sends the last cost, saves the files, sends the style history and then emits <code>task_postprocess_end</code> with the files. Wait for <code>task_postprocess_end</code> before closing the WebSocket.</p>
+                    <p>The session also ends on its own:</p>
+                    <ul>
+                      <li>at its time limit of 30 minutes, with a <code>Warning:</code> line</li>
+                      <li>after 120 seconds in which no sound came in, with a <code>Warning:</code> line. Frames of silence count toward this, so a two-minute mute ends the session.</li>
+                      <li>after 30 seconds in which no frame came in, such as when the connection drops</li>
+                      <li>when the WebSocket closes</li>
+                      <li>after the turn that uses up your balance or reaches a <a href="/docs/spend-limits" class="docs-link">spend limit</a> (see below)</li>
+                    </ul>
+                    <p>Whichever way it ends, the session saves the files as long as frames came in, and only a failure can leave them unsaved (see When a Session Fails). The same closing events follow, ending with <code>task_postprocess_end</code>. If your socket closed, read the files with <a href="/docs/tasks" class="docs-link">Task/Detail</a>. The server never sends <code>task_session_end</code>; that message only goes from the client to the server. <code>task_session_interrupt</code> has no effect in a music session.</p>
+                    <p>When a spend limit or the balance ends the session, the server first sends <code>task_session_stopped</code>, right after that turn's <code>task_cost</code>:</p>
+                    <pre><code>{
+  "type": "task_session_stopped",
+  "id": "534574",
+  "reason": "spend_limit",
+  "code": 93,
+  "message": "This team's monthly spend limit is reached ($50.00 of $50.00). It resets on December 1, 2026 at 00:00 UTC.",
+  "result": true,
+  "success": null,
+  "terminal": false,
+  "exitCode": null
+}</code></pre>
+                    <p><code>reason</code> is <code>spend_limit</code>, with <code>code</code> <code>93</code>, or <code>balance</code>, with <code>code</code> <code>97</code>. For a spend limit, <code>message</code> is the refusal <a href="/docs/run-a-model" class="docs-link"><code>/Run</code></a> would give for that limit, which names it and says when it resets. For the balance it is <code>The balance ran out, so the session ended.</code> The event is not a failure: the usual closing events follow, the files are saved, and <code>task_postprocess_end</code> reports success. When it arrives, stop sending frames, let the part you already have play out, show <code>message</code> and keep listening until <code>task_postprocess_end</code>. You don't need to send <code>task_session_end</code>. The event can also come after you sent <code>task_session_end</code>, when that last turn uses up the limit or the balance; the session ends either way. No <code>task_session_stopped</code> is sent when a session ends for any other reason.</p>
+                    <div class="info-callout">
+                      <p><strong>Safety:</strong> If the client disconnects without sending <code>task_session_end</code>, the server ends the session on its own and saves what came in. Always send <code>task_session_end</code> explicitly for a clean shutdown.</p>
+                    </div>
+                    <div class="info-callout">
+                      <p><strong>Insufficient balance:</strong> The session is charged turn by turn as it runs. When a charged turn uses up your available balance (the team wallet's balance when you use a team project's API key), the server stops the session right after that turn. That turn is charged in full, and so is the last, shorter turn charged while the session closes, so your balance can end slightly below zero. You still receive the final <code>task_cost</code> and <code>task_end</code> events, and <code>task_session_stopped</code> with <code>reason</code> <code>balance</code> and <code>code</code> <code>97</code> says why the session ended.</p>
+                    </div>
+                  </section>
+
+                  <section id="realtime-music-pricing">
+                    <h2>Pricing</h2>
+                    <p>Magenta RealTime 3 costs $0.12 per minute of the session, charged in 10-second turns of about $0.02 each while the session runs, and a last, shorter turn when it ends. A full 30-minute session costs at most $3.60.</p>
+                    <p>The time counts from your first frame, so nothing is charged before it, and a session that gets no frames costs nothing. When you send frames faster than real time, a turn counts the frames it got, 40 ms each. Each turn sends a <code>task_cost</code> event:</p>
+                    <pre><code>{
+  "type": "task_cost",
+  "id": "534574",
+  "turnCost": 0.01984,
+  "cumulativeCost": 0.01984,
+  "usage": { "durationSeconds": 9.92 },
+  "result": true,
+  "success": null,
+  "terminal": false,
+  "exitCode": null
+}</code></pre>
+                    <p><code>turnCost</code> is the turn's <code>durationSeconds</code> ÷ 60 × $0.12, and <code>cumulativeCost</code> is the session's total so far. See <a href="/docs/pricing" class="docs-link">Pricing</a> for the <code>per-realtime-turn</code> method.</p>
+                  </section>
+                </article>
+
+                <script type="application/json" class="code-examples-data">
+                  [
+                    {
+                      "label": "JavaScript",
+                      "language": "javascript",
+                      "code": "// Realtime Music: send your instrument, hear the part play along,\n// and change what plays and the style while it plays.\n// Start a run first (POST /Run): its response has the socket access token.\n\nvar socketToken = 'YOUR_SOCKET_ACCESS_TOKEN';\nvar ws = new WebSocket('wss://socket.wiro.ai/v1');\nws.binaryType = 'arraybuffer';\nvar streaming = false;\n\nws.onopen = function() {\n  ws.send(JSON.stringify({ type: 'task_info', tasktoken: socketToken }));\n};\n\nws.onmessage = function(event) {\n  // Binary frames carry the part (see \"Play Part\")\n  if (event.data instanceof ArrayBuffer) {\n    playPart(event.data);\n    return;\n  }\n\n  var msg = JSON.parse(event.data);\n\n  if (msg.type === 'task_stream_ready') {\n    streaming = true; // start sending frames now (see \"Send Instrument\")\n  }\n\n  // The session's lines: changes it applied, warnings, errors, the style history\n  if (msg.type === 'task_output') {\n    var line = typeof msg.message === 'string'\n      ? msg.message\n      : (msg.message && msg.message.raw) || '';\n    if (line.indexOf('MUSIC_CONTROL:') === 0) {\n      var change = JSON.parse(line.slice('MUSIC_CONTROL:'.length));\n      console.log('From frame', change.frame, '(' + change.at + ' s):',\n        change.style, change.play);\n    } else if (/^warning:/i.test(line)) {\n      console.warn(line);\n    } else if (line.indexOf('ERROR:') === 0) {\n      streaming = false;\n      console.error('Session failed:', line.slice('ERROR:'.length));\n    } else if (line.indexOf('[0:00]') === 0) {\n      console.log('Styles played:', line);\n    }\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Turn cost:', msg.turnCost, 'Total:', msg.cumulativeCost);\n  }\n\n  // A spend limit (code 93) or the balance (code 97) is ending the session\n  if (msg.type === 'task_session_stopped') {\n    streaming = false;\n    console.log('Session stopped:', msg.code, msg.message);\n  }\n\n  if (msg.type === 'task_stream_end') {\n    streaming = false; // the session is saving its files\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    // mix.mp3, the part (such as bass-drums.mp3) and track.mp3\n    (msg.message || []).forEach(function(file) {\n      console.log(file.name, file.url);\n    });\n    ws.close();\n  }\n};\n\n// Change what plays (any of 'bass', 'drums', 'other') and the style\nfunction setPlay(parts) {\n  sendChange({ play: parts });\n}\n\nfunction setStyle(style) {\n  sendChange({ style: style }); // 1 to 200 characters\n}\n\n// End the session: it saves its files, then the task ends\nfunction endSession() {\n  streaming = false;\n  ws.send(JSON.stringify({ type: 'task_session_end', tasktoken: socketToken }));\n}"
+                    },
+                    {
+                      "label": "Send Instrument",
+                      "language": "javascript",
+                      "code": "// Every binary frame you send is \"<socket access token>|\" and then records:\n//   1 byte type, 4 bytes length (big-endian), then the payload.\n//   Type 1: audio, PCM Int16 little-endian, mono, 48 kHz.\n//           Send 1,920 samples (40 ms, 3,840 bytes) every 40 ms.\n//   Type 2: a change, as JSON: { \"style\": \"...\", \"play\": [\"bass\", \"drums\"] }\n// Keep sending from task_stream_ready on, silence included:\n// the part follows your frames.\n\nvar encoder = new TextEncoder();\n\nfunction socketFrame(type, payload) {\n  var head = encoder.encode(socketToken + '|');\n  var frame = new Uint8Array(head.length + 5 + payload.byteLength);\n  frame.set(head, 0);\n  var view = new DataView(frame.buffer);\n  view.setUint8(head.length, type);\n  view.setUint32(head.length + 1, payload.byteLength, false); // big-endian\n  frame.set(new Uint8Array(payload), head.length + 5);\n  return frame.buffer;\n}\n\nfunction sendChange(change) {\n  ws.send(socketFrame(2, encoder.encode(JSON.stringify(change)).buffer));\n}\n\n// An instrument, not a voice: turn the browser's voice processing off,\n// and use headphones. Create the context from a click, so it can start.\nvar context = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });\n\nnavigator.mediaDevices.getUserMedia({\n  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }\n}).then(function(stream) {\n  var source = context.createMediaStreamSource(stream);\n  // 2,048 samples a callback: cut them into 1,920-sample frames\n  var processor = context.createScriptProcessor(2048, 1, 1);\n  var pending = new Float32Array(0);\n  processor.onaudioprocess = function(event) {\n    var input = event.inputBuffer.getChannelData(0);\n    var joined = new Float32Array(pending.length + input.length);\n    joined.set(pending, 0);\n    joined.set(input, pending.length);\n    var at = 0;\n    for (; at + 1920 <= joined.length; at += 1920) {\n      var pcm = new Int16Array(1920);\n      for (var i = 0; i < 1920; i++) {\n        var s = Math.max(-1, Math.min(1, joined[at + i]));\n        pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;\n      }\n      if (streaming) ws.send(socketFrame(1, pcm.buffer));\n    }\n    pending = joined.slice(at);\n  };\n  source.connect(processor);\n  processor.connect(context.destination);\n});"
+                    },
+                    {
+                      "label": "Play Part",
+                      "language": "javascript",
+                      "code": "// The part comes back as binary frames: \"<task id>|\" and 7,680 bytes,\n// 1,920 stereo samples of PCM Int16 little-endian, interleaved\n// (left, right), 48 kHz. One chunk comes for every frame you send,\n// and the first is silence. Chunk n answers your frame n and belongs\n// 9,610 samples (200.2 ms) after that frame ended.\n// The part leaves 6 dB of headroom: a gain of 2 behind a limiter\n// plays it at full level.\n\nvar partGain = context.createGain();\npartGain.gain.value = 2;\nvar limiter = context.createDynamicsCompressor();\nlimiter.threshold.value = -1;\nlimiter.ratio.value = 20;\npartGain.connect(limiter);\nlimiter.connect(context.destination);\n\nvar nextStart = 0;\n\nfunction playPart(buffer) {\n  var bytes = new Uint8Array(buffer);\n  var bar = bytes.indexOf(0x7c); // '|'\n  if (bar < 0) return;\n  var samples = new DataView(buffer, bar + 1);\n  var frames = samples.byteLength / 4;\n  var audio = context.createBuffer(2, frames, 48000);\n  var left = audio.getChannelData(0);\n  var right = audio.getChannelData(1);\n  for (var i = 0; i < frames; i++) {\n    left[i] = samples.getInt16(i * 4, true) / 32768;\n    right[i] = samples.getInt16(i * 4 + 2, true) / 32768;\n  }\n  var source = context.createBufferSource();\n  source.buffer = audio;\n  source.connect(partGain);\n  // Back to back, a little ahead of the clock. To place each chunk\n  // exactly, keep the time each frame you sent ended and start\n  // chunk n 200.2 ms after it.\n  var start = Math.max(nextStart, context.currentTime + 0.06);\n  source.start(start);\n  nextStart = start + audio.duration;\n}"
+                    },
+                    {
+                      "label": "Python",
+                      "language": "python",
+                      "code": "# Play a recording along: stream instrument.wav (48 kHz, mono, 16-bit)\n# in real time, save the part that comes back to part.wav, change the\n# style 30 seconds in, then end the session and print the saved files.\nimport asyncio\nimport json\nimport struct\nimport time\nimport wave\n\nimport websockets\n\nSOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN'\nFRAME_SAMPLES = 1920  # 40 ms at 48 kHz\nFRAME_BYTES = FRAME_SAMPLES * 2\n\n\ndef socket_frame(kind, payload):\n    # \"<token>|\", then a record: 1 byte type, 4 bytes length (big-endian), payload\n    return SOCKET_TOKEN.encode() + b'|' + struct.pack('!BI', kind, len(payload)) + payload\n\n\nasync def send_track(ws, ready, stop):\n    await ready.wait()\n    with wave.open('instrument.wav', 'rb') as track:\n        assert track.getframerate() == 48000\n        assert track.getnchannels() == 1 and track.getsampwidth() == 2\n        started = time.monotonic()\n        sent = 0\n        while not stop.is_set():\n            pcm = track.readframes(FRAME_SAMPLES)\n            if not pcm:\n                break\n            await ws.send(socket_frame(1, pcm.ljust(FRAME_BYTES, b'\\0')))\n            sent += 1\n            if sent == 750:  # 30 seconds in\n                change = {'style': 'Half-time groove, heavier drums'}\n                await ws.send(socket_frame(2, json.dumps(change).encode()))\n            # One frame every 40 ms\n            await asyncio.sleep(max(0.0, started + sent * 0.04 - time.monotonic()))\n    if not stop.is_set():\n        await ws.send(json.dumps({'type': 'task_session_end', 'tasktoken': SOCKET_TOKEN}))\n\n\nasync def main():\n    async with websockets.connect('wss://socket.wiro.ai/v1') as ws:\n        await ws.send(json.dumps({'type': 'task_info', 'tasktoken': SOCKET_TOKEN}))\n        ready, stop = asyncio.Event(), asyncio.Event()\n        sender = asyncio.create_task(send_track(ws, ready, stop))\n        part = wave.open('part.wav', 'wb')  # 48 kHz stereo, at half level\n        part.setnchannels(2)\n        part.setsampwidth(2)\n        part.setframerate(48000)\n        try:\n            async for msg in ws:\n                if isinstance(msg, bytes):\n                    # The part: \"<task id>|\" and 7,680 bytes of stereo PCM\n                    bar = msg.find(b'|')\n                    if bar != -1:\n                        part.writeframes(msg[bar + 1:])\n                    continue\n\n                data = json.loads(msg)\n                kind = data.get('type')\n\n                if kind == 'task_stream_ready':\n                    ready.set()\n                elif kind == 'task_output':\n                    line = data.get('message')\n                    if isinstance(line, dict):\n                        line = line.get('raw', '')\n                    # MUSIC_CONTROL:, Warning:, ERROR: or the style history\n                    print(line, flush=True)\n                    if str(line).startswith('ERROR:'):\n                        stop.set()\n                elif kind in ('task_stream_end', 'task_session_stopped'):\n                    stop.set()\n                elif kind == 'task_cost':\n                    print('Cost:', data['turnCost'], 'Total:', data['cumulativeCost'], flush=True)\n                elif kind == 'task_postprocess_end':\n                    # mix.mp3, the part (such as bass-drums.mp3) and track.mp3\n                    for file in data.get('message') or []:\n                        print(file['name'], file['url'], flush=True)\n                    break\n        finally:\n            stop.set()\n            sender.cancel()\n            part.close()\n\nasyncio.run(main())"
+                    },
+                    {
+                      "label": "Node.js",
+                      "language": "javascript",
+                      "code": "// Play a recording along: stream instrument.pcm (raw PCM Int16\n// little-endian, mono, 48 kHz) in real time, save the part to part.pcm\n// (stereo, 48 kHz), change the style 30 seconds in, then end the session.\nconst fs = require('fs');\nconst WebSocket = require('ws');\n\nconst SOCKET_TOKEN = 'YOUR_SOCKET_ACCESS_TOKEN';\nconst FRAME_BYTES = 3840; // 1,920 samples: 40 ms\nconst track = fs.readFileSync('instrument.pcm');\nconst part = fs.createWriteStream('part.pcm'); // at half level\nlet stopped = false;\n\nconst ws = new WebSocket('wss://socket.wiro.ai/v1');\n\n// \"<token>|\", then a record: 1 byte type, 4 bytes length (big-endian), payload\nfunction socketFrame(type, payload) {\n  const head = Buffer.alloc(5);\n  head.writeUInt8(type, 0);\n  head.writeUInt32BE(payload.length, 1);\n  return Buffer.concat([Buffer.from(SOCKET_TOKEN + '|'), head, payload]);\n}\n\nfunction streamTrack() {\n  const started = Date.now();\n  let sent = 0;\n  const next = () => {\n    if (stopped || ws.readyState !== WebSocket.OPEN) return;\n    const at = sent * FRAME_BYTES;\n    if (at >= track.length) {\n      ws.send(JSON.stringify({ type: 'task_session_end', tasktoken: SOCKET_TOKEN }));\n      return;\n    }\n    const pcm = Buffer.alloc(FRAME_BYTES); // the last frame is padded with silence\n    track.copy(pcm, 0, at, Math.min(at + FRAME_BYTES, track.length));\n    ws.send(socketFrame(1, pcm));\n    sent++;\n    if (sent === 750) { // 30 seconds in\n      const change = { style: 'Half-time groove, heavier drums' };\n      ws.send(socketFrame(2, Buffer.from(JSON.stringify(change))));\n    }\n    // One frame every 40 ms\n    setTimeout(next, Math.max(0, started + sent * 40 - Date.now()));\n  };\n  next();\n}\n\nws.on('open', () => {\n  ws.send(JSON.stringify({ type: 'task_info', tasktoken: SOCKET_TOKEN }));\n});\n\nws.on('message', (data, isBinary) => {\n  if (isBinary) {\n    // The part: \"<task id>|\" and 7,680 bytes of stereo PCM\n    const buf = Buffer.from(data);\n    const bar = buf.indexOf(0x7c);\n    if (bar !== -1) part.write(buf.subarray(bar + 1));\n    return;\n  }\n\n  const msg = JSON.parse(data.toString());\n\n  if (msg.type === 'task_stream_ready') streamTrack();\n\n  if (msg.type === 'task_output') {\n    const line = typeof msg.message === 'string'\n      ? msg.message\n      : (msg.message && msg.message.raw) || '';\n    console.log(line); // MUSIC_CONTROL:, Warning:, ERROR: or the style history\n    if (line.startsWith('ERROR:')) stopped = true;\n  }\n\n  if (msg.type === 'task_stream_end' || msg.type === 'task_session_stopped') {\n    stopped = true;\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Cost:', msg.turnCost, 'Total:', msg.cumulativeCost);\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    // mix.mp3, the part (such as bass-drums.mp3) and track.mp3\n    for (const file of msg.message || []) console.log(file.name, file.url);\n    part.end();\n    ws.close();\n  }\n});"
+                    },
+                    {
+                      "label": "Format",
+                      "language": "json",
+                      "code": "{\n  \"up\": {\n    \"direction\": \"client \u2192 server\",\n    \"frame\": \"tasktoken|records\",\n    \"record\": \"type (1 byte) + length (4 bytes, big-endian) + payload\",\n    \"audio\": {\n      \"type\": 1,\n      \"codec\": \"PCM\",\n      \"bit_depth\": \"16-bit Int16\",\n      \"sample_rate\": 48000,\n      \"channels\": 1,\n      \"byte_order\": \"little-endian\",\n      \"frame_samples\": 1920,\n      \"frame_ms\": 40,\n      \"frame_bytes\": 3840,\n      \"max_record_bytes\": 19200,\n      \"send\": \"one frame every 40 ms, silence included\"\n    },\n    \"change\": {\n      \"type\": 2,\n      \"payload\": \"UTF-8 JSON, at most 4,096 bytes\",\n      \"style\": \"1 to 200 characters\",\n      \"play\": [\"bass\", \"drums\", \"other\"]\n    }\n  },\n  \"down\": {\n    \"direction\": \"server \u2192 client\",\n    \"frame\": \"taskid|pcm_audio_data\",\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 48000,\n    \"channels\": 2,\n    \"interleaved\": \"left, right\",\n    \"byte_order\": \"little-endian\",\n    \"chunk_samples\": 1920,\n    \"chunk_bytes\": 7680,\n    \"chunks\": \"one for every audio frame sent, in order; the first is silence\",\n    \"timing\": \"chunk n belongs 9,610 samples (200.2 ms) after frame n ends\",\n    \"headroom_db\": 6\n  },\n  \"lines\": {\n    \"MUSIC_CONTROL:{...}\": \"A change was applied: frame, at, style, play\",\n    \"Warning: ...\": \"A change was not used, frames were skipped, or a limit ended the session\",\n    \"ERROR:...\": \"The session failed or refused its start\",\n    \"[0:00] ...\": \"The style history, sent last\"\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending frames\",\n    \"task_cost\": \"Every 10 seconds: turnCost, cumulativeCost, usage.durationSeconds\",\n    \"task_session_stopped\": \"A spend limit (93) or the balance (97) is ending the session\",\n    \"task_session_end\": \"Send to end the session and save the files\",\n    \"task_stream_end\": \"Streaming stopped: the files are being saved\",\n    \"task_postprocess_end\": \"The saved files: mix.mp3, the part, track.mp3\"\n  }\n}"
+                    }
+                  ]
+                </script>
+              </div>
+
               <!-- ==================== FILES ==================== -->
               <div class="docs-page-section" data-page="files" style="display: none">
                 <article class="docs-section">
@@ -7480,7 +8125,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><strong>Per Conversation Turn</strong></td>
                           <td><code>per-realtime-turn</code></td>
-                          <td>For realtime voice models. Billing per conversation turn, deducted in real time during the session.</td>
+                          <td>Used for realtime models. Billing happens per turn during the session: each turn has a cost that is deducted in real time. A turn is a conversation turn in a voice conversation, and 10 seconds of the session in <a href="/docs/realtime-music#realtime-music-pricing" class="docs-link">realtime music</a>.</td>
                         </tr>
                         <tr>
                           <td><strong>Set When the Run Ends</strong></td>

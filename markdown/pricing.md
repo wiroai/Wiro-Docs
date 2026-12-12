@@ -35,7 +35,7 @@ Every model on Wiro uses one of the following billing methods. The method is set
 
 | Billing Method | Code | How it works |
 |---|---|---|
-| **Per Conversation Turn** | `per-realtime-turn` | Used for realtime voice conversation models. Billing happens per turn during the session: each conversation turn has a cost that is deducted in real time. |
+| **Per Conversation Turn** | `per-realtime-turn` | Used for realtime models. Billing happens per turn during the session: each turn has a cost that is deducted in real time. A turn is a conversation turn in a voice conversation, and 10 seconds of the session in [realtime music](/docs/realtime-music#realtime-music-pricing). |
 | **Set When the Run Ends** | `reported-price` | The model reports its cost when the run ends. |
 
 ## Dynamic Pricing

@@ -225,6 +225,20 @@ Available realtime STT models include:
 }
 ```
 
+### Realtime Music
+
+Realtime music models play a part along with an instrument you stream over [WebSocket](/docs/realtime-music). The run sets what plays and the style to start in; both can change while you play.
+
+Available realtime music models include:
+- [google/magenta-realtime-3](https://wiro.ai/models/google/magenta-realtime-3)
+
+```json
+{
+  "play": ["Bass", "Drums"],
+  "style": "Laid-back soul, warm upright bass, brushes"
+}
+```
+
 ## Webhook Callback
 
 All models support an optional `callbackUrl` parameter. When provided, Wiro will POST the task result to your URL when the task completes, so you do not need to poll:
