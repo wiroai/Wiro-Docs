@@ -69,25 +69,63 @@ During a realtime TTS session, you'll receive these WebSocket events:
 |-------|-------------|
 | `task_stream_ready` | Session is ready: the model is generating audio and will begin sending chunks |
 | `task_stream_end` | The model finished generating audio for the current segment |
+| `task_output` | Sent only when the session fails: `message` starts with `ERROR:` and says why (see When a Session Fails) |
 | `task_cost` | Cost update: includes `turnCost`, `cumulativeCost`, and `usage` (raw cost breakdown from the model provider) |
 | `task_session_stopped` | The server is ending the session after the turn that reached a spend limit or used up the balance: `reason` is `spend_limit` or `balance`, with `code` and `message`. The closing events follow (see Ending a Session) |
 | `task_end` | The model process has exited. Post-processing follows. Wait for `task_postprocess_end` to close the connection. |
 | `task_postprocess_end` | Post-processing is complete. Safe to close the WebSocket connection. |
 
-> **No `task_output` events.** Unlike voice conversation, TTS sessions do not produce transcript events. The input text is already known (you provided it), and the AI output is audio, not text.
+The lifecycle events listed on the [WebSocket](/docs/websocket) page arrive too: `task_accept` to `task_assign` before `task_stream_ready`, then `task_start`, `task_output_full` and `task_postprocess_start` after the audio. In a TTS session `task_start` comes after `task_stream_end`, so it is not the sign that audio is coming: `task_stream_ready` is.
+
+> **`task_output` means the session failed.** Unlike voice conversation, TTS sessions do not produce transcript events. The input text is already known (you provided it), and the AI output is audio, not text. The only `task_output` a TTS session sends is an error.
 
 ### Event Sequence
 
 A typical TTS session produces events in this order:
 
 ```
-task_stream_ready     ← model is ready, audio chunks start arriving
-[binary frames]       ← PCM audio data (many frames)
-task_stream_end       ← audio generation complete for this segment
-task_cost             ← cost for this segment
-task_end              ← model process exiting
-task_postprocess_end  ← safe to close WebSocket
+task_stream_ready       ← model is ready, audio chunks start arriving
+[binary frames]         ← PCM audio data (many frames)
+task_stream_end         ← audio generation complete for this segment
+task_start              ← lifecycle event, sent after the audio
+task_output_full        ← lifecycle event
+task_end                ← model process exited
+task_cost               ← cost for this segment
+task_postprocess_start  ← final output preparation
+task_postprocess_end    ← last event: safe to close the WebSocket
 ```
+
+`task_cost` can also come right after `task_postprocess_start`. `task_postprocess_end` is always the last event.
+
+### When a Session Fails
+
+A TTS session that fails sends a `task_output` event whose `message` is `ERROR:` followed by the reason:
+
+```json
+{
+  "type": "task_output",
+  "id": "534574",
+  "message": "ERROR:Text is empty: provide a text to synthesize.",
+  "result": true,
+  "success": null,
+  "terminal": false,
+  "exitCode": null
+}
+```
+
+A request the model cannot speak, such as an empty text, is refused before `task_stream_ready`, so no audio arrives. A failure during generation comes after `task_stream_ready`, when some audio may already have arrived. Either way no more audio follows, `task_stream_end` may not come, and the session closes with the usual events. For the empty text above they are:
+
+```
+task_start
+task_output             ← the ERROR: line above
+task_start              ← sent a second time
+task_output_full
+task_end
+task_postprocess_start
+task_postprocess_end    ← success true, exitCode 0
+```
+
+`task_postprocess_end` still reports `success` `true` and `exitCode` `0`, so the `ERROR:` line is the only sign that the session failed. Treat it as the failure: show the text after `ERROR:` and keep listening until `task_postprocess_end`. A session can also fail the standard way, with `task_postprocess_end` reporting `success` `false` and a non-zero `exitCode`, so check for both.
 
 ## Audio Format
 
@@ -107,14 +145,16 @@ Audio flows in one direction only: **server → client**. The client does not se
 Every binary WebSocket frame from the server is structured as:
 
 ```
-[tasktoken]|[PCM audio data]
+[task id]|[PCM audio data]
 ```
 
-The pipe character `|` (0x7C) separates the token from the raw audio bytes. To extract the audio:
+The frame starts with the task's `id` as text, the same value as the `id` field of the JSON events (for example `534574`). The pipe character `|` (0x7C) separates it from the raw audio bytes. Your socket access token is not in the frame. To extract the audio:
 
 1. Find the first `|` byte in the binary frame
 2. Everything after it is raw PCM Int16 audio data
 3. Convert Int16 samples to your playback format (e.g., Float32 for Web Audio API)
+
+If one socket follows several tasks, the `id` before the `|` tells you which task a frame belongs to.
 
 > **Client → server:** In TTS mode, you do not send binary audio frames. The only messages you send are `task_info` (to register) and `task_session_end` (to end the session).
 
@@ -149,7 +189,7 @@ To gracefully end a realtime TTS session, send `task_session_end`:
 
 After sending this, the server will finish any in-progress generation, send final cost events, and then emit `task_postprocess_end`. Wait for `task_postprocess_end` before closing the WebSocket.
 
-For TTS sessions, the stream often ends naturally when the model finishes generating audio for the provided text. In this case, you'll receive `task_stream_end` followed by `task_end` without needing to send `task_session_end`. However, it's good practice to send it explicitly for a clean shutdown, especially if you want to stop playback early.
+For TTS sessions, the stream often ends naturally when the model finishes generating audio for the provided text. In this case, you'll receive `task_stream_end` and then the closing events (see Event Sequence) without needing to send `task_session_end`. However, it's good practice to send it explicitly for a clean shutdown, especially if you want to stop playback early.
 
 The server can also end a session on its own, after the turn that uses up your balance or reaches a [spend limit](/docs/spend-limits). It then sends the same closing events, ending with `task_postprocess_end`.
 
@@ -213,6 +253,12 @@ ws.onmessage = function(event) {
     console.log('Audio generation complete');
   }
 
+  // The only task_output in a TTS session is a failure
+  if (msg.type === 'task_output' &&
+      String(msg.message).indexOf('ERROR:') === 0) {
+    console.error('TTS failed:', msg.message.slice(6));
+  }
+
   if (msg.type === 'task_cost') {
     console.log('Turn cost:', msg.turnCost,
       'Total:', msg.cumulativeCost);
@@ -246,7 +292,7 @@ function playAudioChunk(blob) {
   blob.arrayBuffer().then(function(buffer) {
     var bytes = new Uint8Array(buffer);
 
-    // Find pipe separator between token and audio
+    // Find the pipe separator between the task id and the audio
     var pipeIndex = bytes.indexOf(0x7C);
     if (pipeIndex < 0) return;
 
@@ -313,7 +359,7 @@ async def tts_session():
             nonlocal session_active
             async for msg in ws:
                 if isinstance(msg, bytes):
-                    # Binary frame: tasktoken|pcm_data
+                    # Binary frame: taskid|pcm_data
                     pipe = msg.find(0x7C)
                     if pipe == -1:
                         continue
@@ -330,10 +376,14 @@ async def tts_session():
                 elif t == 'task_stream_end':
                     print('Audio generation complete', flush=True)
 
+                elif t == 'task_output' and str(data.get('message')).startswith('ERROR:'):
+                    # The only task_output in a TTS session is a failure
+                    print('TTS failed:', data['message'][6:], flush=True)
+
                 elif t == 'task_cost':
                     print(f'Cost: {data["cumulativeCost"]}', flush=True)
 
-                elif t in ('task_end', 'task_postprocess_end'):
+                elif t == 'task_postprocess_end':
                     print('Session ended', flush=True)
                     session_active = False
                     break
@@ -393,6 +443,12 @@ ws.on('message', (data, isBinary) => {
       '(' + (total.length / 2 / 24000).toFixed(1) + 's)');
   }
 
+  // The only task_output in a TTS session is a failure
+  if (msg.type === 'task_output' &&
+      String(msg.message).startsWith('ERROR:')) {
+    console.error('TTS failed:', msg.message.slice(6));
+  }
+
   if (msg.type === 'task_cost') {
     console.log('Cost:', msg.cumulativeCost);
   }
@@ -428,7 +484,7 @@ function endSession() {
   },
   "binary_frame": {
     "direction": "server → client",
-    "format": "tasktoken|pcm_audio_data",
+    "format": "taskid|pcm_audio_data",
     "separator": "|",
     "separator_byte": "0x7C"
   },
@@ -440,6 +496,7 @@ function endSession() {
   "events": {
     "task_stream_ready": "Audio generation started",
     "task_stream_end": "Audio generation complete",
+    "task_output": "Only when the session fails: ERROR:<reason>",
     "task_cost": "Cost per turn + cumulative",
     "task_session_stopped": "A spend limit or the balance is ending the session",
     "task_session_end": "Send to end session early",

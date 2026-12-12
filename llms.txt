@@ -827,7 +827,7 @@ For two-way audio conversations with AI models.
 
 Flow: Run task → Connect WebSocket (task_info) → Wait for task_stream_ready → Stream mic audio as binary → Receive AI audio as binary → End with task_session_end
 
-Audio format: PCM Int16, 24kHz, mono, chunks of any size (the docs examples send 200 ms; 20 ms reaches the model sooner). Binary frame: `tasktoken|pcm_audio_data`
+Audio format: PCM Int16, 24kHz, mono, chunks of any size (the docs examples send 200 ms; 20 ms reaches the model sooner). Binary frames: `tasktoken|pcm_audio_data` from the client, `taskid|pcm_audio_data` from the server (the prefix is the task's `id`, the same value as the events' `id`; the server never puts the token in a frame).
 
 Events: task_stream_ready, task_stream_end, task_cost, task_output (TRANSCRIPT_USER:/TRANSCRIPT_AI: prefixes), task_session_stopped, task_end, task_postprocess_end
 
@@ -853,9 +853,13 @@ For one-way streaming TTS: text prompt in via POST /Run, audio chunks stream bac
 
 Flow: Run task (text in params) → Connect WebSocket (task_info) → Wait for task_stream_ready → Receive binary PCM chunks → task_stream_end → task_postprocess_end → close.
 
-Audio format: PCM Int16, 24kHz, mono. Binary frame: `tasktoken|pcm_audio_data` (server → client only).
+Audio format: PCM Int16, 24kHz, mono. Binary frame: `taskid|pcm_audio_data` (server → client only; the prefix is the task's `id`, the same value as the events' `id`, never the token).
 
-Events: task_stream_ready, task_stream_end, task_cost, task_session_stopped (a spend limit or the balance ended the session, as for Realtime Voice), task_end, task_postprocess_end. No task_output (no transcripts, since input text is already known).
+Events: task_stream_ready, task_stream_end, task_output (only on failure), task_cost, task_session_stopped (a spend limit or the balance ended the session, as for Realtime Voice), task_end, task_postprocess_end.
+
+Event order: task_stream_ready → binary audio frames → task_stream_end → task_start → task_output_full → task_end → task_cost → task_postprocess_start → task_postprocess_end. task_cost can also come right after task_postprocess_start; task_postprocess_end is always last. task_start comes after the audio, so wait for task_stream_ready, not task_start. The usual task_accept to task_assign events come before task_stream_ready.
+
+Failure: no transcripts (the input text is already known), so the only task_output is an error whose message starts with `ERROR:`, e.g. `ERROR:Text is empty: provide a text to synthesize.` A refused request (such as an empty text) sends it before task_stream_ready and no audio; a failure during generation sends it after some audio. The session still ends with task_postprocess_end reporting success true and exitCode 0, so treat the ERROR: line as the failure; also treat success false (a non-zero exitCode) as one.
 
 Stream often ends naturally when synthesis completes; task_session_end is optional but good practice for early stop or clean shutdown.
 
