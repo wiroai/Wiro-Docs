@@ -7267,7 +7267,7 @@ if (msg.type === 'task_output' &amp;&amp;
                             <td><code>seed</code></td>
                             <td>number</td>
                             <td>No</td>
-                            <td>A whole number from 0 to 4,294,967,295. Leave it out for a random seed.</td>
+                            <td>A whole number from 1 to 4,294,967,295. Leave it out, empty or at 0 for a random seed.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -7381,7 +7381,7 @@ task_output_full        ← lifecycle event
 task_end                ← the session has ended
 task_postprocess_start  ← final output preparation
 task_postprocess_end    ← last event: the saved files, safe to close</code></pre>
-                    <p><code>MUSIC_CONTROL:</code> and <code>Warning:</code> lines come between the chunks, as they happen. The last <code>task_cost</code> can also come later, after the style history. <code>task_postprocess_end</code> is always the last event.</p>
+                    <p><code>MUSIC_CONTROL:</code> and <code>Warning:</code> lines come between the chunks, as they happen. The Warning that counts skipped frames comes once, before <code>task_stream_end</code>. The last <code>task_cost</code> can also come later, after the style history. <code>task_postprocess_end</code> is always the last event.</p>
 
                     <h3>When a Session Fails</h3>
                     <p>A session that fails sends a <code>task_output</code> event whose <code>message</code> is <code>ERROR:</code> followed by the reason. A start the session cannot use is refused before <code>task_stream_ready</code>, so no chunks arrive:</p>
@@ -7541,7 +7541,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                       <li>Play the part at a gain of 2 behind a limiter to hear it at full level. The saved files are already at full level.</li>
                     </ul>
                     <div class="info-callout">
-                      <p><strong>Falling behind:</strong> When more than 5 of your frames are waiting, the oldest are skipped. Each skipped frame still gets a silent chunk, so the counts keep matching, and it is still saved in your track. One line says so: <code>Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.</code></p>
+                      <p><strong>Falling behind:</strong> When more than 25 of your frames (one second) are waiting, such as after your connection stalls, the oldest are skipped. Each skipped frame still gets a silent chunk, so the counts keep matching, and it is still saved in your track. Before the stream ends, one line counts them: <code>Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).</code> N is how many frames were skipped, and X is N × 0.04.</p>
                     </div>
                   </section>
 
@@ -7640,7 +7640,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                       <li>A change record that is not JSON, or has neither key: <code>Warning: a control came that is not a JSON object with a style or a play list, so it was ignored.</code></li>
                       <li>A style that is empty or longer than 200 characters, so the style stays: <code>Warning: a style change was empty or longer than 200 characters, so the style stayed as it was.</code></li>
                       <li>A play list that names no part, or a part other than these three, so the parts stay: <code>Warning: a play change named no part, or a part other than Bass, Drums and Other, so the parts stayed as they were.</code></li>
-                      <li>Frames were skipped, sent once in a session (see Playing the Part): <code>Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.</code></li>
+                      <li>Frames were skipped, counted once at the end of the session (see Playing the Part): <code>Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).</code></li>
                       <li>The session reached its time limit and saves its files: <code>Warning: the session reached its limit of 30 minutes, so it ended.</code></li>
                       <li>No sound came in for two minutes, and the session saves its files: <code>Warning: no sound came in for 120 seconds, so the session ended.</code></li>
                     </ul>

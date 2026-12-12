@@ -40,7 +40,7 @@ Available realtime music models include [google/magenta-realtime-3](https://wiro
 |---|---|---|---|
 | `play` | multiselect | Yes | What plays along with you: `Bass`, `Drums`, `Other` or any mix of them. Other is the instruments that are neither bass nor drums, such as keys or guitar. Send a list (`["Bass", "Drums"]`) or the names joined by commas (`Bass,Drums`), spelled as shown. |
 | `style` | string | Yes | The style to start in, 1 to 200 characters, such as `Laid-back soul, warm upright bass, brushes`. |
-| `seed` | number | No | A whole number from 0 to 4,294,967,295. Leave it out for a random seed. |
+| `seed` | number | No | A whole number from 1 to 4,294,967,295. Leave it out, empty or at 0 for a random seed. |
 
 Example run for Magenta RealTime 3:
 
@@ -121,7 +121,7 @@ task_postprocess_start  ← final output preparation
 task_postprocess_end    ← last event: the saved files, safe to close
 ```
 
-`MUSIC_CONTROL:` and `Warning:` lines come between the chunks, as they happen. The last `task_cost` can also come later, after the style history. `task_postprocess_end` is always the last event.
+`MUSIC_CONTROL:` and `Warning:` lines come between the chunks, as they happen. The Warning that counts skipped frames comes once, before `task_stream_end`. The last `task_cost` can also come later, after the style history. `task_postprocess_end` is always the last event.
 
 ### When a Session Fails
 
@@ -215,7 +215,7 @@ The frame starts with the task's `id` as text, the same value as the `id` field 
 - For a simpler player, schedule the chunks back to back a little ahead of the clock: start each one at `max(nextStart, currentTime + 0.06)` and add its 40 ms to `nextStart`.
 - Play the part at a gain of 2 behind a limiter to hear it at full level. The saved files are already at full level.
 
-> **Falling behind:** When more than 5 of your frames are waiting, the oldest are skipped. Each skipped frame still gets a silent chunk, so the counts keep matching, and it is still saved in your track. One line says so: `Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.`
+> **Falling behind:** When more than 25 of your frames (one second) are waiting, such as after your connection stalls, the oldest are skipped. Each skipped frame still gets a silent chunk, so the counts keep matching, and it is still saved in your track. Before the stream ends, one line counts them: `Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).` N is how many frames were skipped, and X is N × 0.04.
 
 ## Changing What Plays and the Style
 
@@ -263,7 +263,7 @@ Besides the chunks, the session sends text lines as `task_output` events. `messa
 - A change record that is not JSON, or has neither key: `Warning: a control came that is not a JSON object with a style or a play list, so it was ignored.`
 - A style that is empty or longer than 200 characters, so the style stays: `Warning: a style change was empty or longer than 200 characters, so the style stayed as it was.`
 - A play list that names no part, or a part other than these three, so the parts stay: `Warning: a play change named no part, or a part other than Bass, Drums and Other, so the parts stayed as they were.`
-- Frames were skipped, sent once in a session (see Playing the Part): `Warning: the model fell behind the incoming audio, so some frames were skipped and played as silence.`
+- Frames were skipped, counted once at the end of the session (see Playing the Part): `Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).`
 - The session reached its time limit and saves its files: `Warning: the session reached its limit of 30 minutes, so it ended.`
 - No sound came in for two minutes, and the session saves its files: `Warning: no sound came in for 120 seconds, so the session ended.`
 
