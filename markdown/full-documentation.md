@@ -2538,13 +2538,10 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -2674,7 +2671,7 @@ models whatever you configure.
    ```bash
    cd /path/to/your/project && claude --model "(Wiro) xai/grok-4-1-fast"
    cd /path/to/your/project && claude --model "(Wiro) bytedance/seed-v2-pro"
-   cd /path/to/your/project && claude --model "(Wiro) openai/gpt-5-nano"
+   cd /path/to/your/project && claude --model "(Wiro) openai/gpt-6-luna"
    ```
 
    Or change `ANTHROPIC_MODEL` in the settings file, which every session in that
@@ -2741,13 +2738,10 @@ Model ID                                     Context
 (Wiro) openai/gpt-5-2                         272000
 (Wiro) openai/gpt-5-4                        1050000
 (Wiro) openai/gpt-5-4-mini                    272000
-(Wiro) openai/gpt-5-4-nano                    272000
 (Wiro) openai/gpt-5-5                        1050000
 (Wiro) openai/gpt-5-6-luna                   1050000
 (Wiro) openai/gpt-5-6-sol                    1050000
 (Wiro) openai/gpt-5-6-terra                  1050000
-(Wiro) openai/gpt-5-mini                      272000
-(Wiro) openai/gpt-5-nano                      272000
 (Wiro) openai/gpt-6-1-sol                    1050000
 (Wiro) openai/gpt-6-1-terra                  1050000
 (Wiro) openai/gpt-6-2-astra                   922000
@@ -3206,16 +3200,6 @@ extension required.
         "maxOutputTokens": 65536
       },
       {
-        "id": "openai/gpt-5-4-nano",
-        "name": "(Wiro) GPT-5.4 Nano",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
-        "maxOutputTokens": 65536
-      },
-      {
         "id": "openai/gpt-5-5",
         "name": "(Wiro) GPT-5.5",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -3253,26 +3237,6 @@ extension required.
         "vision": true,
         "contextWindow": 1050000,
         "maxInputTokens": 984464,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "openai/gpt-5-mini",
-        "name": "(Wiro) GPT-5 Mini",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "openai/gpt-5-nano",
-        "name": "(Wiro) GPT-5 Nano",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
       {
@@ -3785,13 +3749,10 @@ Model ID                                     Context  Max Output
 (Wiro) openai/gpt-5-2                         272000       65536
 (Wiro) openai/gpt-5-4                        1050000       65536
 (Wiro) openai/gpt-5-4-mini                    272000       65536
-(Wiro) openai/gpt-5-4-nano                    272000       65536
 (Wiro) openai/gpt-5-5                        1050000       65536
 (Wiro) openai/gpt-5-6-luna                   1050000       65536
 (Wiro) openai/gpt-5-6-sol                    1050000       65536
 (Wiro) openai/gpt-5-6-terra                  1050000       65536
-(Wiro) openai/gpt-5-mini                      272000       65536
-(Wiro) openai/gpt-5-nano                      272000       65536
 (Wiro) openai/gpt-6-1-sol                    1050000      128000
 (Wiro) openai/gpt-6-1-terra                  1050000      128000
 (Wiro) openai/gpt-6-2-astra                   922000      128000
@@ -3927,13 +3888,10 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-4-nano", "name": "(Wiro) GPT-5.4 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-5", "name": "(Wiro) GPT-5.5", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-luna", "name": "(Wiro) GPT-5.6 Luna", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-sol", "name": "(Wiro) GPT-5.6 Sol", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-terra", "name": "(Wiro) GPT-5.6 Terra", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-mini", "name": "(Wiro) GPT-5 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-nano", "name": "(Wiro) GPT-5 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-1-sol", "name": "(Wiro) GPT-6.1 Sol", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
@@ -4082,13 +4040,10 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -4309,13 +4264,10 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -4375,7 +4327,7 @@ schema as `json_schema`, and returns the cost of each call in
    is never sent. Call Wiro from server code so the key never reaches a
    browser.
 3. **Name a model**: chat models take any ID from the catalog or
-   `GET /v1/models`, such as `openai/gpt-5-4-nano` or `deepseek/v4-1-flash`.
+   `GET /v1/models`, such as `openai/gpt-6-luna` or `deepseek/v4-1-flash`.
    Image, speech, transcription and video models take the `owner/model` ID of a
    model in the [model catalog](https://wiro.ai/models), such as
    `pruna/p-image`.
@@ -4385,7 +4337,7 @@ import { wiro } from "@wiro-ai/wiro-llm";
 import { generateText } from "ai";
 
 const { text, providerMetadata } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   prompt: "Explain what an API gateway does in one sentence.",
 });
 
@@ -4433,7 +4385,7 @@ import { generateText, isStepCount, tool } from "ai";
 import { z } from "zod";
 
 const { text } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   tools: {
     getWeather: tool({
       description: "Get the current weather for a city",
@@ -4454,7 +4406,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 
 const { output } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   output: Output.object({
     schema: z.object({ name: z.string(), country: z.string(), population: z.number() }),
   }),
@@ -4492,7 +4444,7 @@ const anthropic = createAnthropic({
   apiKey: process.env.WIRO_API_KEY,
 });
 
-const viaResponses = openai.responses("openai/gpt-5-4-nano");
+const viaResponses = openai.responses("openai/gpt-6-luna");
 const viaMessages = anthropic("claude/sonnet-5");
 ```
 
@@ -4518,7 +4470,7 @@ console.log(providerMetadata.wiro.images[0]); // { taskId, cost, url, mediaType 
 ```
 
 To edit an image, pass it in `prompt.images` to a model that takes input
-images, such as `google/nano-banana`, `openai/gpt-image-2` or
+images, such as `google/nano-banana`, `openai/gpt-image-2-6-sunburst` or
 `wiro/flux-2-dev`. Images can be bytes, base64 strings or public URLs, and
 `prompt.mask` goes to models that take a mask:
 
@@ -4537,7 +4489,7 @@ const { image } = await generateImage({
 
 Each model's own settings, listed on its catalog page, go in
 `providerOptions.wiro` as they are, for example
-`providerOptions: { wiro: { quality: "high" } }` on `openai/gpt-image-2`.
+`providerOptions: { wiro: { quality: "high" } }` on `openai/gpt-image-2-6-sunburst`.
 Required settings you leave out get the model's default.
 
 #### Speech
@@ -5926,8 +5878,8 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 Realtime voice models accept configuration parameters (voice, system instructions, audio format, etc.) as JSON. Parameters vary per model. Use `/Tool/Detail` to discover them. The actual audio interaction happens over [WebSocket](/docs/realtime-voice-conversation) after the task starts:
 
 Available realtime models include:
-- [openai/gpt-realtime-mini](https://wiro.ai/models/openai/gpt-realtime-mini)
-- [openai/gpt-realtime](https://wiro.ai/models/openai/gpt-realtime)
+- [openai/gpt-realtime-2-1-mini](https://wiro.ai/models/openai/gpt-realtime-2-1-mini)
+- [openai/gpt-realtime-2-1](https://wiro.ai/models/openai/gpt-realtime-2-1)
 - [elevenlabs/realtime-conversational-ai](https://wiro.ai/models/elevenlabs/realtime-conversational-ai)
 
 ```json
@@ -7643,14 +7595,14 @@ The flow is:
 Each realtime model has its own set of parameters. Use [POST /Tool/Detail](/docs/models) to discover the exact parameters for a specific model. See [Model Parameters](/docs/model-parameters) for details on parameter types.
 
 Available realtime conversation models include:
-- [openai/gpt-realtime-mini](https://wiro.ai/models/openai/gpt-realtime-mini): GPT Mini Realtime Voice Assistant
-- [openai/gpt-realtime](https://wiro.ai/models/openai/gpt-realtime): GPT Realtime Voice Assistant
+- [openai/gpt-realtime-2-1-mini](https://wiro.ai/models/openai/gpt-realtime-2-1-mini): GPT Realtime 2.1 Mini
+- [openai/gpt-realtime-2-1](https://wiro.ai/models/openai/gpt-realtime-2-1): GPT Realtime 2.1
 - [elevenlabs/realtime-conversational-ai](https://wiro.ai/models/elevenlabs/realtime-conversational-ai): ElevenLabs Conversational AI
 
 Common parameters across realtime models typically include voice selection, system instructions, and audio format settings. Example run for an OpenAI realtime model:
 
 ```bash
-curl -X POST "https://api.wiro.ai/v1/Run/openai/gpt-realtime-mini" \
+curl -X POST "https://api.wiro.ai/v1/Run/openai/gpt-realtime-2-1-mini" \
   -H "Content-Type: application/json" \
   -H "x-api-key: YOUR_API_KEY" \
   -d '{
@@ -12396,7 +12348,7 @@ For a task another project started, a Run Access or Read Access key gets the Tas
 Always check `result` first, then inspect the `code` in the `errors` array:
 
 ```javascript
-const response = await fetch('https://api.wiro.ai/v1/Run/openai/sora-2', {
+const response = await fetch('https://api.wiro.ai/v1/Run/klingai/kling-v3', {
   method: 'POST',
   headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json' },
   body: JSON.stringify({ prompt: 'A sunset over mountains' })
@@ -13626,7 +13578,7 @@ expired or disconnected sign-in gets the same answer with
 
 The MCP server has 59 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
-**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `openai/sora-2`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
+**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
 ### Models
 
@@ -14104,7 +14056,7 @@ Get the full parameter schema for a specific model. Calls `POST /Tool/Detail` on
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `model` | string | Model slug using clean/lowercase format: `"owner/model"`. Use `cleanslugowner/cleanslugproject` from `search_models`. Examples: `"openai/sora-2"`, `"black-forest-labs/flux-2-pro"`, `"wiro/virtual-try-on"` |
+| `model` | string | Model slug using clean/lowercase format: `"owner/model"`. Use `cleanslugowner/cleanslugproject` from `search_models`. Examples: `"klingai/kling-v3"`, `"black-forest-labs/flux-2-pro"`, `"wiro/virtual-try-on"` |
 
 Returns the model's parameter groups, each containing items with `id`, `type` (text, textarea, select, range, fileinput, etc.), `label`, `required`, `options`, `default`, and `note`. Also includes pricing information. Use these to construct the `params` object for `run_model`.
 
@@ -14165,7 +14117,7 @@ Run any AI model on Wiro. Calls `POST /Run/{owner}/{model}` on the Wiro API.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `model` | string | Model slug in clean/lowercase format. Same as `get_model_schema`. Examples: `"openai/sora-2"`, `"klingai/kling-v3"` |
+| `model` | string | Model slug in clean/lowercase format. Same as `get_model_schema`. Examples: `"klingai/kling-v3"`, `"bytedance/seedance-2-0"` |
 | `params` | object | Model-specific parameters as key-value pairs. Use `get_model_schema` to discover accepted fields. Common: `prompt`, `negativePrompt`, `width`, `height`, `aspectRatio` |
 | `wait` | boolean (optional) | If `true` (default), polls `POST /Task/Detail` until the task completes or the wait budget expires. If `false`, returns the task token immediately for `wait_for_task` or one-time `get_task` checks. |
 | `timeout_seconds` | number (optional) | Max seconds to wait, counted from the start of the call (default 45, max 3600). Only applies when `wait=true`. The default suits clients with a 60-second tool timeout; wait longer, such as 300 seconds for a video, when the client allows longer tool calls. |
@@ -14627,7 +14579,7 @@ The self-hosted server provides the same 59 typed tools, playbooks and prompts a
 
 All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (see [Environment Variables](#environment-variables)). `get_account`, `get_playbook` and `search_docs` are always available.
 
-**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `openai/sora-2`, `wiro/virtual-try-on`). These correspond to `cleanslugowner/cleanslugproject` values returned by `search_models`.
+**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
 ### Models
 
@@ -15217,10 +15169,10 @@ Pick a model from a searchable list and its inputs load into the node with their
 | Category | Models | Examples |
 |----------|--------|----------|
 | Video Generation | Text-to-video, image-to-video | Veo 3.1, Kling V3, Seedance, Hailuo, PixVerse, Runway |
-| Image Generation | Text-to-image, style transfer | GPT Image 2, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
+| Image Generation | Text-to-image, style transfer | GPT Image 2.6 Sunburst, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
 | Image Editing | Try-on, face swap, background removal | Virtual Try-On, Face Swap, Prompt-based Editing, Style Transfer |
 | Audio & Speech | TTS, STT, voice clone, music | ElevenLabs TTS, Gemini TTS, Whisper STT, Voice Clone |
-| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-5 Mini, Gemini 3, Claude Fable 5.2, RAG Chat |
+| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2, RAG Chat |
 | 3D Generation | Image/text to 3D | Trellis 2, Hunyuan3D 2.1 |
 | Translation | Multi-language with image support | Gemma-based (4B, 12B, 27B) |
 | E-Commerce | Product photos, ads, templates | Product Photoshoot, Shopify Templates, UGC Creator |
@@ -15318,7 +15270,7 @@ Search the node picker for "Wiro AI" and add the node with the **Run a model** a
 
 ### Example: Turn an LLM Reply into an Image
 
-1. Add a Wiro AI node with `openai/gpt-5-mini` and a **Prompt** that asks for one image prompt. Its reply is in `text`
+1. Add a Wiro AI node with `openai/gpt-6-1-terra` and a **Prompt** that asks for one image prompt. Its reply is in `text`
 2. Add a second Wiro AI node with `pruna/p-image` and map its **Prompt** to `{{ $json.text }}`
 3. Run the workflow: `url` in the second node's output links to the image
 
@@ -20527,7 +20479,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
       "status": "realtime_session",
       "endReason": "wiro_completed",
       "durationSeconds": 137,
-      "modelSlug": "gpt-realtime-mini",
+      "modelSlug": "openai/gpt-realtime-2-1-mini",
       "startedAt": 1730473321000,
       "endedAt":   1730473458000
     },
@@ -20539,7 +20491,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
       "status": "realtime_session",
       "endReason": "browser_disconnect",
       "durationSeconds": 84,
-      "modelSlug": "gpt-realtime-mini",
+      "modelSlug": "openai/gpt-realtime-2-1-mini",
       "startedAt": 1730473601000,
       "endedAt":   1730473685000
     }
@@ -20556,7 +20508,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
 | `status` | string | `realtime_session_incoming` (call accepted, prep in flight) → `realtime_session_active` (audio flowing) → `realtime_session` (completed normally) or `realtime_session_rejected` (rejected before active state, with `metadata.reason`). |
 | `endReason` | string \| null | Set on `realtime_session` rows only. One of: `wiro_completed`, `wiro_cancelled`, `wiro_disconnect`, `wiro_error`, `twilio_disconnect`, `browser_disconnect`, `max_duration`, `spend_limit` (a [spend limit](/docs/spend-limits) was reached during the call), `balance` (the balance ran out during the call). `null` while the call is still in flight or rejected. |
 | `durationSeconds` | number \| null | Total elapsed seconds. `null` until end. |
-| `modelSlug` | string \| null | Realtime model slug used for this call (e.g. `gpt-realtime-mini`). |
+| `modelSlug` | string \| null | Realtime model slug used for this call (e.g. `openai/gpt-realtime-2-1-mini`). |
 | `startedAt` / `endedAt` | number \| null | Unix epoch ms. `endedAt` stays `null` until the call finishes or is rejected. |
 
 Rows are returned newest-first. Rejected sessions (`realtime_session_rejected`) are intermixed and carry `metadata.reason` (visible by reading the same `messageguid` via `Message/Detail`) with values: `concurrent_limit`, `agent_prep_timeout`, `realtime_ws_open_failed`, `realtime_stream_timeout`.
@@ -24623,8 +24575,8 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
   "message": {
     "taskid": "534574",
     "socketaccesstoken": "eDcCm5yy7Z…",
-    "slugowner": "openai",
-    "slugproject": "gpt-image-1",
+    "slugowner": "google",
+    "slugproject": "nano-banana-pro",
     "categories": ["image"],
     "status": "task_queue",
     "response": { "result": true, "taskid": "534574", "socketaccesstoken": "eDcCm5yy7Z…" }
@@ -24638,7 +24590,7 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
 | `taskid` | string | The model run's task id, the same value as `taskid` in a `POST /Run` response. |
 | `socketaccesstoken` | string | The run's task token. Subscribe to it (see below) to stream the model run's lifecycle and outputs. |
 | `slugowner` | string | Model owner slug (e.g. `"openai"`, `"black-forest-labs"`). |
-| `slugproject` | string | Model slug (e.g. `"gpt-image-1"`). |
+| `slugproject` | string | Model slug (e.g. `"nano-banana-pro"`). |
 | `categories` | array<string> | The model's categories (e.g. `["image"]`, `["video"]`). |
 | `status` | string | Always `"task_queue"` at discovery: the run was just enqueued. |
 | `response` | object | Convenience echo `{ result, taskid, socketaccesstoken }`. |
@@ -32083,7 +32035,7 @@ Each row also carries `user`, your key owner's account, left out here. The rows 
 - [Screen and Take Control](/docs/agent-overview#screen-and-take-control): the agent's Screen in the Wiro panel, with its rules, limits and log rows, and the [`ScreenInfo`](/docs/agent-overview#post-useragentrealtimescreeninfo) and [`ScreenStart`](/docs/agent-overview#post-useragentrealtimescreenstart) reference.
 - Each connector's own page, such as `https://wiro.ai/connectors/serper`: its fields, setup steps and tools.
 - [Voice & Realtime](/docs/agent-overview#voice-realtime): the `WebStart`, `Realtime/Cancel` and `TwilioCallHistory/List` reference.
-- [Realtime Voice Conversation](/docs/realtime-voice-conversation): the underlying model-level realtime protocol (used by `wiro.ai/models/openai/gpt-realtime-mini`, etc.). Web Voice is the agent-aware wrapper around it.
+- [Realtime Voice Conversation](/docs/realtime-voice-conversation): the underlying model-level realtime protocol (used by `wiro.ai/models/openai/gpt-realtime-2-1-mini`, etc.). Web Voice is the agent-aware wrapper around it.
 - [Twilio Voice](https://wiro.ai/connectors/twilio-voice): pair the same agent with a real phone number for inbound PSTN calls. Both channels surface in the same [Call History](/docs/agent-overview#post-useragenttwiliocallhistorylist) feed.
 - [Agent Skills](/docs/agent-skills): turning on Web Voice Channel (`util-web-channel`) on any agent.
 - [Agent Use Cases: Voice Receptionist](/docs/agent-use-cases), the preset that ships Web + Twilio channels on by default.

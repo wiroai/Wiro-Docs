@@ -174,7 +174,7 @@ The self-hosted server provides the same 59 typed tools, playbooks and prompts a
 
 All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (see [Environment Variables](#environment-variables)). `get_account`, `get_playbook` and `search_docs` are always available.
 
-**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `openai/sora-2`, `wiro/virtual-try-on`). These correspond to `cleanslugowner/cleanslugproject` values returned by `search_models`.
+**Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
 ### Models
 

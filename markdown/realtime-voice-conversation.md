@@ -20,14 +20,14 @@ The flow is:
 Each realtime model has its own set of parameters. Use [POST /Tool/Detail](/docs/models) to discover the exact parameters for a specific model. See [Model Parameters](/docs/model-parameters) for details on parameter types.
 
 Available realtime conversation models include:
-- [openai/gpt-realtime-mini](https://wiro.ai/models/openai/gpt-realtime-mini): GPT Mini Realtime Voice Assistant
-- [openai/gpt-realtime](https://wiro.ai/models/openai/gpt-realtime): GPT Realtime Voice Assistant
+- [openai/gpt-realtime-2-1-mini](https://wiro.ai/models/openai/gpt-realtime-2-1-mini): GPT Realtime 2.1 Mini
+- [openai/gpt-realtime-2-1](https://wiro.ai/models/openai/gpt-realtime-2-1): GPT Realtime 2.1
 - [elevenlabs/realtime-conversational-ai](https://wiro.ai/models/elevenlabs/realtime-conversational-ai): ElevenLabs Conversational AI
 
 Common parameters across realtime models typically include voice selection, system instructions, and audio format settings. Example run for an OpenAI realtime model:
 
 ```bash
-curl -X POST "https://api.wiro.ai/v1/Run/openai/gpt-realtime-mini" \
+curl -X POST "https://api.wiro.ai/v1/Run/openai/gpt-realtime-2-1-mini" \
   -H "Content-Type: application/json" \
   -H "x-api-key: YOUR_API_KEY" \
   -d '{

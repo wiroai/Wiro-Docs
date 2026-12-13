@@ -493,8 +493,8 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
   "message": {
     "taskid": "534574",
     "socketaccesstoken": "eDcCm5yy7Z…",
-    "slugowner": "openai",
-    "slugproject": "gpt-image-1",
+    "slugowner": "google",
+    "slugproject": "nano-banana-pro",
     "categories": ["image"],
     "status": "task_queue",
     "response": { "result": true, "taskid": "534574", "socketaccesstoken": "eDcCm5yy7Z…" }
@@ -508,7 +508,7 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
 | `taskid` | string | The model run's task id, the same value as `taskid` in a `POST /Run` response. |
 | `socketaccesstoken` | string | The run's task token. Subscribe to it (see below) to stream the model run's lifecycle and outputs. |
 | `slugowner` | string | Model owner slug (e.g. `"openai"`, `"black-forest-labs"`). |
-| `slugproject` | string | Model slug (e.g. `"gpt-image-1"`). |
+| `slugproject` | string | Model slug (e.g. `"nano-banana-pro"`). |
 | `categories` | array<string> | The model's categories (e.g. `["image"]`, `["video"]`). |
 | `status` | string | Always `"task_queue"` at discovery: the run was just enqueued. |
 | `response` | object | Convenience echo `{ result, taskid, socketaccesstoken }`. |

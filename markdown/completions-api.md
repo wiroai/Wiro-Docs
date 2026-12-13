@@ -229,13 +229,10 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -365,7 +362,7 @@ models whatever you configure.
    ```bash
    cd /path/to/your/project && claude --model "(Wiro) xai/grok-4-1-fast"
    cd /path/to/your/project && claude --model "(Wiro) bytedance/seed-v2-pro"
-   cd /path/to/your/project && claude --model "(Wiro) openai/gpt-5-nano"
+   cd /path/to/your/project && claude --model "(Wiro) openai/gpt-6-luna"
    ```
 
    Or change `ANTHROPIC_MODEL` in the settings file, which every session in that
@@ -432,13 +429,10 @@ Model ID                                     Context
 (Wiro) openai/gpt-5-2                         272000
 (Wiro) openai/gpt-5-4                        1050000
 (Wiro) openai/gpt-5-4-mini                    272000
-(Wiro) openai/gpt-5-4-nano                    272000
 (Wiro) openai/gpt-5-5                        1050000
 (Wiro) openai/gpt-5-6-luna                   1050000
 (Wiro) openai/gpt-5-6-sol                    1050000
 (Wiro) openai/gpt-5-6-terra                  1050000
-(Wiro) openai/gpt-5-mini                      272000
-(Wiro) openai/gpt-5-nano                      272000
 (Wiro) openai/gpt-6-1-sol                    1050000
 (Wiro) openai/gpt-6-1-terra                  1050000
 (Wiro) openai/gpt-6-2-astra                   922000
@@ -897,16 +891,6 @@ extension required.
         "maxOutputTokens": 65536
       },
       {
-        "id": "openai/gpt-5-4-nano",
-        "name": "(Wiro) GPT-5.4 Nano",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
-        "maxOutputTokens": 65536
-      },
-      {
         "id": "openai/gpt-5-5",
         "name": "(Wiro) GPT-5.5",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -944,26 +928,6 @@ extension required.
         "vision": true,
         "contextWindow": 1050000,
         "maxInputTokens": 984464,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "openai/gpt-5-mini",
-        "name": "(Wiro) GPT-5 Mini",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
-        "maxOutputTokens": 65536
-      },
-      {
-        "id": "openai/gpt-5-nano",
-        "name": "(Wiro) GPT-5 Nano",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 400000,
-        "maxInputTokens": 272000,
         "maxOutputTokens": 65536
       },
       {
@@ -1476,13 +1440,10 @@ Model ID                                     Context  Max Output
 (Wiro) openai/gpt-5-2                         272000       65536
 (Wiro) openai/gpt-5-4                        1050000       65536
 (Wiro) openai/gpt-5-4-mini                    272000       65536
-(Wiro) openai/gpt-5-4-nano                    272000       65536
 (Wiro) openai/gpt-5-5                        1050000       65536
 (Wiro) openai/gpt-5-6-luna                   1050000       65536
 (Wiro) openai/gpt-5-6-sol                    1050000       65536
 (Wiro) openai/gpt-5-6-terra                  1050000       65536
-(Wiro) openai/gpt-5-mini                      272000       65536
-(Wiro) openai/gpt-5-nano                      272000       65536
 (Wiro) openai/gpt-6-1-sol                    1050000      128000
 (Wiro) openai/gpt-6-1-terra                  1050000      128000
 (Wiro) openai/gpt-6-2-astra                   922000      128000
@@ -1618,13 +1579,10 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-4-nano", "name": "(Wiro) GPT-5.4 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-5", "name": "(Wiro) GPT-5.5", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-luna", "name": "(Wiro) GPT-5.6 Luna", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-sol", "name": "(Wiro) GPT-5.6 Sol", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-terra", "name": "(Wiro) GPT-5.6 Terra", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-mini", "name": "(Wiro) GPT-5 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) openai/gpt-5-nano", "name": "(Wiro) GPT-5 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-1-sol", "name": "(Wiro) GPT-6.1 Sol", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
@@ -1773,13 +1731,10 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -2000,13 +1955,10 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
-(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
 (Wiro) openai/gpt-5-6-terra
-(Wiro) openai/gpt-5-mini
-(Wiro) openai/gpt-5-nano
 (Wiro) openai/gpt-6-1-sol
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
@@ -2066,7 +2018,7 @@ schema as `json_schema`, and returns the cost of each call in
    is never sent. Call Wiro from server code so the key never reaches a
    browser.
 3. **Name a model**: chat models take any ID from the catalog or
-   `GET /v1/models`, such as `openai/gpt-5-4-nano` or `deepseek/v4-1-flash`.
+   `GET /v1/models`, such as `openai/gpt-6-luna` or `deepseek/v4-1-flash`.
    Image, speech, transcription and video models take the `owner/model` ID of a
    model in the [model catalog](https://wiro.ai/models), such as
    `pruna/p-image`.
@@ -2076,7 +2028,7 @@ import { wiro } from "@wiro-ai/wiro-llm";
 import { generateText } from "ai";
 
 const { text, providerMetadata } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   prompt: "Explain what an API gateway does in one sentence.",
 });
 
@@ -2124,7 +2076,7 @@ import { generateText, isStepCount, tool } from "ai";
 import { z } from "zod";
 
 const { text } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   tools: {
     getWeather: tool({
       description: "Get the current weather for a city",
@@ -2145,7 +2097,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 
 const { output } = await generateText({
-  model: wiro("openai/gpt-5-4-nano"),
+  model: wiro("openai/gpt-6-luna"),
   output: Output.object({
     schema: z.object({ name: z.string(), country: z.string(), population: z.number() }),
   }),
@@ -2183,7 +2135,7 @@ const anthropic = createAnthropic({
   apiKey: process.env.WIRO_API_KEY,
 });
 
-const viaResponses = openai.responses("openai/gpt-5-4-nano");
+const viaResponses = openai.responses("openai/gpt-6-luna");
 const viaMessages = anthropic("claude/sonnet-5");
 ```
 
@@ -2209,7 +2161,7 @@ console.log(providerMetadata.wiro.images[0]); // { taskId, cost, url, mediaType 
 ```
 
 To edit an image, pass it in `prompt.images` to a model that takes input
-images, such as `google/nano-banana`, `openai/gpt-image-2` or
+images, such as `google/nano-banana`, `openai/gpt-image-2-6-sunburst` or
 `wiro/flux-2-dev`. Images can be bytes, base64 strings or public URLs, and
 `prompt.mask` goes to models that take a mask:
 
@@ -2228,7 +2180,7 @@ const { image } = await generateImage({
 
 Each model's own settings, listed on its catalog page, go in
 `providerOptions.wiro` as they are, for example
-`providerOptions: { wiro: { quality: "high" } }` on `openai/gpt-image-2`.
+`providerOptions: { wiro: { quality: "high" } }` on `openai/gpt-image-2-6-sunburst`.
 Required settings you leave out get the model's default.
 
 #### Speech

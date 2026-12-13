@@ -188,7 +188,7 @@ For a task another project started, a Run Access or Read Access key gets the Tas
 Always check `result` first, then inspect the `code` in the `errors` array:
 
 ```javascript
-const response = await fetch('https://api.wiro.ai/v1/Run/openai/sora-2', {
+const response = await fetch('https://api.wiro.ai/v1/Run/klingai/kling-v3', {
   method: 'POST',
   headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json' },
   body: JSON.stringify({ prompt: 'A sunset over mountains' })
