@@ -7164,7 +7164,7 @@ if (msg.type === 'task_output' &amp;&amp;
 
                   <section id="realtime-music-overview">
                     <h2>Overview</h2>
-                    <p>Realtime music models play along with you while you play. You stream your instrument to the server as audio frames, and a part (bass, drums, other instruments or any mix of them, in the style you describe) streams back in step with you, one chunk for every frame you send. You can change what plays and the style while you play. When the session ends, it saves the mix, the part and your own track as MP3 files.</p>
+                    <p>Realtime music models play along with you while you play. You stream your instrument to the server as audio frames, and a part (bass, drums, piano, strings, other instruments or any mix of them, in the style you describe) streams back in step with you, one chunk for every frame you send. You can change what plays and the style while you play. When the session ends, it saves the mix, the part and your own track as MP3 files.</p>
                     <p>The flow is:</p>
                     <ol>
                       <li><strong>Run</strong> the model via <a href="/docs/run-a-model" class="docs-link">POST /Run</a> with what to play and the style to start in</li>
@@ -7255,7 +7255,7 @@ if (msg.type === 'task_output' &amp;&amp;
                             <td><code>play</code></td>
                             <td>multiselect</td>
                             <td>Yes</td>
-                            <td>What plays along with you: <code>Bass</code>, <code>Drums</code>, <code>Other</code> or any mix of them. Other is the instruments that are neither bass nor drums, such as keys or guitar. Send a list (<code>["Bass", "Drums"]</code>) or the names joined by commas (<code>Bass,Drums</code>), spelled as shown.</td>
+                            <td>What plays along with you: one or more of the choices below, in any mix. Send a list (<code>["Bass", "Drums"]</code>) or the names joined by commas (<code>Bass,Drums</code>), spelled as shown.</td>
                           </tr>
                           <tr>
                             <td><code>style</code></td>
@@ -7268,6 +7268,39 @@ if (msg.type === 'task_output' &amp;&amp;
                             <td>number</td>
                             <td>No</td>
                             <td>A whole number from 1 to 4,294,967,295. Leave it out, empty or at 0 for a random seed.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>The choices for <code>play</code>:</p>
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Choice</th>
+                            <th>What plays</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>Bass</code></td>
+                            <td>A bass line</td>
+                          </tr>
+                          <tr>
+                            <td><code>Drums</code></td>
+                            <td>A drum part</td>
+                          </tr>
+                          <tr>
+                            <td><code>Other</code></td>
+                            <td>Instruments that are neither bass nor drums, left to the model, such as keys or guitar; next to any instrument below, it adds nothing</td>
+                          </tr>
+                          <tr>
+                            <td><code>Piano</code></td>
+                            <td>A piano part</td>
+                          </tr>
+                          <tr>
+                            <td><code>Strings</code></td>
+                            <td>A string section</td>
                           </tr>
                         </tbody>
                       </table>
@@ -7396,7 +7429,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
 }</code></pre>
                     <p>The start is refused with one of these lines:</p>
                     <ul>
-                      <li><code>ERROR:play must be one or more of Bass, Drums and Other.</code></li>
+                      <li><code>ERROR:play must be one or more of Bass, Drums, Other, Piano and Strings.</code></li>
                       <li><code>ERROR:style must be a text of 1 to 200 characters.</code></li>
                       <li><code>ERROR:seed must be a whole number from 0 to 4294967295, or empty for a random one.</code></li>
                     </ul>
@@ -7548,7 +7581,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                   <section id="realtime-music-changes">
                     <h2>Changing What Plays and the Style</h2>
                     <p>Send a change as a record of type <code>2</code> in a binary frame. Its payload is UTF-8 JSON of at most 4,096 bytes, with a <code>style</code>, a <code>play</code> list or both:</p>
-                    <pre><code>{ "style": "Half-time groove, heavier drums", "play": ["bass", "drums", "other"] }</code></pre>
+                    <pre><code>{ "style": "Half-time groove, heavier drums", "play": ["bass", "drums", "piano"] }</code></pre>
                     <div class="docs-comparison-table">
                       <table>
                         <thead>
@@ -7564,13 +7597,13 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                           </tr>
                           <tr>
                             <td><code>play</code></td>
-                            <td>A list of one or more of <code>bass</code>, <code>drums</code> and <code>other</code></td>
+                            <td>A list of one or more of <code>bass</code>, <code>drums</code>, <code>other</code>, <code>piano</code> and <code>strings</code></td>
                           </tr>
                         </tbody>
                       </table>
                     </div>
                     <p>A change applies between your frames: after the frames you sent before it and before the ones after it. The session echoes each change it applied as a <code>task_output</code> line:</p>
-                    <pre><code>MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","play":["bass","drums","other"]}</code></pre>
+                    <pre><code>MUSIC_CONTROL:{"frame":250,"at":10.0,"style":"Half-time groove, heavier drums","play":["bass","drums","piano"]}</code></pre>
                     <div class="docs-comparison-table">
                       <table>
                         <thead>
@@ -7594,7 +7627,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                           </tr>
                           <tr>
                             <td><code>play</code></td>
-                            <td>What plays now, in the order <code>bass</code>, <code>drums</code>, <code>other</code></td>
+                            <td>What plays now, in the order <code>bass</code>, <code>drums</code>, <code>other</code>, <code>piano</code>, <code>strings</code></td>
                           </tr>
                         </tbody>
                       </table>
@@ -7639,7 +7672,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                     <ul>
                       <li>A change record that is not JSON, or has neither key: <code>Warning: a control came that is not a JSON object with a style or a play list, so it was ignored.</code></li>
                       <li>A style that is empty or longer than 200 characters, so the style stays: <code>Warning: a style change was empty or longer than 200 characters, so the style stayed as it was.</code></li>
-                      <li>A play list that names no part, or a part other than these three, so the parts stay: <code>Warning: a play change named no part, or a part other than Bass, Drums and Other, so the parts stayed as they were.</code></li>
+                      <li>A play list that names no part, or a name that is not one of the choices, so the parts stay: <code>Warning: a play change named no part, or a part that is not Bass, Drums, Other, Piano or Strings, so the parts stayed as they were.</code></li>
                       <li>Frames were skipped, counted once at the end of the session (see Playing the Part): <code>Warning: some audio arrived more than 1 second late, so the part was left silent for N frames (X seconds).</code></li>
                       <li>The session reached its time limit and saves its files: <code>Warning: the session reached its limit of 30 minutes, so it ended.</code></li>
                       <li>No sound came in for two minutes, and the session saves its files: <code>Warning: no sound came in for 120 seconds, so the session ended.</code></li>
@@ -7670,7 +7703,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                           </tr>
                           <tr>
                             <td>The part, such as <code>bass-drums.mp3</code></td>
-                            <td>The part alone, named after every part that played during the session: <code>bass.mp3</code>, <code>bass-drums.mp3</code>, <code>bass-drums-other.mp3</code> and so on</td>
+                            <td>The part alone, named after every part that played during the session: <code>bass.mp3</code>, <code>bass-drums.mp3</code>, <code>bass-drums-other.mp3</code>, <code>bass-piano.mp3</code>, <code>piano-strings.mp3</code> and so on</td>
                           </tr>
                           <tr>
                             <td><code>track.mp3</code></td>
@@ -7758,7 +7791,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                     {
                       "label": "JavaScript",
                       "language": "javascript",
-                      "code": "// Realtime Music: send your instrument, hear the part play along,\n// and change what plays and the style while it plays.\n// Start a run first (POST /Run): its response has the socket access token.\n\nvar socketToken = 'YOUR_SOCKET_ACCESS_TOKEN';\nvar ws = new WebSocket('wss://socket.wiro.ai/v1');\nws.binaryType = 'arraybuffer';\nvar streaming = false;\n\nws.onopen = function() {\n  ws.send(JSON.stringify({ type: 'task_info', tasktoken: socketToken }));\n};\n\nws.onmessage = function(event) {\n  // Binary frames carry the part (see \"Play Part\")\n  if (event.data instanceof ArrayBuffer) {\n    playPart(event.data);\n    return;\n  }\n\n  var msg = JSON.parse(event.data);\n\n  if (msg.type === 'task_stream_ready') {\n    streaming = true; // start sending frames now (see \"Send Instrument\")\n  }\n\n  // The session's lines: changes it applied, warnings, errors, the style history\n  if (msg.type === 'task_output') {\n    var line = typeof msg.message === 'string'\n      ? msg.message\n      : (msg.message && msg.message.raw) || '';\n    if (line.indexOf('MUSIC_CONTROL:') === 0) {\n      var change = JSON.parse(line.slice('MUSIC_CONTROL:'.length));\n      console.log('From frame', change.frame, '(' + change.at + ' s):',\n        change.style, change.play);\n    } else if (/^warning:/i.test(line)) {\n      console.warn(line);\n    } else if (line.indexOf('ERROR:') === 0) {\n      streaming = false;\n      console.error('Session failed:', line.slice('ERROR:'.length));\n    } else if (line.indexOf('[0:00]') === 0) {\n      console.log('Styles played:', line);\n    }\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Turn cost:', msg.turnCost, 'Total:', msg.cumulativeCost);\n  }\n\n  // A spend limit (code 93) or the balance (code 97) is ending the session\n  if (msg.type === 'task_session_stopped') {\n    streaming = false;\n    console.log('Session stopped:', msg.code, msg.message);\n  }\n\n  if (msg.type === 'task_stream_end') {\n    streaming = false; // the session is saving its files\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    // mix.mp3, the part (such as bass-drums.mp3) and track.mp3\n    (msg.message || []).forEach(function(file) {\n      console.log(file.name, file.url);\n    });\n    ws.close();\n  }\n};\n\n// Change what plays (any of 'bass', 'drums', 'other') and the style\nfunction setPlay(parts) {\n  sendChange({ play: parts });\n}\n\nfunction setStyle(style) {\n  sendChange({ style: style }); // 1 to 200 characters\n}\n\n// End the session: it saves its files, then the task ends\nfunction endSession() {\n  streaming = false;\n  ws.send(JSON.stringify({ type: 'task_session_end', tasktoken: socketToken }));\n}"
+                      "code": "// Realtime Music: send your instrument, hear the part play along,\n// and change what plays and the style while it plays.\n// Start a run first (POST /Run): its response has the socket access token.\n\nvar socketToken = 'YOUR_SOCKET_ACCESS_TOKEN';\nvar ws = new WebSocket('wss://socket.wiro.ai/v1');\nws.binaryType = 'arraybuffer';\nvar streaming = false;\n\nws.onopen = function() {\n  ws.send(JSON.stringify({ type: 'task_info', tasktoken: socketToken }));\n};\n\nws.onmessage = function(event) {\n  // Binary frames carry the part (see \"Play Part\")\n  if (event.data instanceof ArrayBuffer) {\n    playPart(event.data);\n    return;\n  }\n\n  var msg = JSON.parse(event.data);\n\n  if (msg.type === 'task_stream_ready') {\n    streaming = true; // start sending frames now (see \"Send Instrument\")\n  }\n\n  // The session's lines: changes it applied, warnings, errors, the style history\n  if (msg.type === 'task_output') {\n    var line = typeof msg.message === 'string'\n      ? msg.message\n      : (msg.message && msg.message.raw) || '';\n    if (line.indexOf('MUSIC_CONTROL:') === 0) {\n      var change = JSON.parse(line.slice('MUSIC_CONTROL:'.length));\n      console.log('From frame', change.frame, '(' + change.at + ' s):',\n        change.style, change.play);\n    } else if (/^warning:/i.test(line)) {\n      console.warn(line);\n    } else if (line.indexOf('ERROR:') === 0) {\n      streaming = false;\n      console.error('Session failed:', line.slice('ERROR:'.length));\n    } else if (line.indexOf('[0:00]') === 0) {\n      console.log('Styles played:', line);\n    }\n  }\n\n  if (msg.type === 'task_cost') {\n    console.log('Turn cost:', msg.turnCost, 'Total:', msg.cumulativeCost);\n  }\n\n  // A spend limit (code 93) or the balance (code 97) is ending the session\n  if (msg.type === 'task_session_stopped') {\n    streaming = false;\n    console.log('Session stopped:', msg.code, msg.message);\n  }\n\n  if (msg.type === 'task_stream_end') {\n    streaming = false; // the session is saving its files\n  }\n\n  if (msg.type === 'task_postprocess_end') {\n    // mix.mp3, the part (such as bass-drums.mp3) and track.mp3\n    (msg.message || []).forEach(function(file) {\n      console.log(file.name, file.url);\n    });\n    ws.close();\n  }\n};\n\n// Change what plays (any of 'bass', 'drums', 'other', 'piano', 'strings') and the style\nfunction setPlay(parts) {\n  sendChange({ play: parts });\n}\n\nfunction setStyle(style) {\n  sendChange({ style: style }); // 1 to 200 characters\n}\n\n// End the session: it saves its files, then the task ends\nfunction endSession() {\n  streaming = false;\n  ws.send(JSON.stringify({ type: 'task_session_end', tasktoken: socketToken }));\n}"
                     },
                     {
                       "label": "Send Instrument",
@@ -7783,7 +7816,7 @@ task_postprocess_end    ← last event: the saved files, safe to close</code></p
                     {
                       "label": "Format",
                       "language": "json",
-                      "code": "{\n  \"up\": {\n    \"direction\": \"client \u2192 server\",\n    \"frame\": \"tasktoken|records\",\n    \"record\": \"type (1 byte) + length (4 bytes, big-endian) + payload\",\n    \"audio\": {\n      \"type\": 1,\n      \"codec\": \"PCM\",\n      \"bit_depth\": \"16-bit Int16\",\n      \"sample_rate\": 48000,\n      \"channels\": 1,\n      \"byte_order\": \"little-endian\",\n      \"frame_samples\": 1920,\n      \"frame_ms\": 40,\n      \"frame_bytes\": 3840,\n      \"max_record_bytes\": 19200,\n      \"send\": \"one frame every 40 ms, silence included\"\n    },\n    \"change\": {\n      \"type\": 2,\n      \"payload\": \"UTF-8 JSON, at most 4,096 bytes\",\n      \"style\": \"1 to 200 characters\",\n      \"play\": [\"bass\", \"drums\", \"other\"]\n    }\n  },\n  \"down\": {\n    \"direction\": \"server \u2192 client\",\n    \"frame\": \"taskid|pcm_audio_data\",\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 48000,\n    \"channels\": 2,\n    \"interleaved\": \"left, right\",\n    \"byte_order\": \"little-endian\",\n    \"chunk_samples\": 1920,\n    \"chunk_bytes\": 7680,\n    \"chunks\": \"one for every audio frame sent, in order; the first is silence\",\n    \"timing\": \"chunk n belongs 9,610 samples (200.2 ms) after frame n ends\",\n    \"headroom_db\": 6\n  },\n  \"lines\": {\n    \"MUSIC_CONTROL:{...}\": \"A change was applied: frame, at, style, play\",\n    \"Warning: ...\": \"A change was not used, frames were skipped, or a limit ended the session\",\n    \"ERROR:...\": \"The session failed or refused its start\",\n    \"[0:00] ...\": \"The style history, sent last\"\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending frames\",\n    \"task_cost\": \"Every 10 seconds: turnCost, cumulativeCost, usage.durationSeconds\",\n    \"task_session_stopped\": \"A spend limit (93) or the balance (97) is ending the session\",\n    \"task_session_end\": \"Send to end the session and save the files\",\n    \"task_stream_end\": \"Streaming stopped: the files are being saved\",\n    \"task_postprocess_end\": \"The saved files: mix.mp3, the part, track.mp3\"\n  }\n}"
+                      "code": "{\n  \"up\": {\n    \"direction\": \"client \u2192 server\",\n    \"frame\": \"tasktoken|records\",\n    \"record\": \"type (1 byte) + length (4 bytes, big-endian) + payload\",\n    \"audio\": {\n      \"type\": 1,\n      \"codec\": \"PCM\",\n      \"bit_depth\": \"16-bit Int16\",\n      \"sample_rate\": 48000,\n      \"channels\": 1,\n      \"byte_order\": \"little-endian\",\n      \"frame_samples\": 1920,\n      \"frame_ms\": 40,\n      \"frame_bytes\": 3840,\n      \"max_record_bytes\": 19200,\n      \"send\": \"one frame every 40 ms, silence included\"\n    },\n    \"change\": {\n      \"type\": 2,\n      \"payload\": \"UTF-8 JSON, at most 4,096 bytes\",\n      \"style\": \"1 to 200 characters\",\n      \"play\": [\"bass\", \"drums\", \"other\", \"piano\", \"strings\"]\n    }\n  },\n  \"down\": {\n    \"direction\": \"server \u2192 client\",\n    \"frame\": \"taskid|pcm_audio_data\",\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 48000,\n    \"channels\": 2,\n    \"interleaved\": \"left, right\",\n    \"byte_order\": \"little-endian\",\n    \"chunk_samples\": 1920,\n    \"chunk_bytes\": 7680,\n    \"chunks\": \"one for every audio frame sent, in order; the first is silence\",\n    \"timing\": \"chunk n belongs 9,610 samples (200.2 ms) after frame n ends\",\n    \"headroom_db\": 6\n  },\n  \"lines\": {\n    \"MUSIC_CONTROL:{...}\": \"A change was applied: frame, at, style, play\",\n    \"Warning: ...\": \"A change was not used, frames were skipped, or a limit ended the session\",\n    \"ERROR:...\": \"The session failed or refused its start\",\n    \"[0:00] ...\": \"The style history, sent last\"\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending frames\",\n    \"task_cost\": \"Every 10 seconds: turnCost, cumulativeCost, usage.durationSeconds\",\n    \"task_session_stopped\": \"A spend limit (93) or the balance (97) is ending the session\",\n    \"task_session_end\": \"Send to end the session and save the files\",\n    \"task_stream_end\": \"Streaming stopped: the files are being saved\",\n    \"task_postprocess_end\": \"The saved files: mix.mp3, the part, track.mp3\"\n  }\n}"
                     }
                   ]
                 </script>
