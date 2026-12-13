@@ -20479,7 +20479,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
       "status": "realtime_session",
       "endReason": "wiro_completed",
       "durationSeconds": 137,
-      "modelSlug": "gpt-realtime-2-1-mini",
+      "modelSlug": "openai/gpt-realtime-2-1-mini",
       "startedAt": 1730473321000,
       "endedAt":   1730473458000
     },
@@ -20491,7 +20491,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
       "status": "realtime_session",
       "endReason": "browser_disconnect",
       "durationSeconds": 84,
-      "modelSlug": "gpt-realtime-2-1-mini",
+      "modelSlug": "openai/gpt-realtime-2-1-mini",
       "startedAt": 1730473601000,
       "endedAt":   1730473685000
     }
@@ -20508,7 +20508,7 @@ Returns the realtime voice sessions among a useragent's latest messages, coverin
 | `status` | string | `realtime_session_incoming` (call accepted, prep in flight) → `realtime_session_active` (audio flowing) → `realtime_session` (completed normally) or `realtime_session_rejected` (rejected before active state, with `metadata.reason`). |
 | `endReason` | string \| null | Set on `realtime_session` rows only. One of: `wiro_completed`, `wiro_cancelled`, `wiro_disconnect`, `wiro_error`, `twilio_disconnect`, `browser_disconnect`, `max_duration`, `spend_limit` (a [spend limit](/docs/spend-limits) was reached during the call), `balance` (the balance ran out during the call). `null` while the call is still in flight or rejected. |
 | `durationSeconds` | number \| null | Total elapsed seconds. `null` until end. |
-| `modelSlug` | string \| null | Realtime model slug used for this call (e.g. `gpt-realtime-2-1-mini`). |
+| `modelSlug` | string \| null | Realtime model slug used for this call (e.g. `openai/gpt-realtime-2-1-mini`). |
 | `startedAt` / `endedAt` | number \| null | Unix epoch ms. `endedAt` stays `null` until the call finishes or is rejected. |
 
 Rows are returned newest-first. Rejected sessions (`realtime_session_rejected`) are intermixed and carry `metadata.reason` (visible by reading the same `messageguid` via `Message/Detail`) with values: `concurrent_limit`, `agent_prep_timeout`, `realtime_ws_open_failed`, `realtime_stream_timeout`.
@@ -24575,8 +24575,8 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
   "message": {
     "taskid": "534574",
     "socketaccesstoken": "eDcCm5yy7Z…",
-    "slugowner": "openai",
-    "slugproject": "gpt-image-2-6-sunburst",
+    "slugowner": "google",
+    "slugproject": "nano-banana-pro",
     "categories": ["image"],
     "status": "task_queue",
     "response": { "result": true, "taskid": "534574", "socketaccesstoken": "eDcCm5yy7Z…" }
@@ -24590,7 +24590,7 @@ When the agent **itself** kicks off a Wiro model run during a turn (for example 
 | `taskid` | string | The model run's task id, the same value as `taskid` in a `POST /Run` response. |
 | `socketaccesstoken` | string | The run's task token. Subscribe to it (see below) to stream the model run's lifecycle and outputs. |
 | `slugowner` | string | Model owner slug (e.g. `"openai"`, `"black-forest-labs"`). |
-| `slugproject` | string | Model slug (e.g. `"gpt-image-2-6-sunburst"`). |
+| `slugproject` | string | Model slug (e.g. `"nano-banana-pro"`). |
 | `categories` | array<string> | The model's categories (e.g. `["image"]`, `["video"]`). |
 | `status` | string | Always `"task_queue"` at discovery: the run was just enqueued. |
 | `response` | object | Convenience echo `{ result, taskid, socketaccesstoken }`. |
