@@ -18,7 +18,7 @@ When an API request fails, the response includes `result: false` and an `errors`
 }
 ```
 
-Most errors return HTTP `200`, so use the `result` field and error `code` to determine success or failure, whatever the status. Some errors also use another HTTP status, such as `401` for a failed API key or bearer token, `404` for an unknown endpoint, and `403` for a call the project's [Key Access](/docs/projects#key-access) does not allow and for the Studio and Workflow Agent team check (see below).
+Most errors return HTTP `200`, so use the `result` field and error `code` to determine success or failure, whatever the status. Some errors also use another HTTP status, such as `401` for a failed API key or bearer token, `404` for an unknown endpoint, and `403` for a call the project's [Key Access](/docs/projects#key-access) does not allow, for a team project's key on an endpoint that acts on a user's own account, and for the Studio and Workflow Agent team check (see below).
 
 ## Error Codes
 
@@ -77,6 +77,12 @@ If your project has an IP whitelist configured, requests from unlisted IPs will 
 A team project's API key works only while the user who created the project is an active member of the team or the organization owner. Once they leave the team, requests with the key fail with "The person who created this API key is no longer in its team." Public endpoints such as `Tool/List` and `Agent/List` still answer, as if the request had no key. Switch to a key from a project that an active member created.
 
 Creating, changing, deleting or restoring organizations and teams, managing members and invitations, and moving projects, agents or credit need a signed-in user, in the dashboard or with a Bearer token. With an API key, these calls fail with "API keys can't manage teams or organizations." See [Team API Access](/docs/organizations-api-access).
+
+A team project's API key also can't act on the personal account of the user who created the project. Endpoints that act on that account, such as its settings, signed-in devices, saved cards and payments, and changing a project with `/Project/Update`, refuse a team project's key with HTTP `403`. Use a personal project's key, or sign in:
+
+| Error | Code | Message |
+|-------|------|---------|
+| Account endpoint with a team key | `0` | "A team project's API key works only for its team. This endpoint acts on your own account: use a personal project's API key, or sign in to wiro.ai." |
 
 Studio and the Workflow Agent are stricter: the user who created the key's project must be an active member of the team, and being the organization owner is not enough. When that user is the organization owner but not a member of the team, requests to them fail with HTTP `403`:
 
@@ -230,6 +236,7 @@ if (!data.result) {
 | `0` (validation) | No | Fix the request parameters |
 | `0` (server) | Yes | Retry with exponential backoff |
 | `0` (HTTP `403`, Key Access) | No | Use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access |
+| `0` (HTTP `403`, team key) | No | Use a personal project's key, or sign in: a team project's key can't call endpoints that act on a user's own account |
 | `1` | No | Resource not found: check model slug or task token |
 | `92` | No | Run a model the rules allow, or ask someone who manages the rule to change it |
 | `93` | No | Wait until the limit resets or someone who manages it raises it |
