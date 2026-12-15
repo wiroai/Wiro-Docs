@@ -17362,7 +17362,7 @@ import type {
 <p>These reach a running agent live when they change something: the connector calls <code>ConnectorConnect</code>, <code>ConnectorSetAccounts</code>, <code>ConnectorDisconnect</code> and <code>ConnectorSetPermissions</code>, and a connector's sign-in when it comes back (see <a href="/docs/agent-connectors#live-changes-and-restarts">Agent Connectors</a>), <code>SkillsApply</code> and <code>SkillToggle</code> (except for the Skills <code>util-voice-receptionist</code>, <code>util-twilio-channel</code>, <code>util-web-channel</code> and <code>util-newsletter-compose</code>), <code>CustomSkillUpsert</code> (a new custom skill or scheduled task, its text, description, <code>interval</code> or <code>enabled</code> state, <code>cs-approval-policy</code> included), <code>CustomSkillRename</code>, <code>CustomSkillDelete</code>, <code>CustomSkillRevert</code>, <code>Update</code> with a changed <code>title</code>, and a setup card applied from chat that makes one of these changes (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>).</p>
 <p>These restart a starting or running agent when they change something: <code>CredentialUpsert</code>, <code>CredentialFileUpload</code>, <code>CredentialProjectBind</code> (when the project changes), <code>UpdateSettings</code> (a new time zone, Chat Mode, model, slash-command list or Wiro API path list, or turning <code>chatsetup</code> on or off), <code>Update</code> with a body that names no field, which is how you ask for a restart, turning one of the four Skills above on or off, and a setup card that sets the time zone. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> restarts a starting or running agent every time: the browser is reset as the agent starts again.</p>
 <p>The answer says which happened: <code>live: true</code> (<code>restart: "live"</code> on the connector calls) when the running agent got the change with no restart, and <code>restarting: true</code> (<code>restart: "scheduled"</code>) when it restarts. A live change that can't be applied in full restarts the agent instead, by itself. A change saved while the agent is still stopping or queued for a restart loads with that restart. One saved while it is starting reaches it once it runs: live, with no second restart, or with one more restart when the change needs one; its answer reads <code>restarting: true</code>. The agent's activity log records each one: <code>AGENT_CHANGE_APPLIED</code> for a change it got with no restart, and <code>AGENT_CHANGE_RESTARTED</code> when it restarted to load one (see <a href="/docs/agent-logs#who-did-what-rows">Who-did-what rows</a>).</p>
-<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code> change through <code>UpdateSettings</code>, and a description, categories or cover edit through <code>Update</code>.</p>
+<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code> or <code>pii</code> change through <code>UpdateSettings</code>, and a description, categories or cover edit through <code>Update</code>.</p>
 <h2 id="screen-and-take-control">Screen and Take Control</h2>
 <p>Every agent has its own computer in the cloud: a 1920 x 1080 desktop that holds the agent's web browser, where its browser and desktop tools do their work. In the Wiro panel, the people who manage an agent can open its <strong>Screen</strong> beside the chat and watch that computer live while the agent works. The owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can also press <strong>Take Control</strong> and use the keyboard and mouse there, for example to sign in to a site for the agent or to finish a step by hand.</p>
 <p>The Screen opens in the Wiro panel at <a href="https://wiro.ai/panel/agents">wiro.ai/panel/agents</a> for people signed in there, and in your own product through the API: your backend asks for it with your project API key through <a href="#post-useragentrealtimescreeninfo"><code>ScreenInfo</code></a> and <a href="#post-useragentrealtimescreenstart"><code>ScreenStart</code></a>, and your page shows it, Take Control included (see <a href="#screen-in-your-own-app">Screen in Your Own App</a>). Chats in Telegram, Slack and Discord never show it. The <code>screen</code> setting on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a> and <a href="#post-useragentdetail"><code>Detail</code></a> turns it off or on for an agent, and the agent's <a href="#screen-in-the-activity-log">activity log</a> records who watched and who took control. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> signs the agent's browser out of every site, which is also how an agent that was in a team gets Take Control back (see <a href="#resetting-the-browser">Resetting the Browser</a>).</p>
@@ -18867,6 +18867,7 @@ for the channel contract.</p>
       },
       &quot;chatSetup&quot;: &quot;all&quot;,
       &quot;screen&quot;: &quot;on&quot;,
+      &quot;pii&quot;: &quot;default-off&quot;,
       &quot;disk&quot;: {
         &quot;limitMb&quot;: 500,
         &quot;limitBytes&quot;: 524288000,
@@ -19061,6 +19062,11 @@ for the channel contract.</p>
 <td><code>screen</code></td>
 <td><code>string|null</code></td>
 <td>The agent's Screen setting: <code>"on"</code> or <code>"off"</code>. When it is on, the people who manage the agent can watch its computer live, in the Wiro panel or in your own app with a project API key, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it; <code>"off"</code> closes both, everywhere. On a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code>, the Screen stays closed to the team even while this reads <code>"on"</code>. See <a href="#screen-and-take-control">Screen and Take Control</a>. Write it via <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>. <code>null</code> when it could not be read.</td>
+</tr>
+<tr>
+<td><code>pii</code></td>
+<td><code>string|null</code></td>
+<td>The agent's PII Protection setting: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code> (<code>"default-off"</code> for an agent that never had one). Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>; <code>PinnedAgents</code> carries it too. Your chat reads it to start its checkbox: checked and locked for <code>"always"</code>, checked for <code>"default-on"</code>. <code>null</code> when it could not be read. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>disk</code></td>
@@ -19717,9 +19723,9 @@ for the channel contract.</p>
 <p><strong><code>restarting</code> and <code>live</code>.</strong> <code>restarting</code> is <code>true</code> when this call restarts the agent, <code>false</code> otherwise. With <code>true</code>, the row shows the transition mid-flight: <code>status: 1</code> (Stopping) with a fresh <code>stoppingat</code> timestamp, and Wiro re-queues the agent once it has stopped, so it comes back with what was saved. <code>live</code> is <code>true</code> when a running agent got the new <code>title</code> with no restart. A restart request that can't be carried out answers <code>Failed to restart user agent</code>; try again.</p>
 </blockquote>
 <h4 id="post-useragentupdatesettings"><strong>POST</strong> /UserAgent/UpdateSettings</h4>
-<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), and <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
+<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: whether the agent's AI model gets placeholders instead of the personal data in messages). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
 <p><strong>Permission</strong>: owner or team admin only, as for <code>/UserAgent/Update</code>. Team members cannot change these settings.</p>
-<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> never restarts it. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
+<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> or <code>pii</code> never restarts it. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -19797,6 +19803,12 @@ for the channel contract.</p>
 <td>string|null</td>
 <td>No</td>
 <td>Screen: whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app through <a href="#post-useragentrealtimescreenstart"><code>ScreenStart</code></a> with a project API key. The people who manage the agent (its owner and the team's admins) watch its computer live, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it. <code>"on"</code> (the default) or <code>"off"</code>. <code>"off"</code> closes it for everyone, watching and Take Control alike, in the panel and in your app, and also closes screens that are open, a Take Control session included, within about half a minute. On a team agent whose Chat Mode is <code>"private"</code> the screen stays closed to the team whatever this says. <code>null</code> goes back to <code>"on"</code>, and any other value is rejected with <code>screen must be on or off</code>. It never restarts the agent. Read it back as <code>screen</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>.</td>
+</tr>
+<tr>
+<td><code>pii</code></td>
+<td>string|null</td>
+<td>No</td>
+<td>PII Protection: whether messages sent to this agent are protected. In a protected message the agent's AI model gets placeholders such as <code>[PERSON_4821]</code> instead of the personal data, and never the values themselves; your chat, history, callbacks and the agent's connectors get the values filled back in. <code>"always"</code>: every message is protected, API messages included, and a request that says <code>piiprotection: false</code> is answered with protection still on. <code>"default-on"</code>: the Wiro chat checkbox starts checked, and an API message that doesn't say is protected. <code>"default-off"</code> (the default): the checkbox starts unchecked, and an API message that doesn't say is not protected. <code>null</code> goes back to <code>"default-off"</code>, and any other value is rejected with <code>pii must be always, default-on or default-off</code>. It never restarts the agent. Read it back as <code>pii</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -19882,6 +19894,15 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
     &quot;screen&quot;: &quot;off&quot;
   }'
 
+# Hide personal data from the agent's AI model in every message, API messages included
+curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
+  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+    &quot;pii&quot;: &quot;always&quot;
+  }'
+
 # Update both preference toggles in one call
 curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
   -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
@@ -19926,7 +19947,7 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <tr>
 <td>0</td>
 <td><code>No fields supplied to update.</code></td>
-<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code> or <code>screen</code>).</td>
+<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code>, <code>screen</code> or <code>pii</code>).</td>
 </tr>
 <tr>
 <td>0</td>
@@ -19977,6 +19998,11 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <td>0</td>
 <td><code>screen must be on or off</code></td>
 <td><code>screen</code> wasn't <code>"on"</code>, <code>"off"</code> or <code>null</code>.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>pii must be always, default-on or default-off</code></td>
+<td><code>pii</code> wasn't <code>"always"</code>, <code>"default-on"</code>, <code>"default-off"</code> or <code>null</code>.</td>
 </tr>
 <tr>
 <td>95</td>
@@ -24726,6 +24752,18 @@ print(response.body);
 <td>Canonical model slug to run <strong>this turn</strong> on (e.g. <code>"openai/gpt-5.6-sol"</code>), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in <code>errors[]</code> and the turn is <strong>not</strong> sent. So is a model that a <a href="/docs/model-access">Model Access</a> rule for the agent blocks (code <code>92</code>): its own rule, the account's or team's rule, or the <code>agent</code> surface's rule. Omit to use the agent's configured chat model.</td>
 </tr>
 <tr>
+<td><code>piiprotection</code></td>
+<td>boolean</td>
+<td>No</td>
+<td>Protect this message (<code>true</code>) or not (<code>false</code>). In a form, send <code>"true"</code> or <code>"false"</code>. Left out, the agent's <code>pii</code> setting decides: <code>"default-on"</code> protects, <code>"default-off"</code> doesn't. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>. Anything else is refused with code <code>108</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+</tr>
+<tr>
+<td><code>piimap</code></td>
+<td>array</td>
+<td>No</td>
+<td>For an app that already found the personal data: the placeholders it put into <code>message</code>, as <code>[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]</code>. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and <code>piicontent</code> in the answer shows the final text. Up to 200 entries. Only with protection on: sent when it is off, it is refused with code <code>108</code>. Leave it out to let Wiro find the personal data in <code>message</code> itself.</td>
+</tr>
+<tr>
 <td><code>attachment</code> / <code>attachments[]</code></td>
 <td>file</td>
 <td>No</td>
@@ -24785,12 +24823,37 @@ print(response.body);
 <tr>
 <td><code>content</code></td>
 <td><code>string</code></td>
-<td>Present when Wiro handled the message itself or removed a key from it: the message text as stored. See <a href="#keys-in-chat">Keys in chat</a>.</td>
+<td>Present when Wiro handled the message itself or removed a key from it: the message text as stored. See <a href="#keys-in-chat">Keys in chat</a>. Also present when PII Protection is on for the message: the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got.</td>
 </tr>
 <tr>
 <td><code>contentmasked</code></td>
 <td><code>boolean</code></td>
 <td>Present (<code>true</code>) when Wiro removed a key from the message before the agent saw it; <code>content</code> holds the text the agent got.</td>
+</tr>
+<tr>
+<td><code>piiprotection</code></td>
+<td><code>boolean</code></td>
+<td>Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command.</td>
+</tr>
+<tr>
+<td><code>piipolicy</code></td>
+<td><code>string</code></td>
+<td>The agent's policy this message was checked against: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code>.</td>
+</tr>
+<tr>
+<td><code>piimasked</code></td>
+<td><code>number</code></td>
+<td>How many different placeholders the message holds. <code>0</code> when protection is off.</td>
+</tr>
+<tr>
+<td><code>piicontent</code></td>
+<td><code>string</code></td>
+<td>Only with protection on: the text with placeholders that was stored and sent to the agent.</td>
+</tr>
+<tr>
+<td><code>piiwarning</code></td>
+<td><code>string</code></td>
+<td>Only with protection on, and only when a long message was not checked in full for names and addresses: one sentence saying which part was checked. Emails, phone numbers and ID, card and account numbers are always checked in the whole message.</td>
 </tr>
 <tr>
 <td><code>response</code></td>
@@ -24856,6 +24919,7 @@ print(response.body);
 </div>
 </div>
 <p>A deleted agent answers code <code>95</code>, <code>User agent not found</code>, with no extra fields.</p>
+<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't <code>true</code> or <code>false</code>, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on.</p>
 <p>A <code>message</code> that isn't a string, such as a JSON array or object, a non-zero number, <code>true</code> or more than one non-empty <code>message</code> field in a multipart form, is refused with code <code>0</code> and <code>Request parameters [message] not valid.</code>, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, <code>""</code>, <code>[]</code>, <code>0</code> and <code>false</code> count as missing and get <code>Request parameter [message] required</code>.</p>
 <h3 id="unknown-or-disabled-commands">Unknown or disabled commands</h3>
 <p>While the agent is running, Wiro answers a slash command the agent doesn't run, such as <code>/status</code>, or one of its commands that is turned off in <a href="/docs/agent-overview#post-useragentupdatesettings"><code>enabledcommands</code></a>. No agent turn runs and nothing is charged, even while the agent is paused for its balance. Send answers at once:</p>
@@ -24896,6 +24960,7 @@ print(response.body);
 <p>Do these jobs with the endpoints: <a href="/docs/agent-overview#post-useragentstop"><code>Stop</code></a> and, once the agent has stopped, <a href="/docs/agent-overview#post-useragentstart"><code>Start</code></a> restart it, a new <code>sessionkey</code> starts a fresh conversation, <a href="#post-useragentmessagedeletesession"><code>Message/DeleteSession</code></a> deletes a session (with <code>rotate: true</code>, the agent's memory of it too), and the <a href="/docs/agent-overview#usage-object"><code>usage</code></a> on <a href="/docs/agent-overview#post-useragentdetail"><code>UserAgent/Detail</code></a> shows the AI usage. While the agent isn't running, the message gets the <a href="#failure-responses">not-running refusal</a> with <code>agentstatus</code>.</p>
 <h2 id="post-useragentmessagedetail"><strong>POST</strong> /UserAgent/Message/Detail</h2>
 <p>Retrieves the current status and content of a single message. You can query by either <code>messageguid</code> or <code>agenttoken</code>.</p>
+<p>With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25334,6 +25399,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagehistory"><strong>POST</strong> /UserAgent/Message/History</h2>
 <p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination.</p>
+<p>With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25702,6 +25768,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagesessions"><strong>POST</strong> /UserAgent/Message/Sessions</h2>
 <p>Lists all conversation sessions for an agent. Returns each session's key, message count, last activity time, and the most recent message content. Sorted newest-first by <code>updatedat</code>.</p>
+<p>With PII Protection on for a message, the last message shown here has its values filled in for the people who may read that chat.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25847,6 +25914,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagerenamesession"><strong>POST</strong> /UserAgent/Message/RenameSession</h2>
 <p>Sets a human-readable display <strong>name</strong> on a session without touching its messages or its <code>sessionkey</code>. The name is stored in a separate overlay keyed by <code>(useragentguid, sessionkey)</code> and surfaces on <a href="#post-useragentmessagesessions"><code>Message/Sessions</code></a>. Because the <code>sessionkey</code> is unchanged, the agent's conversation memory is fully preserved across a rename.</p>
+<p>Send <code>piiprotection: true</code> (or use an agent with <code>pii</code> set to <code>"always"</code>) to protect the name too: personal data in it is stored as placeholders, and the answer's <code>name</code> has the values filled in for the people who may read that chat. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25876,6 +25944,12 @@ print(response.body);
 <td>string</td>
 <td>Yes</td>
 <td>The display name. The server strips control characters, collapses whitespace, trims, and caps the result at <strong>40 characters</strong>. An empty string after sanitization is rejected with <code>request-parameter-required</code>.</td>
+</tr>
+<tr>
+<td><code>piiprotection</code></td>
+<td>boolean</td>
+<td>No</td>
+<td>Protect the name (<code>true</code>) or not (<code>false</code>). Left out, the agent's <code>pii</code> setting decides, as for <a href="#post-useragentmessagesend">Message/Send</a>. Anything else is refused with code <code>108</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -27496,6 +27570,7 @@ func main() {
 </code></pre>
 <p>Connect to this URL after calling the <a href="/docs/agent-messaging">Message / Send</a> endpoint. Use the <code>agenttoken</code> from the send response to subscribe to the agent session. This is the same WebSocket server used for model tasks, so you can subscribe to both task events (<code>task_info</code>) and agent events (<code>agent_info</code>) on the same connection.</p>
 <p>No API key or auth header is required on the WebSocket itself. Authorization is enforced via the <code>agenttoken</code>, which is issued by <code>POST /UserAgent/Message/Send</code> against your API key and is scoped to a single message run. To follow a whole session instead, use the <code>sessiontoken</code> from <code>Message/History</code>; see <a href="#following-a-session">Following a session</a>. To follow an agent's Scheduled Tasks and other background runs, use a <code>runstreamtoken</code>; see <a href="#following-an-agents-background-runs">Following an agent's background runs</a>. The agent's live Screen has a socket of its own, opened with a one-time <code>screenToken</code>; see <a href="/docs/agent-chat-integration#screen-and-take-control-in-your-app">Screen and Take Control in Your App</a>.</p>
+<p>Frames carry the text the way the person who sent the message reads it. When PII Protection was on for that message, personal data in <code>output</code>, in the timeline's text and in the final answer is filled in with its values, never shown as <code>[KIND_N]</code> placeholders. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <h2 id="connection-flow">Connection Flow</h2>
 <ol>
 <li><strong>Connect</strong>: open a WebSocket connection to <code>wss://socket.wiro.ai/v1</code>.</li>
@@ -34754,6 +34829,150 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 }
 </code></pre>
 <p>In both cases nothing runs and nothing is charged. Show the sentence as it is, or your own words, and branch on the code.</p>
+<h3 id="pii-protection">PII Protection</h3>
+<p>An agent can keep personal data away from its AI model. When protection is on for a message, Wiro swaps each personal value in it for a placeholder such as <code>[PERSON_4821]</code> or <code>[EMAIL_17]</code> before the agent's AI model sees it. The model works with the placeholders and never gets the values. Everything else gets them back: your chat, the history you read, the answer and the callback you receive, and the connectors the agent calls on your behalf.</p>
+<p>Three things set it:</p>
+<ul>
+<li>The agent's <code>pii</code> setting, written with <a href="/docs/agent-overview#post-useragentupdatesettings"><code>UpdateSettings</code></a> and read back on <code>UserAgent/Detail</code>: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code> (the default).</li>
+<li>The <code>piiprotection</code> field of <a href="/docs/agent-messaging#post-useragentmessagesend"><code>Message/Send</code></a>. Left out, the setting decides. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>.</li>
+<li>Your own interface. Start its checkbox from <code>pii</code>: checked and locked for <code>"always"</code>, checked for <code>"default-on"</code>.</li>
+</ul>
+<p>A protected message is stored and sent with its placeholders. Send's answer tells you what happened: <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code> (how many different placeholders the message holds) and <code>piicontent</code> (the text with placeholders). Its <code>content</code> is the text you sent. You can send plain text with <code>piiprotection: true</code> and Wiro finds the personal data itself.</p>
+<p>If your own app already found the values, send the text with placeholders in <code>message</code> and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries. The numbers are yours to pick, but Wiro renumbers them, so show <code>piicontent</code> where the final placeholders matter. A map that does not fit the text is refused with code <code>108</code>, and a message that could not be protected is not sent (code <code>109</code>): try again.</p>
+<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/Message/Send&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;x-api-key: YOUR_API_KEY&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+    &quot;message&quot;: &quot;Email Ayse Demir at ayse@example.com about her invoice.&quot;,
+    &quot;sessionkey&quot;: &quot;customer-42&quot;,
+    &quot;piiprotection&quot;: true
+  }'
+</code></pre>
+<pre><code class="language-json">{
+  &quot;result&quot;: true,
+  &quot;errors&quot;: [],
+  &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
+  &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: true,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 2,
+  &quot;piicontent&quot;: &quot;Email [PERSON_4821] at [EMAIL_17] about her invoice.&quot;,
+  &quot;content&quot;: &quot;Email Ayse Demir at ayse@example.com about her invoice.&quot;
+}
+</code></pre>
+<p>The 22 kinds of personal data, each written as <code>[KIND_N]</code> with N from 1 to 9999:</p>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PERSON</code></td>
+<td>person name</td>
+</tr>
+<tr>
+<td><code>EMAIL</code></td>
+<td>email address</td>
+</tr>
+<tr>
+<td><code>PHONE</code></td>
+<td>phone number</td>
+</tr>
+<tr>
+<td><code>ADDRESS</code></td>
+<td>street address</td>
+</tr>
+<tr>
+<td><code>POSTCODE</code></td>
+<td>postal code</td>
+</tr>
+<tr>
+<td><code>DOB</code></td>
+<td>date of birth</td>
+</tr>
+<tr>
+<td><code>TR_ID</code></td>
+<td>Turkish national ID number</td>
+</tr>
+<tr>
+<td><code>TAX_ID</code></td>
+<td>Turkish tax ID number</td>
+</tr>
+<tr>
+<td><code>US_SSN</code></td>
+<td>US Social Security number</td>
+</tr>
+<tr>
+<td><code>US_ITIN</code></td>
+<td>US ITIN</td>
+</tr>
+<tr>
+<td><code>UK_NINO</code></td>
+<td>UK National Insurance number</td>
+</tr>
+<tr>
+<td><code>UK_NHS</code></td>
+<td>UK NHS number</td>
+</tr>
+<tr>
+<td><code>PASSPORT</code></td>
+<td>passport number</td>
+</tr>
+<tr>
+<td><code>ID_NUMBER</code></td>
+<td>other ID number</td>
+</tr>
+<tr>
+<td><code>IBAN</code></td>
+<td>IBAN</td>
+</tr>
+<tr>
+<td><code>CARD</code></td>
+<td>payment card number</td>
+</tr>
+<tr>
+<td><code>FINANCIAL</code></td>
+<td>other financial account number</td>
+</tr>
+<tr>
+<td><code>PLATE</code></td>
+<td>vehicle plate</td>
+</tr>
+<tr>
+<td><code>IP</code></td>
+<td>IP address</td>
+</tr>
+<tr>
+<td><code>URL_SECRET</code></td>
+<td>link that carries a secret</td>
+</tr>
+<tr>
+<td><code>SECRET</code></td>
+<td>secret, such as a password or token</td>
+</tr>
+<tr>
+<td><code>USERNAME</code></td>
+<td>username</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>What it covers, and what it does not:</p>
+<ul>
+<li>Covered: the text of messages and session names you send with the protection on, and the history, answers and sockets that return them to the people allowed to read that chat.</li>
+<li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
+<li>Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.</li>
+<li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
+<li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>
+</ul>
 <h3 id="follow-the-turn">Follow the turn</h3>
 <p>Use one of three ways:</p>
 <ol>

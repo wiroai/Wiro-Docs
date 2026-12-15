@@ -96,6 +96,8 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `sessionkey` | string | No | Session identifier for conversation continuity. Defaults to `"default"`. |
 | `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. |
 | `model` | string | No | Canonical model slug to run **this turn** on (e.g. `"openai/gpt-5.6-sol"`), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in `errors[]` and the turn is **not** sent. So is a model that a [Model Access](/docs/model-access) rule for the agent blocks (code `92`): its own rule, the account's or team's rule, or the `agent` surface's rule. Omit to use the agent's configured chat model. |
+| `piiprotection` | boolean | No | Protect this message (`true`) or not (`false`). In a form, send `"true"` or `"false"`. Left out, the agent's `pii` setting decides: `"default-on"` protects, `"default-off"` doesn't. With `"always"`, `false` is ignored and the answer says `piiprotection: true`. Anything else is refused with code `108`. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `piimap` | array | No | For an app that already found the personal data: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only with protection on: sent when it is off, it is refused with code `108`. Leave it out to let Wiro find the personal data in `message` itself. |
 | `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. |
 
 > **Per-turn model selection.** `model` selects the chat model for a single turn instead of the agent's configured default. Valid values are the agent's **selectable** slugs: the slugs in `tokenRates.models` whose `selectable` is `true`, returned by `UserAgent/Detail` (see [Agent Overview](/docs/agent-overview)). The set changes over time, so read it from that field each time instead of keeping a list. The server applies the chosen model to that turn only.
@@ -122,8 +124,13 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `agenttoken` | `string\|null` | Token for WebSocket subscription and polling. Equivalent to `tasktoken` in model runs. `null` when Wiro handled the message itself (see below). |
 | `status` | `string` | Initial status: `"agent_queue"` on success, or `"agent_end"` when Wiro handled the message itself: a setup reply (see [Replies Wiro handles itself](#handled-setup-replies)), a reply to an approval card (see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply)), an [unknown or disabled command](#unknown-or-disabled-commands) or an [operator-only command](#operator-only-commands) sent with a project API key. |
 | `modelChangeMarker` | `object\|null` | Present **only** when this turn's `model` selects a different chat model than the session was running, i.e. it rotates the model mid-session. Shape: `{ guid, type: "model_change", fromModel, toModel, createdat }`. The platform also writes a matching marker row into history (see [Message/History](#post-useragentmessagehistory)). Absent on turns that keep the session's model. |
-| `content` | `string` | Present when Wiro handled the message itself or removed a key from it: the message text as stored. See [Keys in chat](#keys-in-chat). |
+| `content` | `string` | Present when Wiro handled the message itself or removed a key from it: the message text as stored. See [Keys in chat](#keys-in-chat). Also present when PII Protection is on for the message: the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got. |
 | `contentmasked` | `boolean` | Present (`true`) when Wiro removed a key from the message before the agent saw it; `content` holds the text the agent got. |
+| `piiprotection` | `boolean` | Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. |
+| `piipolicy` | `string` | The agent's policy this message was checked against: `"always"`, `"default-on"` or `"default-off"`. |
+| `piimasked` | `number` | How many different placeholders the message holds. `0` when protection is off. |
+| `piicontent` | `string` | Only with protection on: the text with placeholders that was stored and sent to the agent. |
+| `piiwarning` | `string` | Only with protection on, and only when a long message was not checked in full for names and addresses: one sentence saying which part was checked. Emails, phone numbers and ID, card and account numbers are always checked in the whole message. |
 | `response` | `string` | Only when Wiro handled the message itself: its result text. |
 | `setupresult` | `object` | Only when Wiro handled the message itself as a setup reply: `{ applied, dismissed, failed, restarting, live, next? }`. See [Replies Wiro handles itself](#handled-setup-replies). |
 | `approvalresult` | `object` | Only when Wiro handled the message itself as a reply to an approval card: `{ answered, listed }`, the cards it answered (each with what Wiro did, the card after, `summary` and `resume`) and the cards its listing showed. Both lists are empty when the agent was still replying. See [Answering with a reply](/docs/agent-connectors#answering-with-a-reply). |
@@ -153,6 +160,8 @@ When `result: false`, the response shape is `{ result: false, errors: [{ code, m
 | Agent paused (balance or plan) | `agentstatus`, `agentusage` | Code `97`. `agentusage` is the agent's [`usage`](/docs/agent-overview#usage-object) with `paused: true`, and its `pausedreason` says why. `"balance"`: the agent has used the AI usage its plan includes and the balance is under $0.50. The message speaks to whoever pays for the agent: surface an "Add funds" action. `"plan"`: the agent has no active plan, and the message reads `<Agent name> has no active plan. Choose a plan to keep it running.` It comes while the agent is running, stopped (`0`) or in error (`5`). Surface a "Choose a plan" action that renews the plan with [`RenewSubscription`](/docs/agent-overview#post-useragentrenewsubscription): adding funds doesn't run it. See [AI Usage and the Balance](/docs/agent-overview#ai-usage-and-the-balance). |
 
 A deleted agent answers code `95`, `User agent not found`, with no extra fields.
+
+PII Protection adds two refusals, both with `result: false` and nothing stored or sent: code `108` for a `piiprotection` that isn't `true` or `false`, and for a `piimap` that is invalid, as `piimap is invalid: <reason>` (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says `PII Protection is off for this message`); and code `109`, `PII Protection could not be applied, so the message was not sent. Try again.` The message is never sent unprotected when protection was on.
 
 A `message` that isn't a string, such as a JSON array or object, a non-zero number, `true` or more than one non-empty `message` field in a multipart form, is refused with code `0` and `Request parameters [message] not valid.`, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, `""`, `[]`, `0` and `false` count as missing and get `Request parameter [message] required`.
 
@@ -210,6 +219,8 @@ Do these jobs with the endpoints: [`Stop`](/docs/agent-overview#post-useragentst
 ## **POST** /UserAgent/Message/Detail
 
 Retrieves the current status and content of a single message. You can query by either `messageguid` or `agenttoken`.
+
+With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -410,6 +421,8 @@ Two tool blocks from a `timeline[]`:
 ## **POST** /UserAgent/Message/History
 
 Retrieves conversation history for a specific agent and session. Messages are returned **newest-first** with cursor-based pagination.
+
+With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -668,6 +681,8 @@ To paginate through a long conversation:
 
 Lists all conversation sessions for an agent. Returns each session's key, message count, last activity time, and the most recent message content. Sorted newest-first by `updatedat`.
 
+With PII Protection on for a message, the last message shown here has its values filled in for the people who may read that chat.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `useragentguid` | string | Yes | The agent instance GUID. |
@@ -746,11 +761,14 @@ Deletes messages in the given session for the **calling user**. This action cann
 
 Sets a human-readable display **name** on a session without touching its messages or its `sessionkey`. The name is stored in a separate overlay keyed by `(useragentguid, sessionkey)` and surfaces on [`Message/Sessions`](#post-useragentmessagesessions). Because the `sessionkey` is unchanged, the agent's conversation memory is fully preserved across a rename.
 
+Send `piiprotection: true` (or use an agent with `pii` set to `"always"`) to protect the name too: personal data in it is stored as placeholders, and the answer's `name` has the values filled in for the people who may read that chat. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `useragentguid` | string | Yes | The agent instance GUID. |
 | `sessionkey` | string | Yes | The session to name. Keys the platform keeps for its own threads (see [Message/Send](#post-useragentmessagesend)) are rejected with `"Session not found"`, same as `DeleteSession`. |
 | `name` | string | Yes | The display name. The server strips control characters, collapses whitespace, trims, and caps the result at **40 characters**. An empty string after sanitization is rejected with `request-parameter-required`. |
+| `piiprotection` | boolean | No | Protect the name (`true`) or not (`false`). Left out, the agent's `pii` setting decides, as for [Message/Send](#post-useragentmessagesend). Anything else is refused with code `108`. |
 
 > **Doubles as "create a named session".** Calling `RenameSession` with a brand-new `sessionkey`, before any `Message/Send` on it, seeds a named-but-empty session that immediately appears in [`Message/Sessions`](#post-useragentmessagesessions) with `messagecount: 0` and `lastmessage: ""`. This is the canonical way to let a user open a fresh, titled chat before they type anything.
 

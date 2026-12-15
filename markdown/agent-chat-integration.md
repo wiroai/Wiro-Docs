@@ -202,6 +202,82 @@ When a [Model Access](/docs/model-access) rule for the agent blocks the `model` 
 
 In both cases nothing runs and nothing is charged. Show the sentence as it is, or your own words, and branch on the code.
 
+### PII Protection
+
+An agent can keep personal data away from its AI model. When protection is on for a message, Wiro swaps each personal value in it for a placeholder such as `[PERSON_4821]` or `[EMAIL_17]` before the agent's AI model sees it. The model works with the placeholders and never gets the values. Everything else gets them back: your chat, the history you read, the answer and the callback you receive, and the connectors the agent calls on your behalf.
+
+Three things set it:
+
+- The agent's `pii` setting, written with [`UpdateSettings`](/docs/agent-overview#post-useragentupdatesettings) and read back on `UserAgent/Detail`: `"always"`, `"default-on"` or `"default-off"` (the default).
+- The `piiprotection` field of [`Message/Send`](/docs/agent-messaging#post-useragentmessagesend). Left out, the setting decides. With `"always"`, `false` is ignored and the answer says `piiprotection: true`.
+- Your own interface. Start its checkbox from `pii`: checked and locked for `"always"`, checked for `"default-on"`.
+
+A protected message is stored and sent with its placeholders. Send's answer tells you what happened: `piiprotection`, `piipolicy`, `piimasked` (how many different placeholders the message holds) and `piicontent` (the text with placeholders). Its `content` is the text you sent. You can send plain text with `piiprotection: true` and Wiro finds the personal data itself.
+
+If your own app already found the values, send the text with placeholders in `message` and list them in `piimap`, as `{ placeholder, kind, value }` entries. The numbers are yours to pick, but Wiro renumbers them, so show `piicontent` where the final placeholders matter. A map that does not fit the text is refused with code `108`, and a message that could not be protected is not sent (code `109`): try again.
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "message": "Email Ayse Demir at ayse@example.com about her invoice.",
+    "sessionkey": "customer-42",
+    "piiprotection": true
+  }'
+```
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
+  "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
+  "status": "agent_queue",
+  "piiprotection": true,
+  "piipolicy": "default-off",
+  "piimasked": 2,
+  "piicontent": "Email [PERSON_4821] at [EMAIL_17] about her invoice.",
+  "content": "Email Ayse Demir at ayse@example.com about her invoice."
+}
+```
+
+The 22 kinds of personal data, each written as `[KIND_N]` with N from 1 to 9999:
+
+| Kind | What it is |
+|------|------------|
+| `PERSON` | person name |
+| `EMAIL` | email address |
+| `PHONE` | phone number |
+| `ADDRESS` | street address |
+| `POSTCODE` | postal code |
+| `DOB` | date of birth |
+| `TR_ID` | Turkish national ID number |
+| `TAX_ID` | Turkish tax ID number |
+| `US_SSN` | US Social Security number |
+| `US_ITIN` | US ITIN |
+| `UK_NINO` | UK National Insurance number |
+| `UK_NHS` | UK NHS number |
+| `PASSPORT` | passport number |
+| `ID_NUMBER` | other ID number |
+| `IBAN` | IBAN |
+| `CARD` | payment card number |
+| `FINANCIAL` | other financial account number |
+| `PLATE` | vehicle plate |
+| `IP` | IP address |
+| `URL_SECRET` | link that carries a secret |
+| `SECRET` | secret, such as a password or token |
+| `USERNAME` | username |
+
+What it covers, and what it does not:
+
+- Covered: the text of messages and session names you send with the protection on, and the history, answers and sockets that return them to the people allowed to read that chat.
+- A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
+- Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.
+- A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
+- A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
+
 ### Follow the turn
 
 Use one of three ways:
