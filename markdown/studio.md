@@ -211,7 +211,10 @@ To attach files, use [Message/SendForm](#post-studiomessagesendform).
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -748,6 +751,9 @@ func main() {
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```

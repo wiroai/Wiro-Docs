@@ -63,7 +63,10 @@ Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messa
   "errors": [],
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -334,6 +337,9 @@ proposals.forEach((p) => console.log(p.title));
   "errors": [],
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```

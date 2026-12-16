@@ -15718,7 +15718,10 @@ import type {
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69&quot;,
   &quot;agenttoken&quot;: &quot;Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>If a request times out, check <a href="#post-studioworkflowmessagehistory">Message/History</a> before you send it again: each accepted message starts a paid turn.</p>
@@ -16341,7 +16344,10 @@ import type {
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>A wallet below the minimum gets:</p>
@@ -24794,7 +24800,10 @@ print(response.body);
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <blockquote>
@@ -24845,7 +24854,7 @@ print(response.body);
 <tr>
 <td><code>piiprotection</code></td>
 <td><code>boolean</code></td>
-<td>Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command.</td>
+<td>Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. On a reply Wiro handles itself (a setup or approval reply), present only with protection on.</td>
 </tr>
 <tr>
 <td><code>piipolicy</code></td>
@@ -24942,7 +24951,10 @@ print(response.body);
   &quot;agenttoken&quot;: null,
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.&quot;,
-  &quot;content&quot;: &quot;/status&quot;
+  &quot;content&quot;: &quot;/status&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p><code>response</code> names the command in lower case, and its second line comes only when the agent has <code>agent_help</code> on. There is no <code>setupresult</code>. The message is stored as a finished exchange, like a <a href="#handled-setup-replies">reply Wiro handles itself</a>: Message/Detail and Message/History return it with <code>status: "agent_end"</code>, <code>metadata.type: "setup_result"</code> and <code>model: null</code>. When the Send has a <code>callbackurl</code>, Wiro posts the answer to it right away with <code>status: "agent_end"</code>, and its <code>metadata</code> holds <code>type: "setup_result"</code>, <code>cards: []</code> and <code>command</code>, the command's name. Files sent with the message are not kept.</p>
@@ -24964,7 +24976,10 @@ print(response.body);
   &quot;agenttoken&quot;: null,
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;This command requires an authenticated operator or an allowlisted channel operator.&quot;,
-  &quot;content&quot;: &quot;/agent_limits&quot;
+  &quot;content&quot;: &quot;/agent_limits&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>The message is stored and posted to the <code>callbackurl</code> like an <a href="#unknown-or-disabled-commands">unknown or disabled command</a>, and the callback's <code>metadata</code> holds <code>command</code>, the command's name, such as <code>"agent_limits"</code>. Files sent with the message are not kept.</p>
@@ -28876,7 +28891,10 @@ func main() {
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p><strong>Step 2: Subscribe via WebSocket</strong></p>
@@ -29997,7 +30015,10 @@ echo json_encode(['ok' =&gt; true]);
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;eDcCm5yyUfIvMFspTwww49OUfgXkQt&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>The <code>agenttoken</code> can be used to track the message via <a href="/docs/agent-websocket">Agent WebSocket</a> for real-time streaming, while the webhook delivers the final result to your server.</p>
@@ -34793,7 +34814,10 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
   &quot;errors&quot;: [],
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
-  &quot;status&quot;: &quot;agent_queue&quot;
+  &quot;status&quot;: &quot;agent_queue&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>Keep <code>messageguid</code> (the turn) and <code>agenttoken</code> (its live stream). The full parameter list, attachments and per-turn model choice are in <a href="/docs/agent-messaging#post-useragentmessagesend"><code>Message/Send</code></a>. <code>result: true</code> means the message was queued: follow the turn to its end, since a turn that couldn't be handed to the agent still ends as <code>agent_error</code> (see <a href="#when-a-turn-fails">When a turn fails</a>).</p>
@@ -34983,7 +35007,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <li>Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.</li>
 <li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
 <li>Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.</li>
-<li>Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>.</li>
+<li>Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, come with their placeholders on every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>. History and <a href="/docs/agent-messaging#post-useragentmessagedetail">Message/Detail</a> return them with the values: read a message that arrives with placeholders again with Message/Detail. On a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code> they keep their placeholders in History too.</li>
 <li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
 <li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>
 </ul>
@@ -35262,7 +35286,10 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
   &quot;agenttoken&quot;: null,
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.&quot;,
-  &quot;content&quot;: &quot;/status&quot;
+  &quot;content&quot;: &quot;/status&quot;,
+  &quot;piiprotection&quot;: false,
+  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>The second line comes only when the agent has <code>agent_help</code> on. Show <code>response</code> as the reply, and the row in History as you show the other replies Wiro answers itself. Apart from the five commands below, Wiro answers only a command that starts the message and is followed by a space, a line break or the end of the message, as in <code>/status</code> or <code>/status please</code>, and never one inside a link or a quoted line. A <code>/</code> word later in the message, as in <code>Update the /pricing page</code>, and a path such as <code>/data/report.csv</code> go to the agent as plain text. A message that holds one of the agent's <a href="/docs/agent-overview#post-useragentupdatesettings">enabled commands</a> anywhere, written in lower case and followed by a space, a line break or the end of the message, goes to the agent, which runs it, except those five, and so does a message that starts with <code>/model</code>, <code>/models</code> or one of a few common words, such as <code>/start</code> or <code>/help</code>. While the agent isn't running, the message gets the refusal in <a href="#messages-during-a-restart">Messages during a restart</a>. The full rules are in <a href="/docs/agent-messaging#unknown-or-disabled-commands">Unknown or disabled commands</a>.</p>

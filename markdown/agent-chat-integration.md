@@ -134,7 +134,10 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -275,7 +278,7 @@ What it covers, and what it does not:
 - Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.
 - A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
 - Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.
-- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by [following a session](/docs/agent-websocket#following-a-session).
+- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, come with their placeholders on every frame you get by [following a session](/docs/agent-websocket#following-a-session). History and [Message/Detail](/docs/agent-messaging#post-useragentmessagedetail) return them with the values: read a message that arrives with placeholders again with Message/Detail. On a team agent whose Chat Mode (`teamsessionmode`) is `"private"` they keep their placeholders in History too.
 - A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
 - A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
 
@@ -475,7 +478,10 @@ Wiro also answers a slash command the agent doesn't run, such as `/status`, or o
   "agenttoken": null,
   "status": "agent_end",
   "response": "⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.",
-  "content": "/status"
+  "content": "/status",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 

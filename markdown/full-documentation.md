@@ -16275,7 +16275,10 @@ Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messa
   "errors": [],
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -16546,7 +16549,10 @@ proposals.forEach((p) => console.log(p.title));
   "errors": [],
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -16766,7 +16772,10 @@ To attach files, use [Message/SendForm](#post-studiomessagesendform).
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -17303,7 +17312,10 @@ func main() {
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -22289,7 +22301,10 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -22305,7 +22320,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `modelChangeMarker` | `object\|null` | Present **only** when this turn's `model` selects a different chat model than the session was running, i.e. it rotates the model mid-session. Shape: `{ guid, type: "model_change", fromModel, toModel, createdat }`. The platform also writes a matching marker row into history (see [Message/History](#post-useragentmessagehistory)). Absent on turns that keep the session's model. |
 | `content` | `string` | Present when Wiro handled the message itself or removed a key from it: the message text as stored. See [Keys in chat](#keys-in-chat). Also present when PII Protection is on for the message: the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got. |
 | `contentmasked` | `boolean` | Present (`true`) when Wiro removed a key from the message before the agent saw it; `content` holds the text the agent got. |
-| `piiprotection` | `boolean` | Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. |
+| `piiprotection` | `boolean` | Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. On a reply Wiro handles itself (a setup or approval reply), present only with protection on. |
 | `piipolicy` | `string` | The agent's policy this message was checked against: `"always"`, `"default-on"` or `"default-off"`. |
 | `piimasked` | `number` | How many different placeholders the message holds. `0` when protection is off. |
 | `piicontent` | `string` | Only with protection on: the text with placeholders that was stored and sent to the agent. |
@@ -22356,7 +22371,10 @@ While the agent is running, Wiro answers a slash command the agent doesn't run, 
   "agenttoken": null,
   "status": "agent_end",
   "response": "⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.",
-  "content": "/status"
+  "content": "/status",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -22385,7 +22403,10 @@ Five commands act as the agent's owner, so only its operator can run them: `/new
   "agenttoken": null,
   "status": "agent_end",
   "response": "This command requires an authenticated operator or an allowlisted channel operator.",
-  "content": "/agent_limits"
+  "content": "/agent_limits",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -25120,7 +25141,10 @@ The response includes an `agenttoken`:
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -26185,7 +26209,10 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "eDcCm5yyUfIvMFspTwww49OUfgXkQt",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -29328,7 +29355,10 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -29469,7 +29499,7 @@ What it covers, and what it does not:
 - Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.
 - A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
 - Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.
-- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by [following a session](/docs/agent-websocket#following-a-session).
+- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, come with their placeholders on every frame you get by [following a session](/docs/agent-websocket#following-a-session). History and [Message/Detail](/docs/agent-messaging#post-useragentmessagedetail) return them with the values: read a message that arrives with placeholders again with Message/Detail. On a team agent whose Chat Mode (`teamsessionmode`) is `"private"` they keep their placeholders in History too.
 - A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
 - A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
 
@@ -29669,7 +29699,10 @@ Wiro also answers a slash command the agent doesn't run, such as `/status`, or o
   "agenttoken": null,
   "status": "agent_end",
   "response": "⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.",
-  "content": "/status"
+  "content": "/status",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 

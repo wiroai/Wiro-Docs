@@ -110,7 +110,10 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -126,7 +129,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `modelChangeMarker` | `object\|null` | Present **only** when this turn's `model` selects a different chat model than the session was running, i.e. it rotates the model mid-session. Shape: `{ guid, type: "model_change", fromModel, toModel, createdat }`. The platform also writes a matching marker row into history (see [Message/History](#post-useragentmessagehistory)). Absent on turns that keep the session's model. |
 | `content` | `string` | Present when Wiro handled the message itself or removed a key from it: the message text as stored. See [Keys in chat](#keys-in-chat). Also present when PII Protection is on for the message: the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got. |
 | `contentmasked` | `boolean` | Present (`true`) when Wiro removed a key from the message before the agent saw it; `content` holds the text the agent got. |
-| `piiprotection` | `boolean` | Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. |
+| `piiprotection` | `boolean` | Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. On a reply Wiro handles itself (a setup or approval reply), present only with protection on. |
 | `piipolicy` | `string` | The agent's policy this message was checked against: `"always"`, `"default-on"` or `"default-off"`. |
 | `piimasked` | `number` | How many different placeholders the message holds. `0` when protection is off. |
 | `piicontent` | `string` | Only with protection on: the text with placeholders that was stored and sent to the agent. |
@@ -177,7 +180,10 @@ While the agent is running, Wiro answers a slash command the agent doesn't run, 
   "agenttoken": null,
   "status": "agent_end",
   "response": "⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.",
-  "content": "/status"
+  "content": "/status",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
@@ -206,7 +212,10 @@ Five commands act as the agent's owner, so only its operator can run them: `/new
   "agenttoken": null,
   "status": "agent_end",
   "response": "This command requires an authenticated operator or an allowlisted channel operator.",
-  "content": "/agent_limits"
+  "content": "/agent_limits",
+  "piiprotection": false,
+  "piipolicy": "default-off",
+  "piimasked": 0
 }
 ```
 
