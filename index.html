@@ -15668,9 +15668,10 @@ import type {
 <li><a href="#post-studioworkflowtransactions">StudioWorkflow/Transactions</a> lists the charges.</li>
 </ul>
 <h2 id="post-studioworkflowstatus"><strong>POST</strong> /StudioWorkflow/Status</h2>
-<p>Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as <a href="/docs/studio#post-studiostatus">Studio/Status</a>: <code>walletUsd</code>, <code>needsTopup</code>, <code>minTopup</code> (<code>10</code>), <code>tokenRates</code>, <code>agentModel.chatModel</code>, <code>blockedModels</code>, <code>agentModelBlocked</code>, <code>agentModelMessage</code> and <code>project</code> (<code>current</code>, <code>options</code> and <code>canchange</code>): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. <code>title</code> is <code>"Workflow Agent"</code>.</p>
+<p>Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as <a href="/docs/studio#post-studiostatus">Studio/Status</a>: <code>walletUsd</code>, <code>needsTopup</code>, <code>minTopup</code> (<code>10</code>), <code>tokenRates</code>, <code>agentModel.chatModel</code>, <code>blockedModels</code>, <code>agentModelBlocked</code>, <code>agentModelMessage</code>, <code>pii</code> (always <code>"default-off"</code>) and <code>project</code> (<code>current</code>, <code>options</code> and <code>canchange</code>): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. <code>title</code> is <code>"Workflow Agent"</code>.</p>
 <h2 id="post-studioworkflowmessagesend"><strong>POST</strong> /StudioWorkflow/Message/Send</h2>
 <p>Sends a message to the Workflow Agent and returns at once with the turn's <code>messageguid</code> and <code>agenttoken</code>.</p>
+<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. The Workflow Agent works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -15723,6 +15724,7 @@ import type {
 <p>If a request times out, check <a href="#post-studioworkflowmessagehistory">Message/History</a> before you send it again: each accepted message starts a paid turn.</p>
 <h2 id="post-studioworkflowmessagesendform"><strong>POST</strong> /StudioWorkflow/Message/SendForm</h2>
 <p>The same as Send, as <code>multipart/form-data</code>, to attach files such as a sample image or a brief as a PDF.</p>
+<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. The Workflow Agent works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. In a form, send <code>piiprotection</code> as <code>"true"</code> or <code>"false"</code> and <code>piimap</code> as a JSON string. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -15841,6 +15843,7 @@ import type {
 <p>Deletes a session: its messages, its display name and the agent's memory of it. Send the <code>sessionkey</code> of the session to delete; <code>"default"</code> cannot be deleted (<code>The main session cannot be deleted.</code>), so clear it with ClearSession. Workflows you saved are not affected.</p>
 <h2 id="post-studioworkflowmessagerenamesession"><strong>POST</strong> /StudioWorkflow/Message/RenameSession</h2>
 <p>Sets a session's display name: <code>name</code> (required, up to 40 characters) and <code>sessionkey</code>.</p>
+<p>Takes <code>piiprotection</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with <code>piiprotection: true</code> the name is stored with placeholders and the answer's <code>name</code> has the values filled in. The Workflow Agent works as <code>"default-off"</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <h2 id="post-studioworkflowtransactions"><strong>POST</strong> /StudioWorkflow/Transactions</h2>
 <p>Lists your Workflow Agent charges in the key's workspace, newest first (<code>limit</code>, default <code>50</code>, maximum <code>200</code>). Each row has <code>guid</code>, <code>type</code>, <code>amount</code>, <code>description</code>, <code>modelid</code>, <code>taskid</code>, <code>confirmed</code> and <code>time</code>; a chat charge is described as <code>Workflow Agent LLM &lt;model&gt; (...)</code> with its token counts.</p>
 <h2 id="editing-a-workflow">Editing a workflow</h2>
@@ -16130,6 +16133,11 @@ import type {
 <td><code>true</code> when you can change the Studio project. <code>false</code> for team members who are not admins, and with an API key.</td>
 </tr>
 <tr>
+<td><code>pii</code></td>
+<td>string</td>
+<td>The PII Protection policy of the chat, always <code>"default-off"</code>: a message is protected when it sends <code>piiprotection: true</code>. Wiro's own chat shows its checkbox, unchecked, when this field is there. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+</tr>
+<tr>
 <td><code>title</code></td>
 <td>string</td>
 <td>The agent's name.</td>
@@ -16182,7 +16190,8 @@ import type {
     &quot;current&quot;: { &quot;id&quot;: &quot;48211&quot;, &quot;name&quot;: &quot;Production&quot; },
     &quot;options&quot;: [],
     &quot;canchange&quot;: false
-  }
+  },
+  &quot;pii&quot;: &quot;default-off&quot;
 }
 </code></pre>
 <p>This call was made with the API key of the Production project, so <code>project.current</code> is that project, <code>project.options</code> is empty and <code>project.canchange</code> is <code>false</code>: the key's turns always run on its own project.</p>
@@ -16290,6 +16299,7 @@ import type {
 </div>
 <h2 id="post-studiomessagesend"><strong>POST</strong> /Studio/Message/Send</h2>
 <p>Sends a message to Studio. It returns at once with the turn's <code>messageguid</code> and <code>agenttoken</code>; the reply arrives on the WebSocket and in <a href="#post-studiomessagedetail">Message/Detail</a>.</p>
+<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. Studio works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -16351,6 +16361,7 @@ import type {
 <p>If a request times out, check <a href="#post-studiomessagehistory">Message/History</a> before you send it again: each accepted message starts a paid turn.</p>
 <h2 id="post-studiomessagesendform"><strong>POST</strong> /Studio/Message/SendForm</h2>
 <p>The same as <a href="#post-studiomessagesend">Message/Send</a>, as <code>multipart/form-data</code>, so you can attach files such as a product photo or a logo.</p>
+<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. Studio works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. In a form, send <code>piiprotection</code> as <code>"true"</code> or <code>"false"</code> and <code>piimap</code> as a JSON string. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -16668,6 +16679,7 @@ import type {
 <p>To start a session over with a fresh memory, use <a href="#post-studiomessageclearsession">Message/ClearSession</a>.</p>
 <h2 id="post-studiomessagerenamesession"><strong>POST</strong> /Studio/Message/RenameSession</h2>
 <p>Sets a session's display name, the name shown in the session list on wiro.ai.</p>
+<p>Takes <code>piiprotection</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with <code>piiprotection: true</code> the name is stored with placeholders and the answer's <code>name</code> has the values filled in. Studio works as <code>"default-off"</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -24755,7 +24767,7 @@ print(response.body);
 <td><code>piiprotection</code></td>
 <td>boolean</td>
 <td>No</td>
-<td>Protect this message (<code>true</code>) or not (<code>false</code>). In a form, send <code>"true"</code> or <code>"false"</code>. Left out, the agent's <code>pii</code> setting decides: <code>"default-on"</code> protects, <code>"default-off"</code> doesn't. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>. Anything else is refused with code <code>108</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+<td>Protect this message (<code>true</code>) or not (<code>false</code>). In a form, send <code>"true"</code> or <code>"false"</code>. Left out, the agent's <code>pii</code> setting decides: <code>"default-on"</code> protects, <code>"default-off"</code> doesn't. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>. Also accepted: <code>1</code> and <code>0</code>, and the words <code>"true"</code>, <code>"false"</code>, <code>"1"</code>, <code>"0"</code>, <code>"on"</code> and <code>"off"</code> in any letter case. <code>null</code> and <code>""</code> count as left out. Any other value is refused with code <code>108</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>piimap</code></td>
@@ -24919,7 +24931,7 @@ print(response.body);
 </div>
 </div>
 <p>A deleted agent answers code <code>95</code>, <code>User agent not found</code>, with no extra fields.</p>
-<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't <code>true</code> or <code>false</code>, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on.</p>
+<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't one of the accepted values, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on.</p>
 <p>A <code>message</code> that isn't a string, such as a JSON array or object, a non-zero number, <code>true</code> or more than one non-empty <code>message</code> field in a multipart form, is refused with code <code>0</code> and <code>Request parameters [message] not valid.</code>, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, <code>""</code>, <code>[]</code>, <code>0</code> and <code>false</code> count as missing and get <code>Request parameter [message] required</code>.</p>
 <h3 id="unknown-or-disabled-commands">Unknown or disabled commands</h3>
 <p>While the agent is running, Wiro answers a slash command the agent doesn't run, such as <code>/status</code>, or one of its commands that is turned off in <a href="/docs/agent-overview#post-useragentupdatesettings"><code>enabledcommands</code></a>. No agent turn runs and nothing is charged, even while the agent is paused for its balance. Send answers at once:</p>
@@ -25949,7 +25961,7 @@ print(response.body);
 <td><code>piiprotection</code></td>
 <td>boolean</td>
 <td>No</td>
-<td>Protect the name (<code>true</code>) or not (<code>false</code>). Left out, the agent's <code>pii</code> setting decides, as for <a href="#post-useragentmessagesend">Message/Send</a>. Anything else is refused with code <code>108</code>.</td>
+<td>Protect the name (<code>true</code>) or not (<code>false</code>). Left out, the agent's <code>pii</code> setting decides, as for <a href="#post-useragentmessagesend">Message/Send</a>. Also accepted: <code>1</code> and <code>0</code>, and the words <code>"true"</code>, <code>"false"</code>, <code>"1"</code>, <code>"0"</code>, <code>"on"</code> and <code>"off"</code> in any letter case. <code>null</code> and <code>""</code> count as left out. Any other value is refused with code <code>108</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -25971,7 +25983,8 @@ print(response.body);
 <h3 id="response_5">Response</h3>
 <pre><code class="language-json">{
   &quot;result&quot;: true,
-  &quot;errors&quot;: []
+  &quot;errors&quot;: [],
+  &quot;name&quot;: &quot;Password help&quot;
 }
 </code></pre>
 <h2 id="post-useragentmessagedelete"><strong>POST</strong> /UserAgent/Message/Delete</h2>

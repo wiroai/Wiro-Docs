@@ -16252,11 +16252,13 @@ A session is one conversation with its own memory. `sessionkey` names it, and `"
 
 ## **POST** /StudioWorkflow/Status
 
-Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as [Studio/Status](/docs/studio#post-studiostatus): `walletUsd`, `needsTopup`, `minTopup` (`10`), `tokenRates`, `agentModel.chatModel`, `blockedModels`, `agentModelBlocked`, `agentModelMessage` and `project` (`current`, `options` and `canchange`): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. `title` is `"Workflow Agent"`.
+Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as [Studio/Status](/docs/studio#post-studiostatus): `walletUsd`, `needsTopup`, `minTopup` (`10`), `tokenRates`, `agentModel.chatModel`, `blockedModels`, `agentModelBlocked`, `agentModelMessage`, `pii` (always `"default-off"`) and `project` (`current`, `options` and `canchange`): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. `title` is `"Workflow Agent"`.
 
 ## **POST** /StudioWorkflow/Message/Send
 
 Sends a message to the Workflow Agent and returns at once with the turn's `messageguid` and `agenttoken`.
+
+Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. The Workflow Agent works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -16282,6 +16284,8 @@ If a request times out, check [Message/History](#post-studioworkflowmessagehisto
 ## **POST** /StudioWorkflow/Message/SendForm
 
 The same as Send, as `multipart/form-data`, to attach files such as a sample image or a brief as a PDF.
+
+Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. The Workflow Agent works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. In a form, send `piiprotection` as `"true"` or `"false"` and `piimap` as a JSON string. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -16332,6 +16336,8 @@ Deletes a session: its messages, its display name and the agent's memory of it. 
 ## **POST** /StudioWorkflow/Message/RenameSession
 
 Sets a session's display name: `name` (required, up to 40 characters) and `sessionkey`.
+
+Takes `piiprotection` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with `piiprotection: true` the name is stored with placeholders and the answer's `name` has the values filled in. The Workflow Agent works as `"default-off"`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 ## **POST** /StudioWorkflow/Transactions
 
@@ -16608,6 +16614,7 @@ Returns the wallet check, the chat models Studio can use and the project Studio 
 | `project.current` | object \| null | The project Studio works on, `{ "id", "name" }` with `id` as a string (see [Costs](#costs)). With an API key, the key's own project. Signed in, the workspace's Studio project, or `null` until the workspace has one: the first Studio or Workflow Agent message from wiro.ai creates it. |
 | `project.options` | object[] | The projects you can make the Studio project with [ProjectSet](#post-studioprojectset), each `{ "id", "name" }`, newest first, at most 100. Signed in to a personal workspace, your personal projects; in a team, every team project for a team admin or the organization owner, and none for other members. Always `[]` with an API key. ProjectSet also takes any other project of the workspace by its `id`. |
 | `project.canchange` | boolean | `true` when you can change the Studio project. `false` for team members who are not admins, and with an API key. |
+| `pii` | string | The PII Protection policy of the chat, always `"default-off"`: a message is protected when it sends `piiprotection: true`. Wiro's own chat shows its checkbox, unchecked, when this field is there. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `title` | string | The agent's name. |
 | `status` | number | Always `4`. |
 
@@ -16653,7 +16660,8 @@ The response also carries fields that Wiro's own apps use. Ignore the ones not l
     "current": { "id": "48211", "name": "Production" },
     "options": [],
     "canchange": false
-  }
+  },
+  "pii": "default-off"
 }
 ```
 
@@ -16740,6 +16748,8 @@ A refusal comes back with `result: false` and code `0`:
 
 Sends a message to Studio. It returns at once with the turn's `messageguid` and `agenttoken`; the reply arrives on the WebSocket and in [Message/Detail](#post-studiomessagedetail).
 
+Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. Studio works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `message` | string | Yes | Your request, as you would type it in Studio. Say what the result is for, the look (subject, style, format or aspect ratio, length for video and audio) and how many results you want. Quote any exact text that must appear in an image or be spoken. |
@@ -16785,6 +16795,8 @@ If a request times out, check [Message/History](#post-studiomessagehistory) befo
 ## **POST** /Studio/Message/SendForm
 
 The same as [Message/Send](#post-studiomessagesend), as `multipart/form-data`, so you can attach files such as a product photo or a logo.
+
+Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. Studio works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. In a form, send `piiprotection` as `"true"` or `"false"` and `piimap` as a JSON string. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -16935,6 +16947,8 @@ To start a session over with a fresh memory, use [Message/ClearSession](#post-st
 ## **POST** /Studio/Message/RenameSession
 
 Sets a session's display name, the name shown in the session list on wiro.ai.
+
+Takes `piiprotection` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with `piiprotection: true` the name is stored with placeholders and the answer's `name` has the values filled in. Studio works as `"default-off"`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -22261,7 +22275,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `sessionkey` | string | No | Session identifier for conversation continuity. Defaults to `"default"`. |
 | `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. |
 | `model` | string | No | Canonical model slug to run **this turn** on (e.g. `"openai/gpt-5.6-sol"`), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in `errors[]` and the turn is **not** sent. So is a model that a [Model Access](/docs/model-access) rule for the agent blocks (code `92`): its own rule, the account's or team's rule, or the `agent` surface's rule. Omit to use the agent's configured chat model. |
-| `piiprotection` | boolean | No | Protect this message (`true`) or not (`false`). In a form, send `"true"` or `"false"`. Left out, the agent's `pii` setting decides: `"default-on"` protects, `"default-off"` doesn't. With `"always"`, `false` is ignored and the answer says `piiprotection: true`. Anything else is refused with code `108`. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `piiprotection` | boolean | No | Protect this message (`true`) or not (`false`). In a form, send `"true"` or `"false"`. Left out, the agent's `pii` setting decides: `"default-on"` protects, `"default-off"` doesn't. With `"always"`, `false` is ignored and the answer says `piiprotection: true`. Also accepted: `1` and `0`, and the words `"true"`, `"false"`, `"1"`, `"0"`, `"on"` and `"off"` in any letter case. `null` and `""` count as left out. Any other value is refused with code `108`. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only with protection on: sent when it is off, it is refused with code `108`. Leave it out to let Wiro find the personal data in `message` itself. |
 | `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. |
 
@@ -22326,7 +22340,7 @@ When `result: false`, the response shape is `{ result: false, errors: [{ code, m
 
 A deleted agent answers code `95`, `User agent not found`, with no extra fields.
 
-PII Protection adds two refusals, both with `result: false` and nothing stored or sent: code `108` for a `piiprotection` that isn't `true` or `false`, and for a `piimap` that is invalid, as `piimap is invalid: <reason>` (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says `PII Protection is off for this message`); and code `109`, `PII Protection could not be applied, so the message was not sent. Try again.` The message is never sent unprotected when protection was on.
+PII Protection adds two refusals, both with `result: false` and nothing stored or sent: code `108` for a `piiprotection` that isn't one of the accepted values, and for a `piimap` that is invalid, as `piimap is invalid: <reason>` (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says `PII Protection is off for this message`); and code `109`, `PII Protection could not be applied, so the message was not sent. Try again.` The message is never sent unprotected when protection was on.
 
 A `message` that isn't a string, such as a JSON array or object, a non-zero number, `true` or more than one non-empty `message` field in a multipart form, is refused with code `0` and `Request parameters [message] not valid.`, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, `""`, `[]`, `0` and `false` count as missing and get `Request parameter [message] required`.
 
@@ -22933,7 +22947,7 @@ Send `piiprotection: true` (or use an agent with `pii` set to `"always"`) to pro
 | `useragentguid` | string | Yes | The agent instance GUID. |
 | `sessionkey` | string | Yes | The session to name. Keys the platform keeps for its own threads (see [Message/Send](#post-useragentmessagesend)) are rejected with `"Session not found"`, same as `DeleteSession`. |
 | `name` | string | Yes | The display name. The server strips control characters, collapses whitespace, trims, and caps the result at **40 characters**. An empty string after sanitization is rejected with `request-parameter-required`. |
-| `piiprotection` | boolean | No | Protect the name (`true`) or not (`false`). Left out, the agent's `pii` setting decides, as for [Message/Send](#post-useragentmessagesend). Anything else is refused with code `108`. |
+| `piiprotection` | boolean | No | Protect the name (`true`) or not (`false`). Left out, the agent's `pii` setting decides, as for [Message/Send](#post-useragentmessagesend). Also accepted: `1` and `0`, and the words `"true"`, `"false"`, `"1"`, `"0"`, `"on"` and `"off"` in any letter case. `null` and `""` count as left out. Any other value is refused with code `108`. |
 
 > **Doubles as "create a named session".** Calling `RenameSession` with a brand-new `sessionkey`, before any `Message/Send` on it, seeds a named-but-empty session that immediately appears in [`Message/Sessions`](#post-useragentmessagesessions) with `messagecount: 0` and `lastmessage: ""`. This is the canonical way to let a user open a fresh, titled chat before they type anything.
 
@@ -22955,7 +22969,8 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/RenameSession" \
 ```json
 {
   "result": true,
-  "errors": []
+  "errors": [],
+  "name": "Password help"
 }
 ```
 

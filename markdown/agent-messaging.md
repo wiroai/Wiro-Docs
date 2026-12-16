@@ -96,7 +96,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `sessionkey` | string | No | Session identifier for conversation continuity. Defaults to `"default"`. |
 | `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. |
 | `model` | string | No | Canonical model slug to run **this turn** on (e.g. `"openai/gpt-5.6-sol"`), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in `errors[]` and the turn is **not** sent. So is a model that a [Model Access](/docs/model-access) rule for the agent blocks (code `92`): its own rule, the account's or team's rule, or the `agent` surface's rule. Omit to use the agent's configured chat model. |
-| `piiprotection` | boolean | No | Protect this message (`true`) or not (`false`). In a form, send `"true"` or `"false"`. Left out, the agent's `pii` setting decides: `"default-on"` protects, `"default-off"` doesn't. With `"always"`, `false` is ignored and the answer says `piiprotection: true`. Anything else is refused with code `108`. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `piiprotection` | boolean | No | Protect this message (`true`) or not (`false`). In a form, send `"true"` or `"false"`. Left out, the agent's `pii` setting decides: `"default-on"` protects, `"default-off"` doesn't. With `"always"`, `false` is ignored and the answer says `piiprotection: true`. Also accepted: `1` and `0`, and the words `"true"`, `"false"`, `"1"`, `"0"`, `"on"` and `"off"` in any letter case. `null` and `""` count as left out. Any other value is refused with code `108`. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only with protection on: sent when it is off, it is refused with code `108`. Leave it out to let Wiro find the personal data in `message` itself. |
 | `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. |
 
@@ -161,7 +161,7 @@ When `result: false`, the response shape is `{ result: false, errors: [{ code, m
 
 A deleted agent answers code `95`, `User agent not found`, with no extra fields.
 
-PII Protection adds two refusals, both with `result: false` and nothing stored or sent: code `108` for a `piiprotection` that isn't `true` or `false`, and for a `piimap` that is invalid, as `piimap is invalid: <reason>` (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says `PII Protection is off for this message`); and code `109`, `PII Protection could not be applied, so the message was not sent. Try again.` The message is never sent unprotected when protection was on.
+PII Protection adds two refusals, both with `result: false` and nothing stored or sent: code `108` for a `piiprotection` that isn't one of the accepted values, and for a `piimap` that is invalid, as `piimap is invalid: <reason>` (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says `PII Protection is off for this message`); and code `109`, `PII Protection could not be applied, so the message was not sent. Try again.` The message is never sent unprotected when protection was on.
 
 A `message` that isn't a string, such as a JSON array or object, a non-zero number, `true` or more than one non-empty `message` field in a multipart form, is refused with code `0` and `Request parameters [message] not valid.`, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, `""`, `[]`, `0` and `false` count as missing and get `Request parameter [message] required`.
 
@@ -768,7 +768,7 @@ Send `piiprotection: true` (or use an agent with `pii` set to `"always"`) to pro
 | `useragentguid` | string | Yes | The agent instance GUID. |
 | `sessionkey` | string | Yes | The session to name. Keys the platform keeps for its own threads (see [Message/Send](#post-useragentmessagesend)) are rejected with `"Session not found"`, same as `DeleteSession`. |
 | `name` | string | Yes | The display name. The server strips control characters, collapses whitespace, trims, and caps the result at **40 characters**. An empty string after sanitization is rejected with `request-parameter-required`. |
-| `piiprotection` | boolean | No | Protect the name (`true`) or not (`false`). Left out, the agent's `pii` setting decides, as for [Message/Send](#post-useragentmessagesend). Anything else is refused with code `108`. |
+| `piiprotection` | boolean | No | Protect the name (`true`) or not (`false`). Left out, the agent's `pii` setting decides, as for [Message/Send](#post-useragentmessagesend). Also accepted: `1` and `0`, and the words `"true"`, `"false"`, `"1"`, `"0"`, `"on"` and `"off"` in any letter case. `null` and `""` count as left out. Any other value is refused with code `108`. |
 
 > **Doubles as "create a named session".** Calling `RenameSession` with a brand-new `sessionkey`, before any `Message/Send` on it, seeds a named-but-empty session that immediately appears in [`Message/Sessions`](#post-useragentmessagesessions) with `messagecount: 0` and `lastmessage: ""`. This is the canonical way to let a user open a fresh, titled chat before they type anything.
 
@@ -790,7 +790,8 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/RenameSession" \
 ```json
 {
   "result": true,
-  "errors": []
+  "errors": [],
+  "name": "Password help"
 }
 ```
 
