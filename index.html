@@ -16022,7 +16022,7 @@ import type {
                     {
                       "label": "Response (Send)",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69\",\n  \"agenttoken\": \"Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1\",\n  \"status\": \"agent_queue\"\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69\",\n  \"agenttoken\": \"Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -17042,7 +17042,7 @@ import type {
                     {
                       "label": "Response (Send)",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb\",\n  \"status\": \"agent_queue\"\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -24940,7 +24940,7 @@ print(response.body);
 </div>
 </div>
 <p>A deleted agent answers code <code>95</code>, <code>User agent not found</code>, with no extra fields.</p>
-<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't one of the accepted values, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on.</p>
+<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't one of the accepted values, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
 <p>A <code>message</code> that isn't a string, such as a JSON array or object, a non-zero number, <code>true</code> or more than one non-empty <code>message</code> field in a multipart form, is refused with code <code>0</code> and <code>Request parameters [message] not valid.</code>, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, <code>""</code>, <code>[]</code>, <code>0</code> and <code>false</code> count as missing and get <code>Request parameter [message] required</code>.</p>
 <h3 id="unknown-or-disabled-commands">Unknown or disabled commands</h3>
 <p>While the agent is running, Wiro answers a slash command the agent doesn't run, such as <code>/status</code>, or one of its commands that is turned off in <a href="/docs/agent-overview#post-useragentupdatesettings"><code>enabledcommands</code></a>. No agent turn runs and nothing is charged, even while the agent is paused for its balance. Send answers at once:</p>
@@ -30048,7 +30048,7 @@ echo json_encode(['ok' =&gt; true]);
                     {
                       "label": "Response",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"eDcCm5yyUfIvMFspTwww49OUfgXkQt\",\n  \"status\": \"agent_queue\"\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"eDcCm5yyUfIvMFspTwww49OUfgXkQt\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -34875,7 +34875,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <li>Your own interface. Start its checkbox from <code>pii</code>: checked and locked for <code>"always"</code>, checked for <code>"default-on"</code>.</li>
 </ul>
 <p>A protected message is stored and sent with its placeholders. Send's answer tells you what happened: <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code> (how many different placeholders the message holds) and <code>piicontent</code> (the text with placeholders). Its <code>content</code> is the text you sent. You can send plain text with <code>piiprotection: true</code> and Wiro finds the personal data itself.</p>
-<p>If your own app already found the values, send the text with placeholders in <code>message</code> and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries. The numbers are yours to pick, but Wiro renumbers them, so show <code>piicontent</code> where the final placeholders matter. A map that does not fit the text is refused with code <code>108</code>, and a message that could not be protected is not sent (code <code>109</code>): try again.</p>
+<p>If your own app already found the values, send the text with placeholders in <code>message</code> and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries. The numbers are yours to pick, but Wiro renumbers them, so show <code>piicontent</code> where the final placeholders matter. A map that does not fit the text is refused with code <code>108</code>, and a message that could not be protected is not sent (code <code>109</code>): try again. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
 <pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/Message/Send&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -H &quot;x-api-key: YOUR_API_KEY&quot; \
@@ -35007,7 +35007,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <li>Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.</li>
 <li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
 <li>Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.</li>
-<li>Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, come with their placeholders on every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>. History and <a href="/docs/agent-messaging#post-useragentmessagedetail">Message/Detail</a> return them with the values: read a message that arrives with placeholders again with Message/Detail. On a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code> they keep their placeholders in History too.</li>
+<li>Messages added between turns come with their placeholders on every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>. The result of work the agent finished in the background (<code>metadata.type: "subagent"</code>) goes to the chat it belongs to, and <a href="/docs/agent-messaging#post-useragentmessagehistory">Message/History</a> returns it with the values to the people allowed to read that chat: when it arrives with placeholders, read it again with History. <a href="/docs/agent-messaging#post-useragentmessagedetail">Message/Detail</a> finds only the messages stored under your own account, and these results are stored under the agent owner's account. A Scheduled Task's report, which goes to the session the agent's latest message is in, keeps its placeholders, and on a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code> every message added between turns keeps them, in History and in Message/Detail.</li>
 <li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
 <li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>
 </ul>
