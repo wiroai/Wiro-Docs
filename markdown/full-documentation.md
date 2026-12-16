@@ -8675,7 +8675,7 @@ The flow is:
 2. **Connect** to the WebSocket and send `task_info` with your token
 3. **Wait** for `task_stream_ready`: the model is ready to receive audio
 4. **Stream** microphone audio as binary frames (client → server)
-5. **Receive** transcript text as `task_output` messages with `TRANSCRIPT_USER:` prefix
+5. **Receive** transcript text as `task_output` messages with `TRANSCRIPT_USER:` prefix (some models also send the words still being said, with `TRANSCRIPT_USER_INTERIM:`)
 6. **End** the session with `task_session_end`
 
 > **Key difference from Voice Conversation:** No binary audio is sent back from the server. All server → client messages are JSON text events.
@@ -8688,7 +8688,7 @@ The flow is:
 | Output | AI audio + transcripts | Transcript text only |
 | Direction | Bidirectional (client ↔ server) | Client → server audio, server → client text |
 | Binary frames from server | Yes (AI audio) | No (all server messages are JSON) |
-| Transcripts | `TRANSCRIPT_USER:` and `TRANSCRIPT_AI:` | `TRANSCRIPT_USER:` only |
+| Transcripts | `TRANSCRIPT_USER:` and `TRANSCRIPT_AI:` | `TRANSCRIPT_USER:` (some models add `TRANSCRIPT_USER_INTERIM:`) |
 | Use case | Interactive voice chat | Live dictation, captioning, meeting transcription |
 
 ## Run Parameters
@@ -8732,7 +8732,7 @@ During a realtime speech-to-text session, you'll receive these WebSocket events:
 | Event | Direction | Description |
 |-------|-----------|-------------|
 | `task_stream_ready` | server → client | Session is ready: start sending microphone audio |
-| `task_output` | server → client | Transcript text prefixed with `TRANSCRIPT_USER:` |
+| `task_output` | server → client | Transcript text prefixed with `TRANSCRIPT_USER:`; from some models, also the words still being said, prefixed with `TRANSCRIPT_USER_INTERIM:` |
 | `task_stream_end` | server → client | Transcription stream has ended: no more transcripts will arrive |
 | `task_cost` | server → client | Cost update: includes `turnCost`, `cumulativeCost`, and `usage` breakdown. On models priced by time, each update covers the time since the previous one. |
 | `task_session_stopped` | server → client | The server is ending the session after the turn that reached a spend limit or used up the balance: `reason` is `spend_limit` or `balance`, with `code` and `message`. The closing events follow (see Ending a Session) |
@@ -8822,6 +8822,41 @@ if (msg.type === 'task_output' &&
 ```
 
 > **Note:** Unlike voice conversation, there is no `TRANSCRIPT_AI:` prefix. All transcripts are user speech.
+
+### Words Still Being Said
+
+Some models also send the words of the current stretch of speech before they are final, as `task_output` messages with the `TRANSCRIPT_USER_INTERIM:` prefix:
+
+```json
+{
+  "type": "task_output",
+  "message": "TRANSCRIPT_USER_INTERIM:Good morning, everyone. Let's get started with"
+}
+```
+
+- Each interim message replaces the one before it. Its words can still change, so show it after the final text and never add it to the transcript.
+- It holds the newest 300 characters of the stretch, starting at a word, and comes at most once a second, only when it has changed.
+- An empty interim message (`TRANSCRIPT_USER_INTERIM:` with no text) clears it.
+- The stretch ends with a `TRANSCRIPT_USER:` message that holds its final text. Drop the interim text then.
+
+Build the transcript from `TRANSCRIPT_USER:` messages alone. A client that ignores interim messages still gets every word.
+
+```javascript
+var finalText = [];
+var interimText = '';
+
+// Inside your message handler
+if (msg.type === 'task_output' && typeof msg.message === 'string') {
+  if (msg.message.startsWith('TRANSCRIPT_USER_INTERIM:')) {
+    interimText = msg.message.substring(24).trim();
+  } else if (msg.message.startsWith('TRANSCRIPT_USER:')) {
+    finalText.push(msg.message.substring(16));
+    interimText = '';
+  }
+  console.log('Final:', finalText.join(' '));
+  console.log('Still being said:', interimText);
+}
+```
 
 ## Ending a Session
 
@@ -9192,6 +9227,7 @@ function endSession() {
   },
   "output": {
     "transcript_prefix": "TRANSCRIPT_USER:",
+    "interim_prefix": "TRANSCRIPT_USER_INTERIM: (some models)",
     "audio_playback": false,
     "server_binary_frames": false
   }
