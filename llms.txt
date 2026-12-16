@@ -876,7 +876,9 @@ Audio format: PCM Int16, 24kHz, mono. Always send 24kHz. Server resamples to mod
 
 Transcript format: `{ "type": "task_output", "message": "TRANSCRIPT_USER:<text>" }`, progressive, word-by-word. Each message is only new text (a word or a short phrase): append messages with spaces, never replace. No TRANSCRIPT_AI: prefix.
 
-Events: task_stream_ready, task_output (TRANSCRIPT_USER: prefix), task_stream_end, task_cost, task_session_stopped (a spend limit or the balance ended the session, as for Realtime Voice), task_end, task_postprocess_end.
+Interim (some models): `{ "type": "task_output", "message": "TRANSCRIPT_USER_INTERIM:<text>" }` holds the words of the current stretch that are not final yet: the newest 300 characters, starting at a word, at most once a second and only when they changed. Each one replaces the previous one, and an empty one clears it. The stretch ends with a TRANSCRIPT_USER: message holding its final text: drop the interim text then. Never add interim text to the transcript; a client that ignores interim messages still gets every word.
+
+Events: task_stream_ready, task_output (TRANSCRIPT_USER: prefix; TRANSCRIPT_USER_INTERIM: from some models), task_stream_end, task_cost, task_session_stopped (a spend limit or the balance ended the session, as for Realtime Voice), task_end, task_postprocess_end.
 
 Browse models: https://wiro.ai/models (filter by Realtime STT).
 

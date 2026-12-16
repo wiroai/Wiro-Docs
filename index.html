@@ -6802,7 +6802,7 @@ task_postprocess_end    ← success true, exitCode 0</code></pre>
                       <li><strong>Connect</strong> to the WebSocket and send <code>task_info</code> with your token</li>
                       <li><strong>Wait</strong> for <code>task_stream_ready</code>: the model is ready to receive audio</li>
                       <li><strong>Stream</strong> microphone audio as binary frames (client → server)</li>
-                      <li><strong>Receive</strong> transcript text as <code>task_output</code> messages with <code>TRANSCRIPT_USER:</code> prefix</li>
+                      <li><strong>Receive</strong> transcript text as <code>task_output</code> messages with <code>TRANSCRIPT_USER:</code> prefix (some models also send the words still being said, with <code>TRANSCRIPT_USER_INTERIM:</code>)</li>
                       <li><strong>End</strong> the session with <code>task_session_end</code></li>
                     </ol>
                     <div class="info-callout">
@@ -6845,7 +6845,7 @@ task_postprocess_end    ← success true, exitCode 0</code></pre>
                           <tr>
                             <td>Transcripts</td>
                             <td><code>TRANSCRIPT_USER:</code> and <code>TRANSCRIPT_AI:</code></td>
-                            <td><code>TRANSCRIPT_USER:</code> only</td>
+                            <td><code>TRANSCRIPT_USER:</code> (some models add <code>TRANSCRIPT_USER_INTERIM:</code>)</td>
                           </tr>
                           <tr>
                             <td>Use case</td>
@@ -6909,7 +6909,7 @@ ws.onopen = function() {
                           <tr>
                             <td><code>task_output</code></td>
                             <td>server → client</td>
-                            <td>Transcript text prefixed with <code>TRANSCRIPT_USER:</code></td>
+                            <td>Transcript text prefixed with <code>TRANSCRIPT_USER:</code>; from some models, also the words still being said, prefixed with <code>TRANSCRIPT_USER_INTERIM:</code></td>
                           </tr>
                           <tr>
                             <td><code>task_stream_end</code></td>
@@ -7043,6 +7043,34 @@ if (msg.type === 'task_output' &amp;&amp;
                     <div class="info-callout">
                       <p><strong>Note:</strong> Unlike voice conversation, there is no <code>TRANSCRIPT_AI:</code> prefix. All transcripts are user speech.</p>
                     </div>
+
+                    <h3>Words Still Being Said</h3>
+                    <p>Some models also send the words of the current stretch of speech before they are final, as <code>task_output</code> messages with the <code>TRANSCRIPT_USER_INTERIM:</code> prefix:</p>
+                    <pre><code>{
+  "type": "task_output",
+  "message": "TRANSCRIPT_USER_INTERIM:Good morning, everyone. Let's get started with"
+}</code></pre>
+                    <ul>
+                      <li>Each interim message replaces the one before it. Its words can still change, so show it after the final text and never add it to the transcript.</li>
+                      <li>It holds the newest 300 characters of the stretch, starting at a word, and comes at most once a second, only when it has changed.</li>
+                      <li>An empty interim message (<code>TRANSCRIPT_USER_INTERIM:</code> with no text) clears it.</li>
+                      <li>The stretch ends with a <code>TRANSCRIPT_USER:</code> message that holds its final text. Drop the interim text then.</li>
+                    </ul>
+                    <p>Build the transcript from <code>TRANSCRIPT_USER:</code> messages alone. A client that ignores interim messages still gets every word.</p>
+                    <pre><code>var finalText = [];
+var interimText = '';
+
+// Inside your message handler
+if (msg.type === 'task_output' &amp;&amp; typeof msg.message === 'string') {
+  if (msg.message.startsWith('TRANSCRIPT_USER_INTERIM:')) {
+    interimText = msg.message.substring(24).trim();
+  } else if (msg.message.startsWith('TRANSCRIPT_USER:')) {
+    finalText.push(msg.message.substring(16));
+    interimText = '';
+  }
+  console.log('Final:', finalText.join(' '));
+  console.log('Still being said:', interimText);
+}</code></pre>
                   </section>
 
                   <section id="realtime-stt-end-session">
@@ -7101,7 +7129,7 @@ if (msg.type === 'task_output' &amp;&amp;
                     {
                       "label": "Format",
                       "language": "json",
-                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": {\n    \"direction\": \"client \u2192 server only\",\n    \"format\": \"tasktoken|pcm_audio_data\"\n  },\n  \"example_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending audio\",\n    \"task_stream_end\": \"Transcription stream ended\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_output\": \"TRANSCRIPT_USER:<transcribed text>\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_end\": \"Send to end session\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete \u2014 safe to close\"\n  },\n  \"output\": {\n    \"transcript_prefix\": \"TRANSCRIPT_USER:\",\n    \"audio_playback\": false,\n    \"server_binary_frames\": false\n  }\n}"
+                      "code": "{\n  \"audio_format\": {\n    \"codec\": \"PCM\",\n    \"bit_depth\": \"16-bit Int16\",\n    \"sample_rate\": 24000,\n    \"channels\": 1,\n    \"byte_order\": \"little-endian\"\n  },\n  \"binary_frame\": {\n    \"direction\": \"client \u2192 server only\",\n    \"format\": \"tasktoken|pcm_audio_data\"\n  },\n  \"example_chunk\": {\n    \"samples\": 4800,\n    \"duration_ms\": 200,\n    \"bytes\": 9600\n  },\n  \"events\": {\n    \"task_stream_ready\": \"Start sending audio\",\n    \"task_stream_end\": \"Transcription stream ended\",\n    \"task_cost\": \"Cost per turn + cumulative\",\n    \"task_output\": \"TRANSCRIPT_USER:<transcribed text>\",\n    \"task_session_stopped\": \"A spend limit or the balance is ending the session\",\n    \"task_session_end\": \"Send to end session\",\n    \"task_end\": \"Server ended session\",\n    \"task_postprocess_end\": \"Post-processing complete \u2014 safe to close\"\n  },\n  \"output\": {\n    \"transcript_prefix\": \"TRANSCRIPT_USER:\",\n    \"interim_prefix\": \"TRANSCRIPT_USER_INTERIM: (some models)\",\n    \"audio_playback\": false,\n    \"server_binary_frames\": false\n  }\n}"
                     }
                   ]
                 </script>
