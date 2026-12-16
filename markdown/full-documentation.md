@@ -24168,7 +24168,7 @@ Connect to this URL after calling the [Message / Send](/docs/agent-messaging) en
 
 No API key or auth header is required on the WebSocket itself. Authorization is enforced via the `agenttoken`, which is issued by `POST /UserAgent/Message/Send` against your API key and is scoped to a single message run. To follow a whole session instead, use the `sessiontoken` from `Message/History`; see [Following a session](#following-a-session). To follow an agent's Scheduled Tasks and other background runs, use a `runstreamtoken`; see [Following an agent's background runs](#following-an-agents-background-runs). The agent's live Screen has a socket of its own, opened with a one-time `screenToken`; see [Screen and Take Control in Your App](/docs/agent-chat-integration#screen-and-take-control-in-your-app).
 
-Frames carry the text the way the person who sent the message reads it. When PII Protection was on for that message, personal data in `output`, in the timeline's text and in the final answer is filled in with its values, never shown as `[KIND_N]` placeholders. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+The frames of a message's own turn, on its `agenttoken`, carry the text the way the person who sent the message reads it: when PII Protection was on for that message, personal data in `output`, in the timeline's text and in the final answer has its values filled in. Frames you get by [following a session](#following-a-session) keep their `[KIND_N]` placeholders. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 ## Connection Flow
 
@@ -29451,9 +29451,10 @@ The 22 kinds of personal data, each written as `[KIND_N]` with N from 1 to 9999:
 
 What it covers, and what it does not:
 
-- Covered: the text of messages and session names you send with the protection on, and the history, answers and sockets that return them to the people allowed to read that chat.
+- Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.
 - A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
 - Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.
+- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by [following a session](/docs/agent-websocket#following-a-session).
 - A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
 - A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
 

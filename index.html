@@ -27570,7 +27570,7 @@ func main() {
 </code></pre>
 <p>Connect to this URL after calling the <a href="/docs/agent-messaging">Message / Send</a> endpoint. Use the <code>agenttoken</code> from the send response to subscribe to the agent session. This is the same WebSocket server used for model tasks, so you can subscribe to both task events (<code>task_info</code>) and agent events (<code>agent_info</code>) on the same connection.</p>
 <p>No API key or auth header is required on the WebSocket itself. Authorization is enforced via the <code>agenttoken</code>, which is issued by <code>POST /UserAgent/Message/Send</code> against your API key and is scoped to a single message run. To follow a whole session instead, use the <code>sessiontoken</code> from <code>Message/History</code>; see <a href="#following-a-session">Following a session</a>. To follow an agent's Scheduled Tasks and other background runs, use a <code>runstreamtoken</code>; see <a href="#following-an-agents-background-runs">Following an agent's background runs</a>. The agent's live Screen has a socket of its own, opened with a one-time <code>screenToken</code>; see <a href="/docs/agent-chat-integration#screen-and-take-control-in-your-app">Screen and Take Control in Your App</a>.</p>
-<p>Frames carry the text the way the person who sent the message reads it. When PII Protection was on for that message, personal data in <code>output</code>, in the timeline's text and in the final answer is filled in with its values, never shown as <code>[KIND_N]</code> placeholders. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>The frames of a message's own turn, on its <code>agenttoken</code>, carry the text the way the person who sent the message reads it: when PII Protection was on for that message, personal data in <code>output</code>, in the timeline's text and in the final answer has its values filled in. Frames you get by <a href="#following-a-session">following a session</a> keep their <code>[KIND_N]</code> placeholders. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <h2 id="connection-flow">Connection Flow</h2>
 <ol>
 <li><strong>Connect</strong>: open a WebSocket connection to <code>wss://socket.wiro.ai/v1</code>.</li>
@@ -34967,9 +34967,10 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 </div>
 <p>What it covers, and what it does not:</p>
 <ul>
-<li>Covered: the text of messages and session names you send with the protection on, and the history, answers and sockets that return them to the people allowed to read that chat.</li>
+<li>Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.</li>
 <li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
 <li>Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.</li>
+<li>Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>.</li>
 <li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
 <li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>
 </ul>

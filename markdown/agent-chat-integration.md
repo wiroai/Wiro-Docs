@@ -272,9 +272,10 @@ The 22 kinds of personal data, each written as `[KIND_N]` with N from 1 to 9999:
 
 What it covers, and what it does not:
 
-- Covered: the text of messages and session names you send with the protection on, and the history, answers and sockets that return them to the people allowed to read that chat.
+- Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.
 - A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
 - Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.
+- Messages added between turns, such as a scheduled report or the result of work the agent finished in the background, keep their placeholders, in History too. So does every frame you get by [following a session](/docs/agent-websocket#following-a-session).
 - A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
 - A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
 
