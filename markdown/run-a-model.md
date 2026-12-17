@@ -57,6 +57,7 @@ A text model can do its work without seeing the personal data in a run. Send `pi
 - Names and addresses are checked in the first 50,000 characters of a run's text, and `piiwarning` says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.
 - The values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder.
+- Each turn asks for protection itself: send `piiprotection: true` on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection: true` in Task/Detail, Task/List, `/sync` and the webhook.
 - Left out or `false`, the run works as before.
 
 A protected run's answer adds `piiprotection: true`, `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
