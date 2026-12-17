@@ -30,6 +30,8 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and `Task/Detail` returns its result. Any 2xx answer counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
+| `piiprotection` | boolean | No | Text models only. `true` keeps the personal data in the run's text away from the model. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piimap` | array or string | No | With `piiprotection: true` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
 > **URL inputs must be public too.** When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public `http(s)` address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see [Run Errors](/docs/error-reference#error-run).
 
@@ -45,6 +47,34 @@ A successful run returns a task ID and a WebSocket access token:
   "socketaccesstoken": "eDcCm5yyUfIvMFspTwww49OUfgXkQt"
 }
 ```
+
+## PII Protection
+
+A text model can do its work without seeing the personal data in a run. Send `piiprotection: true` and Wiro swaps each personal value in the run's text for a placeholder such as `[PERSON_1]` or `[EMAIL_2]` before the task is stored or sent on. The model reads and writes placeholders. You read the task back with the values filled in.
+
+- Models: those whose [Tool/Detail](/docs/models#model-detail) answer has `piiprotection: true`. Any other model refuses the field before a task exists.
+- What is checked: the model's `text` and `textarea` inputs, except one that holds only a URL, and the text in `messages` and `toolOutputs`. Files and pictures go to the model as they are.
+- Names and addresses are checked in the first 50,000 characters of a run's text, and `piiwarning` says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.
+- The values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders.
+- A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder.
+- Left out or `false`, the run works as before.
+
+A protected run's answer adds `piiprotection: true`, `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "taskid": "2222",
+  "socketaccesstoken": "kT3pW8vLx2QmZr7NcY5aHd9FsJ4bGu",
+  "piiprotection": true,
+  "piimasked": 2
+}
+```
+
+If your app already found the values, send the text with placeholders and list them in `piimap`, as `{ placeholder, kind, value }` entries: up to 200, of the 22 kinds [agent messages](/docs/agent-chat-integration#pii-protection) use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send `piiprotection` as `"true"` and `piimap` as a JSON string.
+
+A refused run has code `120` and nothing runs: `piiprotection must be true or false`, `piimap is invalid: <reason>` (also when protection is off and `piimap` has entries), `PII Protection works with text models only. Nothing was run.`, `PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.`, `PII Protection could not read this run's messages. Nothing was run.` and `PII Protection could not be applied, so nothing was run. Try again.`
 
 ## Direct LLM turns and tool calls
 

@@ -1353,6 +1353,8 @@
   }]
 }</code></pre>
 
+                    <p>A text model that takes <a href="/docs/run-a-model#run-pii-protection">PII Protection</a> on Run also has <code>"piiprotection": true</code>. Other models leave the field out.</p>
+
                     <h3>Samples</h3>
                     <p>Each item in <code>samples</code> is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. <code>Tool/List</code> returns <code>samples</code> in the same shape.</p>
                     <div class="docs-comparison-table">
@@ -1531,6 +1533,18 @@
                               <td><span class="param-required">No</span></td>
                               <td class="param-desc">Override the default project for billing (if you have multiple projects)</td>
                             </tr>
+                            <tr>
+                              <td><code class="param-name">piiprotection</code></td>
+                              <td><span class="param-type">boolean</span></td>
+                              <td><span class="param-required">No</span></td>
+                              <td class="param-desc">Text models only. <code>true</code> keeps the personal data in the run's text away from the model. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                            </tr>
+                            <tr>
+                              <td><code class="param-name">piimap</code></td>
+                              <td><span class="param-type">array or string</span></td>
+                              <td><span class="param-required">No</span></td>
+                              <td class="param-desc">With <code>piiprotection: true</code> only: the placeholders your app already put in the text, as <code>{ placeholder, kind, value }</code> entries (in a form, a JSON string). See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                            </tr>
                           </tbody>
                         </table>
                       </div>
@@ -1549,6 +1563,30 @@
   "taskid": "2221",
   "socketaccesstoken": "eDcCm5yyUfIvMFspTwww49OUfgXkQt"
 }</code></pre>
+                  </section>
+
+                  <section id="run-pii-protection">
+                    <h2>PII Protection</h2>
+                    <p>A text model can do its work without seeing the personal data in a run. Send <code>piiprotection: true</code> and Wiro swaps each personal value in the run's text for a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code> before the task is stored or sent on. The model reads and writes placeholders. You read the task back with the values filled in.</p>
+                    <ul>
+                      <li>Models: those whose <a href="/docs/models#model-detail">Tool/Detail</a> answer has <code>piiprotection: true</code>. Any other model refuses the field before a task exists.</li>
+                      <li>What is checked: the model's <code>text</code> and <code>textarea</code> inputs, except one that holds only a URL, and the text in <code>messages</code> and <code>toolOutputs</code>. Files and pictures go to the model as they are.</li>
+                      <li>Names and addresses are checked in the first 50,000 characters of a run's text, and <code>piiwarning</code> says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.</li>
+                      <li>The values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, <a href="/docs/run-a-model#run-sync"><code>/sync</code></a> and the <code>callbackUrl</code> webhook. Anything else that reads the task keeps the placeholders.</li>
+                      <li>A turn that continues a run, by <code>session_id</code> or <code>previousTaskToken</code>, gives the same value the same placeholder.</li>
+                      <li>Left out or <code>false</code>, the run works as before.</li>
+                    </ul>
+                    <p>A protected run's answer adds <code>piiprotection: true</code>, <code>piimasked</code> (how many different placeholders the run's text holds) and, when it applies, <code>piiwarning</code>:</p>
+                    <pre><code>{
+  "result": true,
+  "errors": [],
+  "taskid": "2222",
+  "socketaccesstoken": "kT3pW8vLx2QmZr7NcY5aHd9FsJ4bGu",
+  "piiprotection": true,
+  "piimasked": 2
+}</code></pre>
+                    <p>If your app already found the values, send the text with placeholders and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries: up to 200, of the 22 kinds <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send <code>piiprotection</code> as <code>"true"</code> and <code>piimap</code> as a JSON string.</p>
+                    <p>A refused run has code <code>120</code> and nothing runs: <code>piiprotection must be true or false</code>, <code>piimap is invalid: &lt;reason&gt;</code> (also when protection is off and <code>piimap</code> has entries), <code>PII Protection works with text models only. Nothing was run.</code>, <code>PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.</code>, <code>PII Protection could not read this run's messages. Nothing was run.</code> and <code>PII Protection could not be applied, so nothing was run. Try again.</code></p>
                   </section>
 
                   <section id="run-llm-tools">
@@ -12127,6 +12165,8 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       </tbody>
                     </table>
                     <p>For long generations, <code>run_model</code> returns the existing task ID and token when its wait ends. The assistant continues with <code>wait_for_task</code>; calling <code>run_model</code> again would start a separate billable task.</p>
+
+                    <p>With <code>pii_protection: true</code>, <code>run_model</code> and <code>send_agent_message</code> keep the personal data in the text away from the model, as <a href="/docs/run-a-model#run-pii-protection">Run</a> and <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> do: the model gets placeholders, and the answer you read carries the values. <code>run_model</code> takes it for text models only. Left out, a model run is not protected and an agent message follows the agent's own setting.</p>
 
                     <h3>Workflows</h3>
                     <p>A workflow chains models and built-in utility steps into one graph with its own inputs and outputs. Every model step is charged like a normal model run when it finishes. Wiro fills a model input you leave out with the model's default, so the save result lists what it filled, and a graph can be at most 40 KB of JSON. The API behind these tools is described on the <a href="/docs/workflows">Workflows</a> page.</p>
@@ -35006,7 +35046,8 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <ul>
 <li>Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.</li>
 <li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
-<li>Not covered: files you attach (their contents and names), voice calls, and messages that reach the agent from Telegram, Slack or Discord. Text the agent reads on its own, such as a web page or a tool's result, is not changed.</li>
+<li>Covered too: what the tools the agent calls during a protected turn give back, such as a connector's answer or a web page it reads. Their text reaches the model with placeholders: a value the chat already has keeps its placeholder, and a new one gets its own, shown with its value to the people allowed to read that chat. When a result cannot be checked, the model gets a short note in its place instead of the result.</li>
+<li>Not covered: files you attach (their contents and names), pictures, voice calls, the turns of Scheduled Tasks, and messages that reach the agent from Telegram, Slack or Discord.</li>
 <li>Messages added between turns come with their placeholders on every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>. The result of work the agent finished in the background (<code>metadata.type: "subagent"</code>) goes to the chat it belongs to, and <a href="/docs/agent-messaging#post-useragentmessagehistory">Message/History</a> returns it with the values to the people allowed to read that chat: when it arrives with placeholders, read it again with History. <a href="/docs/agent-messaging#post-useragentmessagedetail">Message/Detail</a> finds only the messages stored under your own account, and these results are stored under the agent owner's account. A Scheduled Task's report, which goes to the session the agent's latest message is in, keeps its placeholders, and on a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code> every message added between turns keeps them, in History and in Message/Detail.</li>
 <li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
 <li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>

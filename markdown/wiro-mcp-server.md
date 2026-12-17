@@ -680,6 +680,13 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
+With `pii_protection: true`, `run_model` and `send_agent_message` keep the
+personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and
+[agent messages](/docs/agent-chat-integration#pii-protection) do: the model
+gets placeholders, and the answer you read carries the values. `run_model`
+takes it for text models only. Left out, a model run is not protected and an
+agent message follows the agent's own setting.
+
 ### Workflows
 
 A workflow chains models and built-in utility steps into one graph with its own
