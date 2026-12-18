@@ -13,6 +13,7 @@
 - [Introduction](https://wiro.ai/docs/introduction): Platform overview and getting started
 - [Authentication](https://wiro.ai/docs/authentication): API key and HMAC signature auth methods
 - [Run a Model](https://wiro.ai/docs/run-a-model): Start asynchronous model tasks or wait for finite completion through `/sync`
+- [PII Protection](https://wiro.ai/docs/pii-protection): Where personal data is at each PII Protection level (off, ai, client, live), with an image model example
 - [Direct LLM Gateway](https://wiro.ai/docs/completions-api): Use Wiro LLMs through OpenAI Chat/Responses, Anthropic Messages, OpenRouter-style model discovery, and OpenAI/Anthropic Files compatibility on `llm.wiro.ai`
 - [Tasks](https://wiro.ai/docs/tasks): Track model runs, check status, get outputs, list tasks and the surface each came in on
 - [WebSocket](https://wiro.ai/docs/websocket): Real-time task lifecycle and cumulative LLM segment snapshots
@@ -135,6 +136,7 @@ POST /Tool/Detail
 ```
 
 A model that takes PII Protection on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`; other models leave the field out.
+A protected task (Task/Detail, Task/List, /sync, the callback) says the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`; any other task leaves the field out.
 
 Returns model info including `parameters` array with input definitions (types: text, textarea, select, range, fileinput, multifileinput, combinefileinput).
 

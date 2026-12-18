@@ -1583,6 +1583,8 @@
                   <section id="run-pii-protection">
                     <h2>PII Protection</h2>
                     <p>A text model can do its work without seeing the personal data in a run. Send <code>piiprotection</code> with a level and Wiro swaps each personal value in the run's text for a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code> before the task is stored or sent on. The model reads and writes placeholders. The level says who keeps the values:</p>
+                    <p>See <a href="/docs/pii-protection" class="docs-link">PII Protection</a> for where your data is at each level, with an image model example.</p>
+                    <p>Task/Detail, Task/List, <code>/sync</code> and the callback tag a protected task with the level it took: <code>"piiprotection": "ai"</code>, <code>"client"</code> or <code>"live"</code>. Any other task leaves the field out.</p>
                     <ul>
                       <li><code>"off"</code>: nothing is hidden. A run that leaves the field out goes at <code>"off"</code>.</li>
                       <li><code>"ai"</code>: the model reads <code>[KIND_N]</code> placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.</li>
@@ -1893,6 +1895,126 @@ data: {
               </div>
 
               <!-- ==================== DIRECT LLM GATEWAY ==================== -->
+              <div class="docs-page-section" data-page="pii-protection" style="display: none">
+                <article class="docs-section">
+                  <div class="docs-section-md-row"><span>This section as Markdown:</span> <a href="/docs/markdown/pii-protection.md" target="_blank" class="docs-section-md-btn">View</a> <a href="/docs/markdown/pii-protection.md" download class="docs-section-md-btn">Download</a></div>
+                  <h1>PII Protection</h1>
+                  <p class="section-subtitle">Keep the personal data in your text away from the model. Pick one of four levels; this page shows where your data is at each one.</p>
+
+                  <section id="pii-protection-what">
+                    <h2>What it hides</h2>
+                    <p>Names, email addresses, phone numbers, addresses, and ID or card numbers in the text you send. Each one reaches the model as a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code>. Files and images are not checked, and a field that holds only a number or a link, such as a seed, is left as it is.</p>
+                    <p>It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send <code>piiprotection</code> with the level; see <a href="/docs/run-a-model#run-pii-protection" class="docs-link">Run a Model</a>. Your task history tags every protected run with its level.</p>
+                  </section>
+
+                  <section id="pii-protection-levels">
+                    <h2>Where your data is, at each level</h2>
+                    <p>Your text passes three places: your browser, Wiro, and the model. Here is where the name in <em>"A small birthday card with balloons for Maya Lopez"</em> is at each level. Amber is the name itself; green is the placeholder that stands in for it.</p>
+                    <div class="pii-levels">
+                      <div class="pii-level">
+                        <div class="pii-level-head"><span class="pii-level-name">Off</span> <code>"off"</code></div>
+                        <p class="pii-level-desc">Your text goes as you wrote it. The model reads the name.</p>
+                        <div class="pii-flow">
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Your browser</span><span class="pii-chip is-value">Maya Lopez</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Wiro</span><span class="pii-chip is-value">Maya Lopez</span><span class="pii-flow-note">Stores the run as you sent it.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">The model</span><span class="pii-chip is-value">Maya Lopez</span></div>
+                        </div>
+                      </div>
+                      <div class="pii-level">
+                        <div class="pii-level-head"><span class="pii-level-name">Hide from AI</span> <code>"ai"</code></div>
+                        <p class="pii-level-desc">The model gets a placeholder. Wiro keeps the name and puts it back in your results.</p>
+                        <div class="pii-flow">
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Your browser</span><span class="pii-chip is-value">Maya Lopez</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Wiro</span><span class="pii-chip is-value">Maya Lopez</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Swaps the name for a placeholder before anything is stored, and keeps it for you and your team.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">The model</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Never sees the name.</span></div>
+                        </div>
+                      </div>
+                      <div class="pii-level">
+                        <div class="pii-level-head"><span class="pii-level-name">This Browser Only</span> <code>"client"</code></div>
+                        <p class="pii-level-desc">The name never leaves this browser. Wiro and the model get the placeholder.</p>
+                        <div class="pii-flow">
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Your browser</span><span class="pii-chip is-value">Maya Lopez</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Swaps the name before sending, and keeps it here to show it in your results.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Wiro</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Never sees the name.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">The model</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Never sees the name.</span></div>
+                        </div>
+                      </div>
+                      <div class="pii-level">
+                        <div class="pii-level-head"><span class="pii-level-name">Live Only</span> <code>"live"</code></div>
+                        <p class="pii-level-desc">The name never leaves this browser, and nothing keeps it.</p>
+                        <div class="pii-flow">
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Your browser</span><span class="pii-chip is-value">Maya Lopez</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Swaps the name before sending. It shows only while this page is open; after a reload you see the placeholder.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">Wiro</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Never sees the name.</span></div>
+                          <span class="pii-flow-arrow" aria-hidden="true">&rarr;</span>
+                          <div class="pii-flow-stop"><span class="pii-flow-place">The model</span><span class="pii-chip is-placeholder">[PERSON_1]</span><span class="pii-flow-note">Never sees the name.</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section id="pii-protection-example">
+                    <h2>An example with an image model</h2>
+                    <p>The same prompt, run on an image model at each level. The model draws what it got.</p>
+                    <div class="pii-examples">
+                      <figure><img src="assets/pii-protection/off.jpg" alt="A birthday card that reads Happy Birthday Maya Lopez, with balloons" width="720" height="402" loading="lazy" /><figcaption><strong>Off</strong>The model got the name and drew it.</figcaption></figure>
+                      <figure><img src="assets/pii-protection/ai.jpg" alt="A birthday card that reads Happy Birthday! [PERSON_7704], with balloons and a cake" width="720" height="402" loading="lazy" /><figcaption><strong>Hide from AI</strong>The model got [PERSON_7704] and drew it. Your history shows the prompt with the name.</figcaption></figure>
+                      <figure><img src="assets/pii-protection/client.jpg" alt="A birthday card that reads Happy Birthday [PERSON_6639], with balloons" width="720" height="402" loading="lazy" /><figcaption><strong>This Browser Only</strong>Wiro and the model got [PERSON_6639]. Only this browser shows the name.</figcaption></figure>
+                      <figure><img src="assets/pii-protection/live.jpg" alt="A birthday card that reads Happy Birthday PERSON_5015, with balloons" width="720" height="402" loading="lazy" /><figcaption><strong>Live Only</strong>The model got [PERSON_5015]. After a reload the prompt shows the placeholder too.</figcaption></figure>
+                    </div>
+                    <div class="info-callout">An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows.</div>
+                  </section>
+
+                  <section id="pii-protection-keeps">
+                    <h2>What each level keeps</h2>
+                    <div class="status-table-wrapper">
+                      <table class="status-table">
+                        <thead>
+                          <tr>
+                            <th>Level</th>
+                            <th>The model gets</th>
+                            <th>Wiro keeps</th>
+                            <th>Your results show</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Off <code>"off"</code></td>
+                            <td>Your text as written</td>
+                            <td>Your text as written</td>
+                            <td>Your text</td>
+                          </tr>
+                          <tr>
+                            <td>Hide from AI <code>"ai"</code></td>
+                            <td>Placeholders</td>
+                            <td>The values, to put them back for you</td>
+                            <td>The values, for you and your team</td>
+                          </tr>
+                          <tr>
+                            <td>This Browser Only <code>"client"</code></td>
+                            <td>Placeholders</td>
+                            <td>Placeholders only</td>
+                            <td>The values in this browser, placeholders anywhere else</td>
+                          </tr>
+                          <tr>
+                            <td>Live Only <code>"live"</code></td>
+                            <td>Placeholders</td>
+                            <td>Placeholders only</td>
+                            <td>The values while the page is open, placeholders after a reload</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>On an agent, Hide from AI still lets the agent's connectors use the values, for example to send an email. At the two browser levels the agent cannot use them; send a value it should use at Hide from AI.</p>
+                  </section>
+                </article>
+              </div>
+
               <div class="docs-page-section" data-page="completions-api" style="display: none">
                 <article class="docs-section">
                   <div class="docs-section-md-row"><span>This section as Markdown:</span> <a href="/docs/markdown/completions-api.md" target="_blank" class="docs-section-md-btn">View</a> <a href="/docs/markdown/completions-api.md" download class="docs-section-md-btn">Download</a></div>
