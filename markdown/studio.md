@@ -59,7 +59,7 @@ Returns the wallet check, the chat models Studio can use and the project Studio 
 | `project.current` | object \| null | The project Studio works on, `{ "id", "name" }` with `id` as a string (see [Costs](#costs)). With an API key, the key's own project. Signed in, the workspace's Studio project, or `null` until the workspace has one: the first Studio or Workflow Agent message from wiro.ai creates it. |
 | `project.options` | object[] | The projects you can make the Studio project with [ProjectSet](#post-studioprojectset), each `{ "id", "name" }`, newest first, at most 100. Signed in to a personal workspace, your personal projects; in a team, every team project for a team admin or the organization owner, and none for other members. Always `[]` with an API key. ProjectSet also takes any other project of the workspace by its `id`. |
 | `project.canchange` | boolean | `true` when you can change the Studio project. `false` for team members who are not admins, and with an API key. |
-| `pii` | string | The PII Protection policy of the chat, always `"default-off"`: a message is protected when it sends `piiprotection: true`. Wiro's own chat shows its checkbox, unchecked, when this field is there. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `pii` | object | The PII Protection setting of the chat, always `{ "default": "off", "minimum": "off" }`: a message is protected only when it sends a `piiprotection` level above `"off"`. Wiro's own chat starts at off when this field is there. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `title` | string | The agent's name. |
 | `status` | number | Always `4`. |
 
@@ -106,7 +106,7 @@ The response also carries fields that Wiro's own apps use. Ignore the ones not l
     "options": [],
     "canchange": false
   },
-  "pii": "default-off"
+  "pii": { "default": "off", "minimum": "off" }
 }
 ```
 
@@ -193,7 +193,7 @@ A refusal comes back with `result: false` and code `0`:
 
 Sends a message to Studio. It returns at once with the turn's `messageguid` and `agenttoken`; the reply arrives on the WebSocket and in [Message/Detail](#post-studiomessagedetail).
 
-Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. Studio works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields, and at `"client"` and `"live"` `piinames` and `piiadded`. Studio works as `{ "default": "off", "minimum": "off" }`, always: a message is protected only when it sends a `piiprotection` level above `"off"`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -212,8 +212,8 @@ To attach files, use [Message/SendForm](#post-studiomessagesendform).
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
   "status": "agent_queue",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```
@@ -244,7 +244,7 @@ If a request times out, check [Message/History](#post-studiomessagehistory) befo
 
 The same as [Message/Send](#post-studiomessagesend), as `multipart/form-data`, so you can attach files such as a product photo or a logo.
 
-Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. Studio works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. In a form, send `piiprotection` as `"true"` or `"false"` and `piimap` as a JSON string. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields, and at `"client"` and `"live"` `piinames` and `piiadded`. Studio works as `{ "default": "off", "minimum": "off" }`, always: a message is protected only when it sends a `piiprotection` level above `"off"`. In a form, send `piiprotection` as the level word and `piimap` and `piinew` as JSON strings. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -396,7 +396,7 @@ To start a session over with a fresh memory, use [Message/ClearSession](#post-st
 
 Sets a session's display name, the name shown in the session list on wiro.ai.
 
-Takes `piiprotection` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with `piiprotection: true` the name is stored with placeholders and the answer's `name` has the values filled in. Studio works as `"default-off"`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection` and `piinew` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with a level above `"off"` the name is stored with placeholders. At `"ai"` the answer's `name` has the values filled in; at `"client"` and `"live"` it has the placeholders and the answer adds `piinames` and `piiadded`. Studio works as `{ "default": "off", "minimum": "off" }`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -752,8 +752,8 @@ func main() {
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
   "status": "agent_queue",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```

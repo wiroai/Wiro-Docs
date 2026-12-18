@@ -135,8 +135,8 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
   "status": "agent_queue",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```
@@ -207,17 +207,22 @@ In both cases nothing runs and nothing is charged. Show the sentence as it is, o
 
 ### PII Protection
 
-An agent can keep personal data away from its AI model. When protection is on for a message, Wiro swaps each personal value in it for a placeholder such as `[PERSON_4821]` or `[EMAIL_17]` before the agent's AI model sees it. The model works with the placeholders and never gets the values. Everything else gets them back: your chat, the history you read, the answer and the callback you receive, and the connectors the agent calls on your behalf.
+An agent can keep personal data away from its AI model. A message goes at one of four levels. Above `"off"`, Wiro swaps each personal value in it for a placeholder such as `[PERSON_4821]` or `[EMAIL_17]` before the agent's AI model sees it. The model works with the placeholders and never gets the values. The level says who keeps them:
 
-Three things set it:
+- `"off"`: nothing is hidden.
+- `"ai"`: the AI model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in for the people who may read the chat (your chat, the history you read, the answer and the callback you receive) and for the connectors the agent calls on your behalf.
+- `"client"`: the model reads placeholders and Wiro keeps no value. The caller's own client masks the text before sending, keeps the values and fills them into what it shows.
+- `"live"`: like `"client"`, but the client keeps the values only while its page is open, so a reload shows placeholders.
 
-- The agent's `pii` setting, written with [`UpdateSettings`](/docs/agent-overview#post-useragentupdatesettings) and read back on `UserAgent/Detail`: `"always"`, `"default-on"` or `"default-off"` (the default).
-- The `piiprotection` field of [`Message/Send`](/docs/agent-messaging#post-useragentmessagesend). Left out, the setting decides. With `"always"`, `false` is ignored and the answer says `piiprotection: true`.
-- Your own interface. Start its checkbox from `pii`: checked and locked for `"always"`, checked for `"default-on"`.
+Three things set the level:
 
-A protected message is stored and sent with its placeholders. Send's answer tells you what happened: `piiprotection`, `piipolicy`, `piimasked` (how many different placeholders the message holds) and `piicontent` (the text with placeholders). Its `content` is the text you sent. You can send plain text with `piiprotection: true` and Wiro finds the personal data itself.
+- The agent's `pii` setting, written with [`UpdateSettings`](/docs/agent-overview#post-useragentupdatesettings) and read back on `UserAgent/Detail`: `{ "default": level, "minimum": level }`. The default is the level of a message that names none, the minimum is the lowest level any message may use, and the default is never below the minimum. An agent with no setting reads `{ "default": "off", "minimum": "off" }`, and so do Studio and the Workflow Agent, always.
+- The `piiprotection` field of [`Message/Send`](/docs/agent-messaging#post-useragentmessagesend), [`RenameSession`](/docs/agent-messaging#post-useragentmessagerenamesession) and the Studio and Workflow Agent sends: `"off"`, `"ai"`, `"client"` or `"live"`, as JSON or as the same word in a form. Left out, the agent's default decides. A level below the agent's minimum is raised to the minimum, and the answer says the level applied. `true` and `false` are refused with code `108`: `piiprotection must be off, ai, client or live`.
+- Your own interface. Start its level picker from `pii.default`, and offer no level below `pii.minimum`.
 
-If your own app already found the values, send the text with placeholders in `message` and list them in `piimap`, as `{ placeholder, kind, value }` entries. The numbers are yours to pick, but Wiro renumbers them, so show `piicontent` where the final placeholders matter. A map that does not fit the text is refused with code `108`, and a message that could not be protected is not sent (code `109`): try again. Code `109` also comes as `Could not read this agent's PII Protection setting. Send it again.` when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.
+A protected message is stored and sent with its placeholders. Send's answer tells you what happened: `piiprotection` (the level applied, as a string), `piipolicy` (the agent's setting, `{ "default": ..., "minimum": ... }`), `piimasked` (how many different placeholders the message holds) and `piicontent` (the text with placeholders). Its `content` is the text you sent at `"ai"`, and the same text as `piicontent` at `"client"` and `"live"`, where Wiro has no value to fill in. At `"ai"` you can send plain text and Wiro finds the personal data itself.
+
+At `"ai"`, if your own app already found the values, send the text with placeholders in `message` and list them in `piimap`, as `{ placeholder, kind, value }` entries. The numbers are yours to pick, but Wiro renumbers them, so show `piicontent` where the final placeholders matter. A map that does not fit the text is refused with code `108`, and so is a `piimap` at `"client"` or `"live"`, where the values stay with you (see [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live)). A message that could not be protected is not sent (code `109`): try again. Code `109` also comes as `Could not read this agent's PII Protection setting. Send it again.` when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
@@ -227,7 +232,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
     "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
     "message": "Email Ayse Demir at ayse@example.com about her invoice.",
     "sessionkey": "customer-42",
-    "piiprotection": true
+    "piiprotection": "ai"
   }'
 ```
 
@@ -238,8 +243,8 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
   "status": "agent_queue",
-  "piiprotection": true,
-  "piipolicy": "default-off",
+  "piiprotection": "ai",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 2,
   "piicontent": "Email [PERSON_4821] at [EMAIL_17] about her invoice.",
   "content": "Email Ayse Demir at ayse@example.com about her invoice."
@@ -275,14 +280,63 @@ The 22 kinds of personal data, each written as `[KIND_N]` with N from 1 to 9999:
 
 What it covers, and what it does not:
 
-- Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.
-- A message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
-- Covered too: what the tools the agent calls during a protected turn give back, such as a connector's answer or a web page it reads. Their text reaches the model with placeholders: a value the chat already has keeps its placeholder, and a new one gets its own, shown with its value to the people allowed to read that chat. When a result cannot be checked, the model gets a short note in its place instead of the result.
-- Messages from Telegram, Slack and Discord: these apps have no checkbox, so the agent's `pii` setting decides. With `"always"` or `"default-on"` every message that reaches the agent from them is protected: its AI model gets placeholders for the personal data in people's messages and in what its tools return, and the people in the chat get its replies with the values filled in. With `"default-off"` they are not protected. When a message cannot be checked, nothing goes to the AI model and the agent replies with a short error that does not say why. If the agent had already used a connector in that turn, that step ran: look at the chat before sending the message again.
+- Covered: the text of messages and session names you send at a level above `"off"`, and the history, answers and socket frames of their turns. At `"ai"` these return the values to the people allowed to read that chat. At `"client"` and `"live"` History, Message/Detail, webhooks and WebSocket frames carry placeholders, and the caller's client fills them in.
+- At `"off"` and `"ai"`, a message you type with a placeholder of your own, such as `[PERSON_1]`, is kept as you typed it.
+- Covered too, at `"ai"`: what the tools the agent calls during a protected turn give back, such as a connector's answer or a web page it reads. Their text reaches the model with placeholders: a value the chat already has keeps its placeholder, and a new one gets its own, shown with its value to the people allowed to read that chat. When a result cannot be checked, the model gets a short note in its place instead of the result.
+- Messages from Telegram, Slack and Discord: these apps have no per-message level, so the agent's `pii` setting decides. When its default or its minimum is above `"off"`, every message that reaches the agent from them goes at `"ai"`: its AI model gets placeholders for the personal data in people's messages and in what its tools return, and the people in the chat get its replies with the values filled in. When both are `"off"` they are not protected. When a message cannot be checked, nothing goes to the AI model and the agent replies with a short error that does not say why. If the agent had already used a connector in that turn, that step ran: look at the chat before sending the message again.
 - Not covered: files you attach (their contents and names), pictures, the audio of voice messages, voice calls and the turns of Scheduled Tasks. A voice message from Telegram, Slack or Discord is written out as text before the model reads it, and that text is protected.
 - Messages added between turns come with their placeholders on every frame you get by [following a session](/docs/agent-websocket#following-a-session). The result of work the agent finished in the background (`metadata.type: "subagent"`) goes to the chat it belongs to, and [Message/History](/docs/agent-messaging#post-useragentmessagehistory) returns it with the values to the people allowed to read that chat: when it arrives with placeholders, read it again with History. [Message/Detail](/docs/agent-messaging#post-useragentmessagedetail) finds only the messages stored under your own account, and these results are stored under the agent owner's account. A Scheduled Task's report, which goes to the session the agent's latest message is in, keeps its placeholders, and on a team agent whose Chat Mode (`teamsessionmode`) is `"private"` every message added between turns keeps them, in History and in Message/Detail.
-- A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
+- At `"ai"`, a connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.
+- At `"client"` and `"live"` the agent cannot act on a value, because Wiro holds none. A connector call or a scheduled task that needs a value Wiro does not have is refused. A value the agent must use goes at `"off"` or `"ai"`.
+- Files and pictures are not checked at any level.
+
 - A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.
+
+### PII Protection in your own client
+
+At `"client"` and `"live"`, your app does the masking and keeps the values. Wiro never gets them, so nobody but your client can fill them in. Use `"live"` when your client should forget the values on a reload.
+
+1. Find the personal data in the text your user typed and swap each value for a placeholder of your own, `[KIND_N]`, one of the 22 kinds above. Keep each value on your side under that placeholder.
+2. Send the masked text in `message` with `piiprotection` set to `"client"` or `"live"`, and list the placeholders you made in `piinew`, with no values, at most 200.
+3. Read the answer. `piinames` maps each placeholder you made to the final name Wiro gave it: keep the value under the final name. `piiadded` lists what Wiro found and masked besides: keep those values too. It is given once and Wiro keeps none of it.
+4. Fill the placeholders in whatever you show: History, Message/Detail, webhooks and WebSocket frames all carry placeholders at these levels, and so do the agent's replies. At `"live"`, keep the values only while your page is open.
+
+You can also send plain text at `"client"` or `"live"`: Wiro masks it in transit, stores no value and hands every value back once in `piiadded`.
+
+A message at `"client"`, with a phone number your client left in the text:
+
+```json
+{
+  "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+  "message": "Email [PERSON_1] at [EMAIL_2] about her invoice. Her phone is +44 7700 900123.",
+  "sessionkey": "customer-42",
+  "piiprotection": "client",
+  "piinew": ["[PERSON_1]", "[EMAIL_2]"]
+}
+```
+
+The answer gives the final names and the value Wiro masked besides:
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
+  "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
+  "status": "agent_queue",
+  "piiprotection": "client",
+  "piipolicy": { "default": "off", "minimum": "off" },
+  "piimasked": 3,
+  "piicontent": "Email [PERSON_4821] at [EMAIL_17] about her invoice. Her phone is [PHONE_6].",
+  "content": "Email [PERSON_4821] at [EMAIL_17] about her invoice. Her phone is [PHONE_6].",
+  "piinames": { "[PERSON_1]": "[PERSON_4821]", "[EMAIL_2]": "[EMAIL_17]" },
+  "piiadded": [
+    { "placeholder": "[PHONE_6]", "kind": "PHONE", "value": "+44 7700 900123" }
+  ]
+}
+```
+
+Your client now holds `[PERSON_4821]` and `[EMAIL_17]` under their final names, plus `[PHONE_6]` from `piiadded`, and fills them into what it shows.
 
 ### Follow the turn
 
@@ -481,8 +535,8 @@ Wiro also answers a slash command the agent doesn't run, such as `/status`, or o
   "status": "agent_end",
   "response": "⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.",
   "content": "/status",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```

@@ -30,8 +30,9 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and `Task/Detail` returns its result. Any 2xx answer counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | boolean | No | Text models only. `true` keeps the personal data in the run's text away from the model. See [PII Protection](/docs/run-a-model#run-pii-protection). |
-| `piimap` | array or string | No | With `piiprotection: true` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models only. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
 > **URL inputs must be public too.** When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public `http(s)` address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see [Run Errors](/docs/error-reference#error-run).
 
@@ -50,17 +51,22 @@ A successful run returns a task ID and a WebSocket access token:
 
 ## PII Protection
 
-A text model can do its work without seeing the personal data in a run. Send `piiprotection: true` and Wiro swaps each personal value in the run's text for a placeholder such as `[PERSON_1]` or `[EMAIL_2]` before the task is stored or sent on. The model reads and writes placeholders. You read the task back with the values filled in.
+A text model can do its work without seeing the personal data in a run. Send `piiprotection` with a level and Wiro swaps each personal value in the run's text for a placeholder such as `[PERSON_1]` or `[EMAIL_2]` before the task is stored or sent on. The model reads and writes placeholders. The level says who keeps the values:
 
-- Models: those whose [Tool/Detail](/docs/models#model-detail) answer has `piiprotection: true`. Any other model refuses the field before a task exists.
+- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`.
+- `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
+- `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
+- `"live"`: like `"client"`, but your client keeps the values only while its page is open, so a reload shows placeholders.
+
+- Models: those whose [Tool/Detail](/docs/models#model-detail) answer has `piiprotection: true`. Any other model refuses a level above `"off"` before a task exists.
 - What is checked: the model's `text` and `textarea` inputs, except one that holds only a URL, and the text in `messages` and `toolOutputs`. Files and pictures go to the model as they are.
 - Names and addresses are checked in the first 50,000 characters of a run's text, and `piiwarning` says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.
-- The values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders.
-- A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder.
-- Each turn asks for protection itself: send `piiprotection: true` on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection: true` in Task/Detail, Task/List, `/sync` and the webhook.
-- Left out or `false`, the run works as before.
+- At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
+- A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
+- Each turn asks for protection itself: send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection: true` in Task/Detail, Task/List, `/sync` and the webhook.
+- Left out or `"off"`, the run works as before. A run has no agent, so there is no default or minimum level to raise it.
 
-A protected run's answer adds `piiprotection: true`, `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
+A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
 
 ```json
 {
@@ -68,14 +74,31 @@ A protected run's answer adds `piiprotection: true`, `piimasked` (how many diffe
   "errors": [],
   "taskid": "2222",
   "socketaccesstoken": "kT3pW8vLx2QmZr7NcY5aHd9FsJ4bGu",
-  "piiprotection": true,
+  "piiprotection": "ai",
   "piimasked": 2
 }
 ```
 
-If your app already found the values, send the text with placeholders and list them in `piimap`, as `{ placeholder, kind, value }` entries: up to 200, of the 22 kinds [agent messages](/docs/agent-chat-integration#pii-protection) use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send `piiprotection` as `"true"` and `piimap` as a JSON string.
+If your app already found the values, use `"ai"`, send the text with placeholders and list them in `piimap`, as `{ placeholder, kind, value }` entries: up to 200, of the 22 kinds [agent messages](/docs/agent-chat-integration#pii-protection) use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send `piiprotection` as the level word, such as `"ai"`, and `piimap` as a JSON string.
 
-A refused run has code `120` and nothing runs: `piiprotection must be true or false`, `piimap is invalid: <reason>` (also when protection is off and `piimap` has entries), `PII Protection works with text models only. Nothing was run.`, `PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.`, `PII Protection could not read this run's messages. Nothing was run.` and `PII Protection could not be applied, so nothing was run. Try again.`
+At `"client"` and `"live"`, `piimap` is refused: the values stay with you. Mask the text in your own client and send it with `piinew`, the placeholders you put in it, with no values. Wiro gives each placeholder its final name for the run and answers `piinames`, `{ provisional: final }`. If the text still holds personal data, Wiro masks it in transit, stores no value and hands the values back once in `piiadded`, as `{ placeholder, kind, value }` entries. Keep them: Wiro does not. The steps are in [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "taskid": "2223",
+  "socketaccesstoken": "mV6dR2xKp9TnQ4sLw8YhZc3GbJf7Ua",
+  "piiprotection": "client",
+  "piimasked": 2,
+  "piinames": { "[PERSON_1]": "[PERSON_4821]" },
+  "piiadded": [
+    { "placeholder": "[EMAIL_17]", "kind": "EMAIL", "value": "ayse@example.com" }
+  ]
+}
+```
+
+A refused run has code `120` and nothing runs: `piiprotection must be off, ai, client or live` (`true` and `false` too), `piimap is invalid: <reason>` (also `piimap is invalid: PII Protection is off for this run` when the level is `"off"` and `piimap` has entries, and `piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew` at `"client"` and `"live"`), `piinew is invalid: <reason>` (also `piinew is invalid: piinew is for the client and live levels` at another level), `PII Protection works with text models only. Nothing was run.`, `PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.`, `PII Protection could not read this run's messages. Nothing was run.` and `PII Protection could not be applied, so nothing was run. Try again.`
 
 ## Direct LLM turns and tool calls
 

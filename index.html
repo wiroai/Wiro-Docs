@@ -1,4 +1,10 @@
-<!doctype html>
+<!do
+<tr>
+<td><code>piinew</code></td>
+<td>array</td>
+<td>No</td>
+<td>At <code>"client"</code> and <code>"live"</code> only: the placeholders your client put into <code>name</code>, as a JSON array, with no values, as for <a href="#post-useragentmessagesend">Message/Send</a>. Sent at another level it is refused with code <code>108</code>.</td>
+</tr>ctype html>
 <html lang="en" data-base-path="/docs">
   <head>
     <meta charset="UTF-8" />
@@ -1535,15 +1541,21 @@
                             </tr>
                             <tr>
                               <td><code class="param-name">piiprotection</code></td>
-                              <td><span class="param-type">boolean</span></td>
+                              <td><span class="param-type">string</span></td>
                               <td><span class="param-required">No</span></td>
-                              <td class="param-desc">Text models only. <code>true</code> keeps the personal data in the run's text away from the model. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                              <td class="param-desc">Text models only. How much of the run's personal data stays away from the model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Left out, the run goes at <code>"off"</code>. In a form, send the same word. <code>true</code> and <code>false</code> are refused. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
                             </tr>
                             <tr>
                               <td><code class="param-name">piimap</code></td>
                               <td><span class="param-type">array or string</span></td>
                               <td><span class="param-required">No</span></td>
-                              <td class="param-desc">With <code>piiprotection: true</code> only: the placeholders your app already put in the text, as <code>{ placeholder, kind, value }</code> entries (in a form, a JSON string). See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                              <td class="param-desc">With <code>"ai"</code> only: the placeholders your app already put in the text, as <code>{ placeholder, kind, value }</code> entries (in a form, a JSON string). Refused at <code>"client"</code> and <code>"live"</code>. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                            </tr>
+                            <tr>
+                              <td><code class="param-name">piinew</code></td>
+                              <td><span class="param-type">array or string</span></td>
+                              <td><span class="param-required">No</span></td>
+                              <td class="param-desc">With <code>"client"</code> and <code>"live"</code> only: the placeholders your client put in the text, as a JSON array such as <code>["[PERSON_1]", "[EMAIL_2]"]</code>, with no values, at most 200 (in a form, a JSON string). See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
                             </tr>
                           </tbody>
                         </table>
@@ -1567,27 +1579,46 @@
 
                   <section id="run-pii-protection">
                     <h2>PII Protection</h2>
-                    <p>A text model can do its work without seeing the personal data in a run. Send <code>piiprotection: true</code> and Wiro swaps each personal value in the run's text for a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code> before the task is stored or sent on. The model reads and writes placeholders. You read the task back with the values filled in.</p>
+                    <p>A text model can do its work without seeing the personal data in a run. Send <code>piiprotection</code> with a level and Wiro swaps each personal value in the run's text for a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code> before the task is stored or sent on. The model reads and writes placeholders. The level says who keeps the values:</p>
                     <ul>
-                      <li>Models: those whose <a href="/docs/models#model-detail">Tool/Detail</a> answer has <code>piiprotection: true</code>. Any other model refuses the field before a task exists.</li>
+                      <li><code>"off"</code>: nothing is hidden. A run that leaves the field out goes at <code>"off"</code>.</li>
+                      <li><code>"ai"</code>: the model reads <code>[KIND_N]</code> placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.</li>
+                      <li><code>"client"</code>: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.</li>
+                      <li><code>"live"</code>: like <code>"client"</code>, but your client keeps the values only while its page is open, so a reload shows placeholders.</li>
+                    </ul>
+                    <ul>
+                      <li>Models: those whose <a href="/docs/models#model-detail">Tool/Detail</a> answer has <code>piiprotection: true</code>. Any other model refuses a level above <code>"off"</code> before a task exists.</li>
                       <li>What is checked: the model's <code>text</code> and <code>textarea</code> inputs, except one that holds only a URL, and the text in <code>messages</code> and <code>toolOutputs</code>. Files and pictures go to the model as they are.</li>
                       <li>Names and addresses are checked in the first 50,000 characters of a run's text, and <code>piiwarning</code> says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.</li>
-                      <li>The values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, <a href="/docs/run-a-model#run-sync"><code>/sync</code></a> and the <code>callbackUrl</code> webhook. Anything else that reads the task keeps the placeholders.</li>
-                      <li>A turn that continues a run, by <code>session_id</code> or <code>previousTaskToken</code>, gives the same value the same placeholder.</li>
-                      <li>Each turn asks for protection itself: send <code>piiprotection: true</code> on every turn, a <code>previousTaskToken</code> turn with <code>toolOutputs</code> included, or that turn's text reaches the model as it is. A protected run's task has <code>piiprotection: true</code> in Task/Detail, Task/List, <code>/sync</code> and the webhook.</li>
-                      <li>Left out or <code>false</code>, the run works as before.</li>
+                      <li>At <code>"ai"</code>, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, <a href="/docs/run-a-model#run-sync"><code>/sync</code></a> and the <code>callbackUrl</code> webhook. Anything else that reads the task keeps the placeholders. At <code>"client"</code> and <code>"live"</code> Wiro holds no value, so all of those carry placeholders and your client fills them in.</li>
+                      <li>A turn that continues a run, by <code>session_id</code> or <code>previousTaskToken</code>, gives the same value the same placeholder at <code>"ai"</code>.</li>
+                      <li>Each turn asks for protection itself: send <code>piiprotection</code> with the level on every turn, a <code>previousTaskToken</code> turn with <code>toolOutputs</code> included, or that turn's text reaches the model as it is. A protected run's task has <code>piiprotection: true</code> in Task/Detail, Task/List, <code>/sync</code> and the webhook.</li>
+                      <li>Left out or <code>"off"</code>, the run works as before. A run has no agent, so there is no default or minimum level to raise it.</li>
                     </ul>
-                    <p>A protected run's answer adds <code>piiprotection: true</code>, <code>piimasked</code> (how many different placeholders the run's text holds) and, when it applies, <code>piiwarning</code>:</p>
+                    <p>A protected run's answer adds <code>piiprotection</code> (the level applied, as a string), <code>piimasked</code> (how many different placeholders the run's text holds) and, when it applies, <code>piiwarning</code>:</p>
                     <pre><code>{
   "result": true,
   "errors": [],
   "taskid": "2222",
   "socketaccesstoken": "kT3pW8vLx2QmZr7NcY5aHd9FsJ4bGu",
-  "piiprotection": true,
+  "piiprotection": "ai",
   "piimasked": 2
 }</code></pre>
-                    <p>If your app already found the values, send the text with placeholders and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries: up to 200, of the 22 kinds <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send <code>piiprotection</code> as <code>"true"</code> and <code>piimap</code> as a JSON string.</p>
-                    <p>A refused run has code <code>120</code> and nothing runs: <code>piiprotection must be true or false</code>, <code>piimap is invalid: &lt;reason&gt;</code> (also when protection is off and <code>piimap</code> has entries), <code>PII Protection works with text models only. Nothing was run.</code>, <code>PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.</code>, <code>PII Protection could not read this run's messages. Nothing was run.</code> and <code>PII Protection could not be applied, so nothing was run. Try again.</code></p>
+                    <p>If your app already found the values, use <code>"ai"</code>, send the text with placeholders and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries: up to 200, of the 22 kinds <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> use. Wiro gives every value the run's own placeholder, so the numbers may change. In a multipart form, send <code>piiprotection</code> as the level word, such as <code>"ai"</code>, and <code>piimap</code> as a JSON string.</p>
+                    <p>At <code>"client"</code> and <code>"live"</code>, <code>piimap</code> is refused: the values stay with you. Mask the text in your own client and send it with <code>piinew</code>, the placeholders you put in it, with no values. Wiro gives each placeholder its final name for the run and answers <code>piinames</code>, <code>{ provisional: final }</code>. If the text still holds personal data, Wiro masks it in transit, stores no value and hands the values back once in <code>piiadded</code>, as <code>{ placeholder, kind, value }</code> entries. Keep them: Wiro does not. The steps are in <a href="/docs/agent-chat-integration#pii-client-and-live">PII Protection in your own client</a>.</p>
+                    <pre><code class="language-json">{
+  "result": true,
+  "errors": [],
+  "taskid": "2223",
+  "socketaccesstoken": "mV6dR2xKp9TnQ4sLw8YhZc3GbJf7Ua",
+  "piiprotection": "client",
+  "piimasked": 2,
+  "piinames": { "[PERSON_1]": "[PERSON_4821]" },
+  "piiadded": [
+    { "placeholder": "[EMAIL_17]", "kind": "EMAIL", "value": "ayse@example.com" }
+  ]
+}</code></pre>
+                    <p>A refused run has code <code>120</code> and nothing runs: <code>piiprotection must be off, ai, client or live</code> (<code>true</code> and <code>false</code> too), <code>piimap is invalid: &lt;reason&gt;</code> (also <code>piimap is invalid: PII Protection is off for this run</code> when the level is <code>"off"</code> and <code>piimap</code> has entries, and <code>piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew</code> at <code>"client"</code> and <code>"live"</code>), <code>piinew is invalid: &lt;reason&gt;</code> (also <code>piinew is invalid: piinew is for the client and live levels</code> at another level), <code>PII Protection works with text models only. Nothing was run.</code>, <code>PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.</code>, <code>PII Protection could not read this run's messages. Nothing was run.</code> and <code>PII Protection could not be applied, so nothing was run. Try again.</code></p>
                   </section>
 
                   <section id="run-llm-tools">
@@ -12167,7 +12198,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     </table>
                     <p>For long generations, <code>run_model</code> returns the existing task ID and token when its wait ends. The assistant continues with <code>wait_for_task</code>; calling <code>run_model</code> again would start a separate billable task.</p>
 
-                    <p>With <code>pii_protection: true</code>, <code>run_model</code> and <code>send_agent_message</code> keep the personal data in the text away from the model, as <a href="/docs/run-a-model#run-pii-protection">Run</a> and <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> do: the model gets placeholders, and the answer you read carries the values. <code>run_model</code> takes it for text models only, and a protected turn that ended with tool calls is continued with <code>pii_protection: true</code> again, as its <code>nextAction</code> shows. Left out, a model run is not protected and an agent message follows the agent's own setting.</p>
+                    <p>With <code>pii_protection</code> set to <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, <code>run_model</code> and <code>send_agent_message</code> keep the personal data in the text away from the model, as <a href="/docs/run-a-model#run-pii-protection">Run</a> and <a href="/docs/agent-chat-integration#pii-protection">agent messages</a> do. At <code>"ai"</code> the model gets placeholders and the answer you read carries the values. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. <code>run_model</code> takes it for text models only, and a protected turn that ended with tool calls is continued with the same <code>pii_protection</code> again, as its <code>nextAction</code> shows. Left out, a model run goes at <code>"off"</code> and an agent message goes at the agent's own default level.</p>
 
                     <h3>Workflows</h3>
                     <p>A workflow chains models and built-in utility steps into one graph with its own inputs and outputs. Every model step is charged like a normal model run when it finishes. Wiro fills a model input you leave out with the model's default, so the save result lists what it filled, and a graph can be at most 40 KB of JSON. The API behind these tools is described on the <a href="/docs/workflows">Workflows</a> page.</p>
@@ -15709,10 +15740,10 @@ import type {
 <li><a href="#post-studioworkflowtransactions">StudioWorkflow/Transactions</a> lists the charges.</li>
 </ul>
 <h2 id="post-studioworkflowstatus"><strong>POST</strong> /StudioWorkflow/Status</h2>
-<p>Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as <a href="/docs/studio#post-studiostatus">Studio/Status</a>: <code>walletUsd</code>, <code>needsTopup</code>, <code>minTopup</code> (<code>10</code>), <code>tokenRates</code>, <code>agentModel.chatModel</code>, <code>blockedModels</code>, <code>agentModelBlocked</code>, <code>agentModelMessage</code>, <code>pii</code> (always <code>"default-off"</code>) and <code>project</code> (<code>current</code>, <code>options</code> and <code>canchange</code>): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. <code>title</code> is <code>"Workflow Agent"</code>.</p>
+<p>Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as <a href="/docs/studio#post-studiostatus">Studio/Status</a>: <code>walletUsd</code>, <code>needsTopup</code>, <code>minTopup</code> (<code>10</code>), <code>tokenRates</code>, <code>agentModel.chatModel</code>, <code>blockedModels</code>, <code>agentModelBlocked</code>, <code>agentModelMessage</code>, <code>pii</code> (always <code>{ "default": "off", "minimum": "off" }</code>) and <code>project</code> (<code>current</code>, <code>options</code> and <code>canchange</code>): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. <code>title</code> is <code>"Workflow Agent"</code>.</p>
 <h2 id="post-studioworkflowmessagesend"><strong>POST</strong> /StudioWorkflow/Message/Send</h2>
 <p>Sends a message to the Workflow Agent and returns at once with the turn's <code>messageguid</code> and <code>agenttoken</code>.</p>
-<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. The Workflow Agent works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code>, <code>piimap</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields, and at <code>"client"</code> and <code>"live"</code> <code>piinames</code> and <code>piiadded</code>. The Workflow Agent works as <code>{ "default": "off", "minimum": "off" }</code>, always: a message is protected only when it sends a <code>piiprotection</code> level above <code>"off"</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -15760,15 +15791,15 @@ import type {
   &quot;messageguid&quot;: &quot;0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69&quot;,
   &quot;agenttoken&quot;: &quot;Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
 <p>If a request times out, check <a href="#post-studioworkflowmessagehistory">Message/History</a> before you send it again: each accepted message starts a paid turn.</p>
 <h2 id="post-studioworkflowmessagesendform"><strong>POST</strong> /StudioWorkflow/Message/SendForm</h2>
 <p>The same as Send, as <code>multipart/form-data</code>, to attach files such as a sample image or a brief as a PDF.</p>
-<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. The Workflow Agent works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. In a form, send <code>piiprotection</code> as <code>"true"</code> or <code>"false"</code> and <code>piimap</code> as a JSON string. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code>, <code>piimap</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields, and at <code>"client"</code> and <code>"live"</code> <code>piinames</code> and <code>piiadded</code>. The Workflow Agent works as <code>{ "default": "off", "minimum": "off" }</code>, always: a message is protected only when it sends a <code>piiprotection</code> level above <code>"off"</code>. In a form, send <code>piiprotection</code> as the level word and <code>piimap</code> and <code>piinew</code> as JSON strings. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -15887,7 +15918,7 @@ import type {
 <p>Deletes a session: its messages, its display name and the agent's memory of it. Send the <code>sessionkey</code> of the session to delete; <code>"default"</code> cannot be deleted (<code>The main session cannot be deleted.</code>), so clear it with ClearSession. Workflows you saved are not affected.</p>
 <h2 id="post-studioworkflowmessagerenamesession"><strong>POST</strong> /StudioWorkflow/Message/RenameSession</h2>
 <p>Sets a session's display name: <code>name</code> (required, up to 40 characters) and <code>sessionkey</code>.</p>
-<p>Takes <code>piiprotection</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with <code>piiprotection: true</code> the name is stored with placeholders and the answer's <code>name</code> has the values filled in. The Workflow Agent works as <code>"default-off"</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with a level above <code>"off"</code> the name is stored with placeholders. At <code>"ai"</code> the answer's <code>name</code> has the values filled in; at <code>"client"</code> and <code>"live"</code> it has the placeholders and the answer adds <code>piinames</code> and <code>piiadded</code>. The Workflow Agent works as <code>{ "default": "off", "minimum": "off" }</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <h2 id="post-studioworkflowtransactions"><strong>POST</strong> /StudioWorkflow/Transactions</h2>
 <p>Lists your Workflow Agent charges in the key's workspace, newest first (<code>limit</code>, default <code>50</code>, maximum <code>200</code>). Each row has <code>guid</code>, <code>type</code>, <code>amount</code>, <code>description</code>, <code>modelid</code>, <code>taskid</code>, <code>confirmed</code> and <code>time</code>; a chat charge is described as <code>Workflow Agent LLM &lt;model&gt; (...)</code> with its token counts.</p>
 <h2 id="editing-a-workflow">Editing a workflow</h2>
@@ -16063,7 +16094,7 @@ import type {
                     {
                       "label": "Response (Send)",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69\",\n  \"agenttoken\": \"Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69\",\n  \"agenttoken\": \"Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": \"off\",\n  \"piipolicy\": { \"default\": \"off\", \"minimum\": \"off\" },\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -16178,8 +16209,8 @@ import type {
 </tr>
 <tr>
 <td><code>pii</code></td>
-<td>string</td>
-<td>The PII Protection policy of the chat, always <code>"default-off"</code>: a message is protected when it sends <code>piiprotection: true</code>. Wiro's own chat shows its checkbox, unchecked, when this field is there. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+<td>object</td>
+<td>The PII Protection setting of the chat, always <code>{ "default": "off", "minimum": "off" }</code>: a message is protected only when it sends a <code>piiprotection</code> level above <code>"off"</code>. Wiro's own chat starts at off when this field is there. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>title</code></td>
@@ -16235,7 +16266,7 @@ import type {
     &quot;options&quot;: [],
     &quot;canchange&quot;: false
   },
-  &quot;pii&quot;: &quot;default-off&quot;
+  &quot;pii&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; }
 }
 </code></pre>
 <p>This call was made with the API key of the Production project, so <code>project.current</code> is that project, <code>project.options</code> is empty and <code>project.canchange</code> is <code>false</code>: the key's turns always run on its own project.</p>
@@ -16343,7 +16374,7 @@ import type {
 </div>
 <h2 id="post-studiomessagesend"><strong>POST</strong> /Studio/Message/Send</h2>
 <p>Sends a message to Studio. It returns at once with the turn's <code>messageguid</code> and <code>agenttoken</code>; the reply arrives on the WebSocket and in <a href="#post-studiomessagedetail">Message/Detail</a>.</p>
-<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. Studio works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code>, <code>piimap</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields, and at <code>"client"</code> and <code>"live"</code> <code>piinames</code> and <code>piiadded</code>. Studio works as <code>{ "default": "off", "minimum": "off" }</code>, always: a message is protected only when it sends a <code>piiprotection</code> level above <code>"off"</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -16386,8 +16417,8 @@ import type {
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -16408,7 +16439,7 @@ import type {
 <p>If a request times out, check <a href="#post-studiomessagehistory">Message/History</a> before you send it again: each accepted message starts a paid turn.</p>
 <h2 id="post-studiomessagesendform"><strong>POST</strong> /Studio/Message/SendForm</h2>
 <p>The same as <a href="#post-studiomessagesend">Message/Send</a>, as <code>multipart/form-data</code>, so you can attach files such as a product photo or a logo.</p>
-<p>Takes <code>piiprotection</code> and <code>piimap</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields. Studio works as <code>"default-off"</code>, always: a message is protected only when it sends <code>piiprotection: true</code>. In a form, send <code>piiprotection</code> as <code>"true"</code> or <code>"false"</code> and <code>piimap</code> as a JSON string. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code>, <code>piimap</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagesend"><code>UserAgent/Message/Send</code></a> does, and the answer adds its <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code>, <code>piicontent</code> and <code>piiwarning</code> fields, and at <code>"client"</code> and <code>"live"</code> <code>piinames</code> and <code>piiadded</code>. Studio works as <code>{ "default": "off", "minimum": "off" }</code>, always: a message is protected only when it sends a <code>piiprotection</code> level above <code>"off"</code>. In a form, send <code>piiprotection</code> as the level word and <code>piimap</code> and <code>piinew</code> as JSON strings. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -16726,7 +16757,7 @@ import type {
 <p>To start a session over with a fresh memory, use <a href="#post-studiomessageclearsession">Message/ClearSession</a>.</p>
 <h2 id="post-studiomessagerenamesession"><strong>POST</strong> /Studio/Message/RenameSession</h2>
 <p>Sets a session's display name, the name shown in the session list on wiro.ai.</p>
-<p>Takes <code>piiprotection</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with <code>piiprotection: true</code> the name is stored with placeholders and the answer's <code>name</code> has the values filled in. Studio works as <code>"default-off"</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Takes <code>piiprotection</code> and <code>piinew</code> as <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>UserAgent/Message/RenameSession</code></a> does: with a level above <code>"off"</code> the name is stored with placeholders. At <code>"ai"</code> the answer's <code>name</code> has the values filled in; at <code>"client"</code> and <code>"live"</code> it has the placeholders and the answer adds <code>piinames</code> and <code>piiadded</code>. Studio works as <code>{ "default": "off", "minimum": "off" }</code>, always. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -17083,7 +17114,7 @@ import type {
                     {
                       "label": "Response (Send)",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": \"off\",\n  \"piipolicy\": { \"default\": \"off\", \"minimum\": \"off\" },\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -18926,7 +18957,7 @@ for the channel contract.</p>
       },
       &quot;chatSetup&quot;: &quot;all&quot;,
       &quot;screen&quot;: &quot;on&quot;,
-      &quot;pii&quot;: &quot;default-off&quot;,
+      &quot;pii&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
       &quot;disk&quot;: {
         &quot;limitMb&quot;: 500,
         &quot;limitBytes&quot;: 524288000,
@@ -19124,8 +19155,8 @@ for the channel contract.</p>
 </tr>
 <tr>
 <td><code>pii</code></td>
-<td><code>string|null</code></td>
-<td>The agent's PII Protection setting: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code> (<code>"default-off"</code> for an agent that never had one). Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>; <code>PinnedAgents</code> carries it too. Your chat reads it to start its checkbox: checked and locked for <code>"always"</code>, checked for <code>"default-on"</code>. <code>null</code> when it could not be read. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+<td><code>object|null</code></td>
+<td>The agent's PII Protection setting, <code>{ "default": level, "minimum": level }</code>, each level <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>: the level of a message that names none, and the lowest level any message may use. An agent that never had one reads <code>{ "default": "off", "minimum": "off" }</code>, and so do Studio and the Workflow Agent. Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>; <code>PinnedAgents</code> carries it too. Your chat reads it to start its level picker and to offer no level below the minimum. <code>null</code> when it could not be read. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>disk</code></td>
@@ -19782,7 +19813,7 @@ for the channel contract.</p>
 <p><strong><code>restarting</code> and <code>live</code>.</strong> <code>restarting</code> is <code>true</code> when this call restarts the agent, <code>false</code> otherwise. With <code>true</code>, the row shows the transition mid-flight: <code>status: 1</code> (Stopping) with a fresh <code>stoppingat</code> timestamp, and Wiro re-queues the agent once it has stopped, so it comes back with what was saved. <code>live</code> is <code>true</code> when a running agent got the new <code>title</code> with no restart. A restart request that can't be carried out answers <code>Failed to restart user agent</code>; try again.</p>
 </blockquote>
 <h4 id="post-useragentupdatesettings"><strong>POST</strong> /UserAgent/UpdateSettings</h4>
-<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: whether the agent's AI model gets placeholders instead of the personal data in messages). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
+<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
 <p><strong>Permission</strong>: owner or team admin only, as for <code>/UserAgent/Update</code>. Team members cannot change these settings.</p>
 <p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> or <code>pii</code> never restarts it. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
 <div class="docs-param-table">
@@ -19865,9 +19896,9 @@ for the channel contract.</p>
 </tr>
 <tr>
 <td><code>pii</code></td>
-<td>string|null</td>
+<td>object|null</td>
 <td>No</td>
-<td>PII Protection: whether messages sent to this agent are protected. In a protected message the agent's AI model gets placeholders such as <code>[PERSON_4821]</code> instead of the personal data, and never the values themselves; your chat, history, callbacks and the agent's connectors get the values filled back in. <code>"always"</code>: every message is protected, API messages included, and a request that says <code>piiprotection: false</code> is answered with protection still on. <code>"default-on"</code>: the Wiro chat checkbox starts checked, and an API message that doesn't say is protected. <code>"default-off"</code> (the default): the checkbox starts unchecked, and an API message that doesn't say is not protected. Messages from Telegram, Slack and Discord are protected with <code>"always"</code> and <code>"default-on"</code>. <code>null</code> goes back to <code>"default-off"</code>, and any other value is rejected with <code>pii must be always, default-on or default-off</code>. It never restarts the agent. Read it back as <code>pii</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+<td>PII Protection: <code>{ "default": level, "minimum": level }</code>, each level <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, the default never below the minimum. The default is the level of a message that names none, and the minimum is the lowest level any message may use: a lower one is raised to it. Above <code>"off"</code>, the agent's AI model gets placeholders such as <code>[PERSON_4821]</code> instead of the personal data, and never the values themselves. At <code>"ai"</code>, your chat, history, callbacks and the agent's connectors get the values filled back in. At <code>"client"</code> and <code>"live"</code>, Wiro keeps no value and the caller's own client fills them in. Messages from Telegram, Slack and Discord go at <code>"ai"</code> when the default or the minimum is above <code>"off"</code>, and unprotected otherwise. <code>null</code> clears it back to <code>{ "default": "off", "minimum": "off" }</code>, and any other value is rejected with <code>pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum</code>. It never restarts the agent. Read it back as <code>pii</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -19959,7 +19990,7 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -d '{
     &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
-    &quot;pii&quot;: &quot;always&quot;
+    &quot;pii&quot;: { &quot;default&quot;: &quot;ai&quot;, &quot;minimum&quot;: &quot;off&quot; }
   }'
 
 # Update both preference toggles in one call
@@ -20060,8 +20091,8 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 </tr>
 <tr>
 <td>0</td>
-<td><code>pii must be always, default-on or default-off</code></td>
-<td><code>pii</code> wasn't <code>"always"</code>, <code>"default-on"</code>, <code>"default-off"</code> or <code>null</code>.</td>
+<td><code>pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum</code></td>
+<td><code>pii</code> wasn't <code>null</code> or an object with a <code>default</code> and a <code>minimum</code>, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, with the default not below the minimum.</td>
 </tr>
 <tr>
 <td>95</td>
@@ -24812,15 +24843,21 @@ print(response.body);
 </tr>
 <tr>
 <td><code>piiprotection</code></td>
-<td>boolean</td>
+<td>string</td>
 <td>No</td>
-<td>Protect this message (<code>true</code>) or not (<code>false</code>). In a form, send <code>"true"</code> or <code>"false"</code>. Left out, the agent's <code>pii</code> setting decides: <code>"default-on"</code> protects, <code>"default-off"</code> doesn't. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>. Also accepted: <code>1</code> and <code>0</code>, and the words <code>"true"</code>, <code>"false"</code>, <code>"1"</code>, <code>"0"</code>, <code>"on"</code> and <code>"off"</code> in any letter case. <code>null</code> and <code>""</code> count as left out. Any other value is refused with code <code>108</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+<td>How much of this message stays away from the agent's AI model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, as JSON or as the same word in a form. Left out, the agent's <code>pii.default</code> decides. A level below the agent's <code>pii.minimum</code> is raised to it, and the answer says the level applied. <code>true</code> and <code>false</code> are refused with code <code>108</code> (<code>piiprotection must be off, ai, client or live</code>), and so is any other value. <code>null</code> and <code>""</code> count as left out. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>piimap</code></td>
 <td>array</td>
 <td>No</td>
-<td>For an app that already found the personal data: the placeholders it put into <code>message</code>, as <code>[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]</code>. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and <code>piicontent</code> in the answer shows the final text. Up to 200 entries. Only with protection on: sent when it is off, it is refused with code <code>108</code>. Leave it out to let Wiro find the personal data in <code>message</code> itself.</td>
+<td>For an app that already found the personal data, at <code>"ai"</code>: the placeholders it put into <code>message</code>, as <code>[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]</code>. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and <code>piicontent</code> in the answer shows the final text. Up to 200 entries. Only at <code>"ai"</code>: sent at <code>"off"</code> it is refused with code <code>108</code> (<code>piimap is invalid: PII Protection is off for this message</code>), and sent at <code>"client"</code> or <code>"live"</code> too (<code>piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew</code>). Leave it out to let Wiro find the personal data in <code>message</code> itself.</td>
+</tr>
+<tr>
+<td><code>piinew</code></td>
+<td>array</td>
+<td>No</td>
+<td>For a client that masked the text itself, at <code>"client"</code> or <code>"live"</code> only: the placeholders it put into <code>message</code>, as a JSON array such as <code>["[PERSON_1]", "[EMAIL_2]"]</code>, with no values, at most 200 (in a form, a JSON string). The numbers are provisional: Wiro gives each placeholder its final name and answers it in <code>piinames</code>. Sent at another level it is refused with code <code>108</code> (<code>piinew is invalid: piinew is for the client and live levels</code>). See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
 <td><code>attachment</code> / <code>attachments[]</code></td>
@@ -24842,8 +24879,8 @@ print(response.body);
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -24885,7 +24922,7 @@ print(response.body);
 <tr>
 <td><code>content</code></td>
 <td><code>string</code></td>
-<td>Present when Wiro handled the message itself or removed a key from it: the message text as stored. See <a href="#keys-in-chat">Keys in chat</a>. Also present when PII Protection is on for the message: the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got.</td>
+<td>Present when Wiro handled the message itself or removed a key from it: the message text as stored. See <a href="#keys-in-chat">Keys in chat</a>. Also present when PII Protection is on for the message: at <code>"ai"</code>, the text you sent, with the values filled in (minus any key Wiro removed), not the placeholders the agent got; at <code>"client"</code> and <code>"live"</code>, the same text as <code>piicontent</code>, with placeholders, because Wiro keeps no value.</td>
 </tr>
 <tr>
 <td><code>contentmasked</code></td>
@@ -24894,18 +24931,18 @@ print(response.body);
 </tr>
 <tr>
 <td><code>piiprotection</code></td>
-<td><code>boolean</code></td>
-<td>Whether PII Protection was on for this message. Always present when the message went to the agent or Wiro answered it as a command. On a reply Wiro handles itself (a setup or approval reply), present only with protection on.</td>
+<td><code>string</code></td>
+<td>The level this message went at: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Always present when the message went to the agent or Wiro answered it as a command. On a reply Wiro handles itself (a setup or approval reply), present only with protection on.</td>
 </tr>
 <tr>
 <td><code>piipolicy</code></td>
-<td><code>string</code></td>
-<td>The agent's policy this message was checked against: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code>.</td>
+<td><code>object</code></td>
+<td>The agent's setting this message was checked against: <code>{ "default": level, "minimum": level }</code>, each level <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>.</td>
 </tr>
 <tr>
 <td><code>piimasked</code></td>
 <td><code>number</code></td>
-<td>How many different placeholders the message holds. <code>0</code> when protection is off.</td>
+<td>How many different placeholders the message holds. <code>0</code> at <code>"off"</code>.</td>
 </tr>
 <tr>
 <td><code>piicontent</code></td>
@@ -24916,6 +24953,16 @@ print(response.body);
 <td><code>piiwarning</code></td>
 <td><code>string</code></td>
 <td>Only with protection on, and only when a long message was not checked in full for names and addresses: one sentence saying which part was checked. Emails, phone numbers and ID, card and account numbers are always checked in the whole message.</td>
+</tr>
+<tr>
+<td><code>piinames</code></td>
+<td><code>object</code></td>
+<td>Only at <code>"client"</code> and <code>"live"</code>: <code>{ provisional: final }</code>, the final name Wiro gave each placeholder in <code>piinew</code>. Keep each value under its final name.</td>
+</tr>
+<tr>
+<td><code>piiadded</code></td>
+<td><code>array</code></td>
+<td>Only at <code>"client"</code> and <code>"live"</code>: <code>[{ placeholder, kind, value }]</code>, what Wiro found in the message and masked besides what you listed. It is given once and Wiro keeps none of it: keep the values on your side.</td>
 </tr>
 <tr>
 <td><code>response</code></td>
@@ -24981,7 +25028,7 @@ print(response.body);
 </div>
 </div>
 <p>A deleted agent answers code <code>95</code>, <code>User agent not found</code>, with no extra fields.</p>
-<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't one of the accepted values, and for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, or a map sent while protection is off, which says <code>PII Protection is off for this message</code>); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
+<p>PII Protection adds two refusals, both with <code>result: false</code> and nothing stored or sent: code <code>108</code> for a <code>piiprotection</code> that isn't <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code> (<code>piiprotection must be off, ai, client or live</code>, which <code>true</code> and <code>false</code> get too), for a <code>piimap</code> that is invalid, as <code>piimap is invalid: &lt;reason&gt;</code> (for example a placeholder that isn't in the message, a value that isn't a valid card or IBAN number, a map sent at <code>"off"</code>, which says <code>PII Protection is off for this message</code>, or a map sent at <code>"client"</code> or <code>"live"</code>, which says <code>at the client and live levels the values stay with the sender; send the masked text and piinew</code>), and for a <code>piinew</code> that is invalid, as <code>piinew is invalid: &lt;reason&gt;</code> (for example not a JSON array, more than 200 entries, a placeholder that isn't in the message, or <code>piinew is for the client and live levels</code> sent at another level); and code <code>109</code>, <code>PII Protection could not be applied, so the message was not sent. Try again.</code> The message is never sent unprotected when protection was on. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
 <p>A <code>message</code> that isn't a string, such as a JSON array or object, a non-zero number, <code>true</code> or more than one non-empty <code>message</code> field in a multipart form, is refused with code <code>0</code> and <code>Request parameters [message] not valid.</code>, whatever the agent's status, with no extra fields: nothing is stored or sent. Sent without files, <code>""</code>, <code>[]</code>, <code>0</code> and <code>false</code> count as missing and get <code>Request parameter [message] required</code>.</p>
 <h3 id="unknown-or-disabled-commands">Unknown or disabled commands</h3>
 <p>While the agent is running, Wiro answers a slash command the agent doesn't run, such as <code>/status</code>, or one of its commands that is turned off in <a href="/docs/agent-overview#post-useragentupdatesettings"><code>enabledcommands</code></a>. No agent turn runs and nothing is charged, even while the agent is paused for its balance. Send answers at once:</p>
@@ -24993,8 +25040,8 @@ print(response.body);
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.&quot;,
   &quot;content&quot;: &quot;/status&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -25018,8 +25065,8 @@ print(response.body);
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;This command requires an authenticated operator or an allowlisted channel operator.&quot;,
   &quot;content&quot;: &quot;/agent_limits&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -25028,7 +25075,7 @@ print(response.body);
 <p>Do these jobs with the endpoints: <a href="/docs/agent-overview#post-useragentstop"><code>Stop</code></a> and, once the agent has stopped, <a href="/docs/agent-overview#post-useragentstart"><code>Start</code></a> restart it, a new <code>sessionkey</code> starts a fresh conversation, <a href="#post-useragentmessagedeletesession"><code>Message/DeleteSession</code></a> deletes a session (with <code>rotate: true</code>, the agent's memory of it too), and the <a href="/docs/agent-overview#usage-object"><code>usage</code></a> on <a href="/docs/agent-overview#post-useragentdetail"><code>UserAgent/Detail</code></a> shows the AI usage. While the agent isn't running, the message gets the <a href="#failure-responses">not-running refusal</a> with <code>agentstatus</code>.</p>
 <h2 id="post-useragentmessagedetail"><strong>POST</strong> /UserAgent/Message/Detail</h2>
 <p>Retrieves the current status and content of a single message. You can query by either <code>messageguid</code> or <code>agenttoken</code>.</p>
-<p>With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.</p>
+<p>At <code>"ai"</code>, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value, so you read the placeholders and your client fills them in.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25467,7 +25514,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagehistory"><strong>POST</strong> /UserAgent/Message/History</h2>
 <p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination.</p>
-<p>With PII Protection on for a message, the text you read back here has its values filled in for the people who may read that chat. The agent's AI model only ever got the placeholders.</p>
+<p>At <code>"ai"</code>, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value, so you read the placeholders and your client fills them in.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25836,7 +25883,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagesessions"><strong>POST</strong> /UserAgent/Message/Sessions</h2>
 <p>Lists all conversation sessions for an agent. Returns each session's key, message count, last activity time, and the most recent message content. Sorted newest-first by <code>updatedat</code>.</p>
-<p>With PII Protection on for a message, the last message shown here has its values filled in for the people who may read that chat.</p>
+<p>At <code>"ai"</code>, the last message shown here has its values filled in for the people who may read that chat. At <code>"client"</code> and <code>"live"</code> it carries placeholders, and your client fills them in.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -25982,7 +26029,7 @@ print(response.body);
 </code></pre>
 <h2 id="post-useragentmessagerenamesession"><strong>POST</strong> /UserAgent/Message/RenameSession</h2>
 <p>Sets a human-readable display <strong>name</strong> on a session without touching its messages or its <code>sessionkey</code>. The name is stored in a separate overlay keyed by <code>(useragentguid, sessionkey)</code> and surfaces on <a href="#post-useragentmessagesessions"><code>Message/Sessions</code></a>. Because the <code>sessionkey</code> is unchanged, the agent's conversation memory is fully preserved across a rename.</p>
-<p>Send <code>piiprotection: true</code> (or use an agent with <code>pii</code> set to <code>"always"</code>) to protect the name too: personal data in it is stored as placeholders, and the answer's <code>name</code> has the values filled in for the people who may read that chat. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>Send <code>piiprotection</code> with a level above <code>"off"</code> (or use an agent whose <code>pii.default</code> or <code>pii.minimum</code> is above <code>"off"</code>) to protect the name too: personal data in it is stored as placeholders. At <code>"ai"</code>, the answer's <code>name</code> has the values filled in for the people who may read that chat. At <code>"client"</code> and <code>"live"</code>, your client masks the name and sends <code>piinew</code> as it does for a message; the answer's <code>name</code> has placeholders, and the answer adds <code>piiprotection</code>, <code>piinames</code> and <code>piiadded</code>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -26015,9 +26062,9 @@ print(response.body);
 </tr>
 <tr>
 <td><code>piiprotection</code></td>
-<td>boolean</td>
+<td>string</td>
 <td>No</td>
-<td>Protect the name (<code>true</code>) or not (<code>false</code>). Left out, the agent's <code>pii</code> setting decides, as for <a href="#post-useragentmessagesend">Message/Send</a>. Also accepted: <code>1</code> and <code>0</code>, and the words <code>"true"</code>, <code>"false"</code>, <code>"1"</code>, <code>"0"</code>, <code>"on"</code> and <code>"off"</code> in any letter case. <code>null</code> and <code>""</code> count as left out. Any other value is refused with code <code>108</code>.</td>
+<td>How much of the name stays away from the agent's AI model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Left out, the agent's <code>pii.default</code> decides, as for <a href="#post-useragentmessagesend">Message/Send</a>, and a level below <code>pii.minimum</code> is raised to it. <code>true</code> and <code>false</code> are refused with code <code>108</code>, and so is any other value. <code>null</code> and <code>""</code> count as left out.</td>
 </tr>
 </tbody>
 </table>
@@ -27639,7 +27686,7 @@ func main() {
 </code></pre>
 <p>Connect to this URL after calling the <a href="/docs/agent-messaging">Message / Send</a> endpoint. Use the <code>agenttoken</code> from the send response to subscribe to the agent session. This is the same WebSocket server used for model tasks, so you can subscribe to both task events (<code>task_info</code>) and agent events (<code>agent_info</code>) on the same connection.</p>
 <p>No API key or auth header is required on the WebSocket itself. Authorization is enforced via the <code>agenttoken</code>, which is issued by <code>POST /UserAgent/Message/Send</code> against your API key and is scoped to a single message run. To follow a whole session instead, use the <code>sessiontoken</code> from <code>Message/History</code>; see <a href="#following-a-session">Following a session</a>. To follow an agent's Scheduled Tasks and other background runs, use a <code>runstreamtoken</code>; see <a href="#following-an-agents-background-runs">Following an agent's background runs</a>. The agent's live Screen has a socket of its own, opened with a one-time <code>screenToken</code>; see <a href="/docs/agent-chat-integration#screen-and-take-control-in-your-app">Screen and Take Control in Your App</a>.</p>
-<p>The frames of a message's own turn, on its <code>agenttoken</code>, carry the text the way the person who sent the message reads it: when PII Protection was on for that message, personal data in <code>output</code>, in the timeline's text and in the final answer has its values filled in. Frames you get by <a href="#following-a-session">following a session</a> keep their <code>[KIND_N]</code> placeholders. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
+<p>The frames of a message's own turn, on its <code>agenttoken</code>, carry the text the way the person who sent the message reads it: when PII Protection was at <code>"ai"</code> for that message, personal data in <code>output</code>, in the timeline's text and in the final answer has its values filled in. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value, so those frames carry the placeholders and your client fills them in. Frames you get by <a href="#following-a-session">following a session</a> keep their <code>[KIND_N]</code> placeholders. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</p>
 <h2 id="connection-flow">Connection Flow</h2>
 <ol>
 <li><strong>Connect</strong>: open a WebSocket connection to <code>wss://socket.wiro.ai/v1</code>.</li>
@@ -28933,8 +28980,8 @@ func main() {
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -30057,8 +30104,8 @@ echo json_encode(['ok' =&gt; true]);
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;eDcCm5yyUfIvMFspTwww49OUfgXkQt&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -30089,7 +30136,7 @@ echo json_encode(['ok' =&gt; true]);
                     {
                       "label": "Response",
                       "language": "json",
-                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"eDcCm5yyUfIvMFspTwww49OUfgXkQt\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": false,\n  \"piipolicy\": \"default-off\",\n  \"piimasked\": 0\n}"
+                      "code": "{\n  \"result\": true,\n  \"errors\": [],\n  \"messageguid\": \"c3d4e5f6-a7b8-9012-cdef-345678901234\",\n  \"agenttoken\": \"eDcCm5yyUfIvMFspTwww49OUfgXkQt\",\n  \"status\": \"agent_queue\",\n  \"piiprotection\": \"off\",\n  \"piipolicy\": { \"default\": \"off\", \"minimum\": \"off\" },\n  \"piimasked\": 0\n}"
                     }
                   ]
                 </script>
@@ -34856,8 +34903,8 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>
@@ -34908,15 +34955,21 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 </code></pre>
 <p>In both cases nothing runs and nothing is charged. Show the sentence as it is, or your own words, and branch on the code.</p>
 <h3 id="pii-protection">PII Protection</h3>
-<p>An agent can keep personal data away from its AI model. When protection is on for a message, Wiro swaps each personal value in it for a placeholder such as <code>[PERSON_4821]</code> or <code>[EMAIL_17]</code> before the agent's AI model sees it. The model works with the placeholders and never gets the values. Everything else gets them back: your chat, the history you read, the answer and the callback you receive, and the connectors the agent calls on your behalf.</p>
-<p>Three things set it:</p>
+<p>An agent can keep personal data away from its AI model. A message goes at one of four levels. Above <code>"off"</code>, Wiro swaps each personal value in it for a placeholder such as <code>[PERSON_4821]</code> or <code>[EMAIL_17]</code> before the agent's AI model sees it. The model works with the placeholders and never gets the values. The level says who keeps them:</p>
 <ul>
-<li>The agent's <code>pii</code> setting, written with <a href="/docs/agent-overview#post-useragentupdatesettings"><code>UpdateSettings</code></a> and read back on <code>UserAgent/Detail</code>: <code>"always"</code>, <code>"default-on"</code> or <code>"default-off"</code> (the default).</li>
-<li>The <code>piiprotection</code> field of <a href="/docs/agent-messaging#post-useragentmessagesend"><code>Message/Send</code></a>. Left out, the setting decides. With <code>"always"</code>, <code>false</code> is ignored and the answer says <code>piiprotection: true</code>.</li>
-<li>Your own interface. Start its checkbox from <code>pii</code>: checked and locked for <code>"always"</code>, checked for <code>"default-on"</code>.</li>
+<li><code>"off"</code>: nothing is hidden.</li>
+<li><code>"ai"</code>: the AI model reads <code>[KIND_N]</code> placeholders. Wiro keeps the values encrypted and fills them back in for the people who may read the chat (your chat, the history you read, the answer and the callback you receive) and for the connectors the agent calls on your behalf.</li>
+<li><code>"client"</code>: the model reads placeholders and Wiro keeps no value. The caller's own client masks the text before sending, keeps the values and fills them into what it shows.</li>
+<li><code>"live"</code>: like <code>"client"</code>, but the client keeps the values only while its page is open, so a reload shows placeholders.</li>
 </ul>
-<p>A protected message is stored and sent with its placeholders. Send's answer tells you what happened: <code>piiprotection</code>, <code>piipolicy</code>, <code>piimasked</code> (how many different placeholders the message holds) and <code>piicontent</code> (the text with placeholders). Its <code>content</code> is the text you sent. You can send plain text with <code>piiprotection: true</code> and Wiro finds the personal data itself.</p>
-<p>If your own app already found the values, send the text with placeholders in <code>message</code> and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries. The numbers are yours to pick, but Wiro renumbers them, so show <code>piicontent</code> where the final placeholders matter. A map that does not fit the text is refused with code <code>108</code>, and a message that could not be protected is not sent (code <code>109</code>): try again. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
+<p>Three things set the level:</p>
+<ul>
+<li>The agent's <code>pii</code> setting, written with <a href="/docs/agent-overview#post-useragentupdatesettings"><code>UpdateSettings</code></a> and read back on <code>UserAgent/Detail</code>: <code>{ "default": level, "minimum": level }</code>. The default is the level of a message that names none, the minimum is the lowest level any message may use, and the default is never below the minimum. An agent with no setting reads <code>{ "default": "off", "minimum": "off" }</code>, and so do Studio and the Workflow Agent, always.</li>
+<li>The <code>piiprotection</code> field of <a href="/docs/agent-messaging#post-useragentmessagesend"><code>Message/Send</code></a>, <a href="/docs/agent-messaging#post-useragentmessagerenamesession"><code>RenameSession</code></a> and the Studio and Workflow Agent sends: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, as JSON or as the same word in a form. Left out, the agent's default decides. A level below the agent's minimum is raised to the minimum, and the answer says the level applied. <code>true</code> and <code>false</code> are refused with code <code>108</code>: <code>piiprotection must be off, ai, client or live</code>.</li>
+<li>Your own interface. Start its level picker from <code>pii.default</code>, and offer no level below <code>pii.minimum</code>.</li>
+</ul>
+<p>A protected message is stored and sent with its placeholders. Send's answer tells you what happened: <code>piiprotection</code> (the level applied, as a string), <code>piipolicy</code> (the agent's setting, <code>{ "default": ..., "minimum": ... }</code>), <code>piimasked</code> (how many different placeholders the message holds) and <code>piicontent</code> (the text with placeholders). Its <code>content</code> is the text you sent at <code>"ai"</code>, and the same text as <code>piicontent</code> at <code>"client"</code> and <code>"live"</code>, where Wiro has no value to fill in. At <code>"ai"</code> you can send plain text and Wiro finds the personal data itself.</p>
+<p>At <code>"ai"</code>, if your own app already found the values, send the text with placeholders in <code>message</code> and list them in <code>piimap</code>, as <code>{ placeholder, kind, value }</code> entries. The numbers are yours to pick, but Wiro renumbers them, so show <code>piicontent</code> where the final placeholders matter. A map that does not fit the text is refused with code <code>108</code>, and so is a <code>piimap</code> at <code>"client"</code> or <code>"live"</code>, where the values stay with you (see <a href="/docs/agent-chat-integration#pii-client-and-live">PII Protection in your own client</a>). A message that could not be protected is not sent (code <code>109</code>): try again. Code <code>109</code> also comes as <code>Could not read this agent's PII Protection setting. Send it again.</code> when the agent's PII Protection setting could not be read and Wiro had never read it before: nothing was stored or sent, so sending it again is safe.</p>
 <pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/Message/Send&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -H &quot;x-api-key: YOUR_API_KEY&quot; \
@@ -34924,7 +34977,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
     &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
     &quot;message&quot;: &quot;Email Ayse Demir at ayse@example.com about her invoice.&quot;,
     &quot;sessionkey&quot;: &quot;customer-42&quot;,
-    &quot;piiprotection&quot;: true
+    &quot;piiprotection&quot;: &quot;ai&quot;
   }'
 </code></pre>
 <pre><code class="language-json">{
@@ -34933,8 +34986,8 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;agenttoken&quot;: &quot;aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb&quot;,
   &quot;status&quot;: &quot;agent_queue&quot;,
-  &quot;piiprotection&quot;: true,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;ai&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 2,
   &quot;piicontent&quot;: &quot;Email [PERSON_4821] at [EMAIL_17] about her invoice.&quot;,
   &quot;content&quot;: &quot;Email Ayse Demir at ayse@example.com about her invoice.&quot;
@@ -35045,15 +35098,52 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 </div>
 <p>What it covers, and what it does not:</p>
 <ul>
-<li>Covered: the text of messages and session names you send with the protection on, and the history, answers and socket frames of their turns that return them to the people allowed to read that chat.</li>
-<li>A message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
-<li>Covered too: what the tools the agent calls during a protected turn give back, such as a connector's answer or a web page it reads. Their text reaches the model with placeholders: a value the chat already has keeps its placeholder, and a new one gets its own, shown with its value to the people allowed to read that chat. When a result cannot be checked, the model gets a short note in its place instead of the result.</li>
-<li>Messages from Telegram, Slack and Discord: these apps have no checkbox, so the agent's <code>pii</code> setting decides. With <code>"always"</code> or <code>"default-on"</code> every message that reaches the agent from them is protected: its AI model gets placeholders for the personal data in people's messages and in what its tools return, and the people in the chat get its replies with the values filled in. With <code>"default-off"</code> they are not protected. When a message cannot be checked, nothing goes to the AI model and the agent replies with a short error that does not say why. If the agent had already used a connector in that turn, that step ran: look at the chat before sending the message again.</li>
+<li>Covered: the text of messages and session names you send at a level above <code>"off"</code>, and the history, answers and socket frames of their turns. At <code>"ai"</code> these return the values to the people allowed to read that chat. At <code>"client"</code> and <code>"live"</code> History, Message/Detail, webhooks and WebSocket frames carry placeholders, and the caller's client fills them in.</li>
+<li>At <code>"off"</code> and <code>"ai"</code>, a message you type with a placeholder of your own, such as <code>[PERSON_1]</code>, is kept as you typed it.</li>
+<li>Covered too, at <code>"ai"</code>: what the tools the agent calls during a protected turn give back, such as a connector's answer or a web page it reads. Their text reaches the model with placeholders: a value the chat already has keeps its placeholder, and a new one gets its own, shown with its value to the people allowed to read that chat. When a result cannot be checked, the model gets a short note in its place instead of the result.</li>
+<li>Messages from Telegram, Slack and Discord: these apps have no per-message level, so the agent's <code>pii</code> setting decides. When its default or its minimum is above <code>"off"</code>, every message that reaches the agent from them goes at <code>"ai"</code>: its AI model gets placeholders for the personal data in people's messages and in what its tools return, and the people in the chat get its replies with the values filled in. When both are <code>"off"</code> they are not protected. When a message cannot be checked, nothing goes to the AI model and the agent replies with a short error that does not say why. If the agent had already used a connector in that turn, that step ran: look at the chat before sending the message again.</li>
 <li>Not covered: files you attach (their contents and names), pictures, the audio of voice messages, voice calls and the turns of Scheduled Tasks. A voice message from Telegram, Slack or Discord is written out as text before the model reads it, and that text is protected.</li>
 <li>Messages added between turns come with their placeholders on every frame you get by <a href="/docs/agent-websocket#following-a-session">following a session</a>. The result of work the agent finished in the background (<code>metadata.type: "subagent"</code>) goes to the chat it belongs to, and <a href="/docs/agent-messaging#post-useragentmessagehistory">Message/History</a> returns it with the values to the people allowed to read that chat: when it arrives with placeholders, read it again with History. <a href="/docs/agent-messaging#post-useragentmessagedetail">Message/Detail</a> finds only the messages stored under your own account, and these results are stored under the agent owner's account. A Scheduled Task's report, which goes to the session the agent's latest message is in, keeps its placeholders, and on a team agent whose Chat Mode (<code>teamsessionmode</code>) is <code>"private"</code> every message added between turns keeps them, in History and in Message/Detail.</li>
-<li>A connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
+<li>At <code>"ai"</code>, a connector the agent calls gets the real values, so anything a connector sends on (an email, a model run) carries them.</li>
+<li>At <code>"client"</code> and <code>"live"</code> the agent cannot act on a value, because Wiro holds none. A connector call or a scheduled task that needs a value Wiro does not have is refused. A value the agent must use goes at <code>"off"</code> or <code>"ai"</code>.</li>
+<li>Files and pictures are not checked at any level.</li>
 <li>A message sent while protection is off goes to the model as written, and the model keeps it in its context for the rest of that session.</li>
 </ul>
+<h3 id="pii-client-and-live">PII Protection in your own client</h3>
+<p>At <code>"client"</code> and <code>"live"</code>, your app does the masking and keeps the values. Wiro never gets them, so nobody but your client can fill them in. Use <code>"live"</code> when your client should forget the values on a reload.</p>
+<ol>
+<li>Find the personal data in the text your user typed and swap each value for a placeholder of your own, <code>[KIND_N]</code>, one of the 22 kinds above. Keep each value on your side under that placeholder.</li>
+<li>Send the masked text in <code>message</code> with <code>piiprotection</code> set to <code>"client"</code> or <code>"live"</code>, and list the placeholders you made in <code>piinew</code>, with no values, at most 200.</li>
+<li>Read the answer. <code>piinames</code> maps each placeholder you made to the final name Wiro gave it: keep the value under the final name. <code>piiadded</code> lists what Wiro found and masked besides: keep those values too. It is given once and Wiro keeps none of it.</li>
+<li>Fill the placeholders in whatever you show: History, Message/Detail, webhooks and WebSocket frames all carry placeholders at these levels, and so do the agent's replies. At <code>"live"</code>, keep the values only while your page is open.</li>
+</ol>
+<p>You can also send plain text at <code>"client"</code> or <code>"live"</code>: Wiro masks it in transit, stores no value and hands every value back once in <code>piiadded</code>.</p>
+<p>A message at <code>"client"</code>, with a phone number your client left in the text:</p>
+<pre><code class="language-json">{
+  "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+  "message": "Email [PERSON_1] at [EMAIL_2] about her invoice. Her phone is +44 7700 900123.",
+  "sessionkey": "customer-42",
+  "piiprotection": "client",
+  "piinew": ["[PERSON_1]", "[EMAIL_2]"]
+}</code></pre>
+<p>The answer gives the final names and the value Wiro masked besides:</p>
+<pre><code class="language-json">{
+  "result": true,
+  "errors": [],
+  "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
+  "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
+  "status": "agent_queue",
+  "piiprotection": "client",
+  "piipolicy": { "default": "off", "minimum": "off" },
+  "piimasked": 3,
+  "piicontent": "Email [PERSON_4821] at [EMAIL_17] about her invoice. Her phone is [PHONE_6].",
+  "content": "Email [PERSON_4821] at [EMAIL_17] about her invoice. Her phone is [PHONE_6].",
+  "piinames": { "[PERSON_1]": "[PERSON_4821]", "[EMAIL_2]": "[EMAIL_17]" },
+  "piiadded": [
+    { "placeholder": "[PHONE_6]", "kind": "PHONE", "value": "+44 7700 900123" }
+  ]
+}</code></pre>
+<p>Your client now holds <code>[PERSON_4821]</code> and <code>[EMAIL_17]</code> under their final names, plus <code>[PHONE_6]</code> from <code>piiadded</code>, and fills them into what it shows.</p>
 <h3 id="follow-the-turn">Follow the turn</h3>
 <p>Use one of three ways:</p>
 <ol>
@@ -35330,8 +35420,8 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
   &quot;status&quot;: &quot;agent_end&quot;,
   &quot;response&quot;: &quot;⛔ Unknown or disabled command: /status\nSend /agent_help to see the available commands.&quot;,
   &quot;content&quot;: &quot;/status&quot;,
-  &quot;piiprotection&quot;: false,
-  &quot;piipolicy&quot;: &quot;default-off&quot;,
+  &quot;piiprotection&quot;: &quot;off&quot;,
+  &quot;piipolicy&quot;: { &quot;default&quot;: &quot;off&quot;, &quot;minimum&quot;: &quot;off&quot; },
   &quot;piimasked&quot;: 0
 }
 </code></pre>

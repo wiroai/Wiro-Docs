@@ -40,13 +40,13 @@ A session is one conversation with its own memory. `sessionkey` names it, and `"
 
 ## **POST** /StudioWorkflow/Status
 
-Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as [Studio/Status](/docs/studio#post-studiostatus): `walletUsd`, `needsTopup`, `minTopup` (`10`), `tokenRates`, `agentModel.chatModel`, `blockedModels`, `agentModelBlocked`, `agentModelMessage`, `pii` (always `"default-off"`) and `project` (`current`, `options` and `canchange`): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. `title` is `"Workflow Agent"`.
+Returns the wallet check, the chat models the agent can use and the project it works on, after settling your pending Workflow Agent charges. It takes no request fields, and its fields are the same as [Studio/Status](/docs/studio#post-studiostatus): `walletUsd`, `needsTopup`, `minTopup` (`10`), `tokenRates`, `agentModel.chatModel`, `blockedModels`, `agentModelBlocked`, `agentModelMessage`, `pii` (always `{ "default": "off", "minimum": "off" }`) and `project` (`current`, `options` and `canchange`): with an API key the key's own project, signed in the workspace's Studio project, which the Workflow Agent shares with Studio. `title` is `"Workflow Agent"`.
 
 ## **POST** /StudioWorkflow/Message/Send
 
 Sends a message to the Workflow Agent and returns at once with the turn's `messageguid` and `agenttoken`.
 
-Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. The Workflow Agent works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields, and at `"client"` and `"live"` `piinames` and `piiadded`. The Workflow Agent works as `{ "default": "off", "minimum": "off" }`, always: a message is protected only when it sends a `piiprotection` level above `"off"`. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -64,8 +64,8 @@ Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messa
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
   "status": "agent_queue",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```
@@ -76,7 +76,7 @@ If a request times out, check [Message/History](#post-studioworkflowmessagehisto
 
 The same as Send, as `multipart/form-data`, to attach files such as a sample image or a brief as a PDF.
 
-Takes `piiprotection` and `piimap` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields. The Workflow Agent works as `"default-off"`, always: a message is protected only when it sends `piiprotection: true`. In a form, send `piiprotection` as `"true"` or `"false"` and `piimap` as a JSON string. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/agent-messaging#post-useragentmessagesend) does, and the answer adds its `piiprotection`, `piipolicy`, `piimasked`, `piicontent` and `piiwarning` fields, and at `"client"` and `"live"` `piinames` and `piiadded`. The Workflow Agent works as `{ "default": "off", "minimum": "off" }`, always: a message is protected only when it sends a `piiprotection` level above `"off"`. In a form, send `piiprotection` as the level word and `piimap` and `piinew` as JSON strings. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -128,7 +128,7 @@ Deletes a session: its messages, its display name and the agent's memory of it. 
 
 Sets a session's display name: `name` (required, up to 40 characters) and `sessionkey`.
 
-Takes `piiprotection` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with `piiprotection: true` the name is stored with placeholders and the answer's `name` has the values filled in. The Workflow Agent works as `"default-off"`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+Takes `piiprotection` and `piinew` as [UserAgent/Message/RenameSession](/docs/agent-messaging#post-useragentmessagerenamesession) does: with a level above `"off"` the name is stored with placeholders. At `"ai"` the answer's `name` has the values filled in; at `"client"` and `"live"` it has the placeholders and the answer adds `piinames` and `piiadded`. The Workflow Agent works as `{ "default": "off", "minimum": "off" }`, always. See [PII Protection](/docs/agent-chat-integration#pii-protection).
 
 ## **POST** /StudioWorkflow/Transactions
 
@@ -338,8 +338,8 @@ proposals.forEach((p) => console.log(p.title));
   "messageguid": "0b7f2c1e-5d4a-4c3b-9a8f-1e2d3c4b5a69",
   "agenttoken": "Qm7Tz2LpX9vKc4RwN8yHa3JdF6sGb1",
   "status": "agent_queue",
-  "piiprotection": false,
-  "piipolicy": "default-off",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
   "piimasked": 0
 }
 ```
