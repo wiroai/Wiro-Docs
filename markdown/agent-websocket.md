@@ -12,6 +12,8 @@ Connect to this URL after calling the [Message / Send](/docs/agent-messaging) en
 
 No API key or auth header is required on the WebSocket itself. Authorization is enforced via the `agenttoken`, which is issued by `POST /UserAgent/Message/Send` against your API key and is scoped to a single message run. To follow a whole session instead, use the `sessiontoken` from `Message/History`; see [Following a session](#following-a-session). To follow an agent's Scheduled Tasks and other background runs, use a `runstreamtoken`; see [Following an agent's background runs](#following-an-agents-background-runs). The agent's live Screen has a socket of its own, opened with a one-time `screenToken`; see [Screen and Take Control in Your App](/docs/agent-chat-integration#screen-and-take-control-in-your-app).
 
+The frames of a message's own turn, on its `agenttoken`, carry the text the way the person who sent the message reads it: when PII Protection was at `"ai"` for that message, personal data in `output`, in the timeline's text and in the final answer has its values filled in. At `"client"` and `"live"` Wiro keeps no value, so those frames carry the placeholders and your client fills them in. Frames you get by [following a session](#following-a-session) keep their `[KIND_N]` placeholders. See [PII Protection](/docs/agent-chat-integration#pii-protection).
+
 ## Connection Flow
 
 1. **Connect**: open a WebSocket connection to `wss://socket.wiro.ai/v1`.
@@ -947,7 +949,10 @@ The response includes an `agenttoken`:
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
+  "piimasked": 0
 }
 ```
 

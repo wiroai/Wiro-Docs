@@ -141,6 +141,8 @@ Returns full details for a specific model, including its input parameters, prici
 }
 ```
 
+A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
+
 ### Samples
 
 Each item in `samples` is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. `Tool/List` returns `samples` in the same shape.

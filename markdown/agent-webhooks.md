@@ -253,7 +253,10 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
   "errors": [],
   "messageguid": "c3d4e5f6-a7b8-9012-cdef-345678901234",
   "agenttoken": "eDcCm5yyUfIvMFspTwww49OUfgXkQt",
-  "status": "agent_queue"
+  "status": "agent_queue",
+  "piiprotection": "off",
+  "piipolicy": { "default": "off", "minimum": "off" },
+  "piimasked": 0
 }
 ```
 

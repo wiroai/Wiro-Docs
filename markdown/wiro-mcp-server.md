@@ -680,6 +680,8 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message goes at the agent's own default level.
+
 ### Workflows
 
 A workflow chains models and built-in utility steps into one graph with its own
