@@ -1584,6 +1584,7 @@
                     <h2>PII Protection</h2>
                     <p>A text model can do its work without seeing the personal data in a run. Send <code>piiprotection</code> with a level and Wiro swaps each personal value in the run's text for a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code> before the task is stored or sent on. The model reads and writes placeholders. The level says who keeps the values:</p>
                     <p>See <a href="/docs/pii-protection" class="docs-link">PII Protection</a> for where your data is at each level, with an image model example.</p>
+                    <p>Task/Detail, Task/List, <code>/sync</code> and the callback tag a protected task with the level it took: <code>"piiprotection": "ai"</code>, <code>"client"</code> or <code>"live"</code>. Any other task leaves the field out.</p>
                     <ul>
                       <li><code>"off"</code>: nothing is hidden. A run that leaves the field out goes at <code>"off"</code>.</li>
                       <li><code>"ai"</code>: the model reads <code>[KIND_N]</code> placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.</li>

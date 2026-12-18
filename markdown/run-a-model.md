@@ -55,6 +55,8 @@ A text model can do its work without seeing the personal data in a run. Send `pi
 
 See [PII Protection](https://wiro.ai/docs/pii-protection) for where your data is at each level, with an image model example.
 
+Task/Detail, Task/List, `/sync` and the callback tag a protected task with the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`. Any other task leaves the field out.
+
 - `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`.
 - `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
 - `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
