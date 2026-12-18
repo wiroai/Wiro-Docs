@@ -55,6 +55,7 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | **Model API Reference** | | |
 | Models | `/docs/models` | [models.md](./markdown/models.md) |
 | Run a Model | `/docs/run-a-model` | [run-a-model.md](./markdown/run-a-model.md) |
+| PII Protection | `/docs/pii-protection` | [pii-protection.md](./markdown/pii-protection.md) |
 | Direct LLM Gateway | `/docs/completions-api` | [completions-api.md](./markdown/completions-api.md) |
 | Model Parameters | `/docs/model-parameters` | [model-parameters.md](./markdown/model-parameters.md) |
 | Tasks | `/docs/tasks` | [tasks.md](./markdown/tasks.md) |
