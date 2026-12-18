@@ -17,7 +17,7 @@ Each limit caps one scope of the wallet's spending:
 | `account` | None | The whole wallet. In a team, the whole team's spending |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's spending in the team (team wallets only). A member's spending includes their dashboard runs in the team workspace and every run made with the API key of a team project they created |
 | `project` | The project's `id` from `/Project/List` | One API key: what is spent with that project's key |
-| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: all of its AI usage, both what its plan includes and what the balance pays, and its own model runs. Its plan payments count toward the wallet's other limits, not this one |
 
 A `project` limit covers everything its key starts, its saved-workflow runs included, while a `surface` limit does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
@@ -31,12 +31,13 @@ A `project` limit covers everything its key starts, its saved-workflow runs incl
 | `mcp` | MCP | The hosted [Wiro MCP server](/docs/wiro-mcp-server) at `mcp.wiro.ai`, and the Wiro MCP package you run yourself, 2.0.0 and later (see [Surfaces](/docs/tasks#task-surfaces)) |
 | `llm-gateway` | the LLM gateway | The OpenAI and Anthropic compatible [LLM gateway](/docs/completions-api) at `llm.wiro.ai` |
 | `extension` | the browser extensions | Only the Wiro browser extensions |
+| `apps` | Wiro's apps | Wiro's own apps, such as Wiro Translate |
 | `agent` | agents | Your deployed agents: their plan payments, the AI usage their balance pays and the models they run |
 | `studio` | Studio | [Studio](/docs/studio): the messages you send it and the models it runs for you |
 | `workflow-agent` | the Workflow Agent | The [Workflow Agent](/docs/workflow-agent): the messages you send it |
 | `workflow` | workflows | [Workflow](/docs/workflows) runs and resumes, and every step they run |
 
-When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. Each task records the surface it counted on: see [Surfaces](/docs/tasks#task-surfaces). Refusal messages and `/SpendLimit/Usage` name a surface by its label.
+When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension, one of Wiro's own apps or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. Each task records the surface it counted on: see [Surfaces](/docs/tasks#task-surfaces). Refusal messages and `/SpendLimit/Usage` name a surface by its label.
 
 Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on `web`, or on `api` when it was sent with an API key, and a workflow run counted on the surface that started it. Limits that were already set were not changed, so a limit on `web` or `api` no longer covers this work: to cap it by surface, set a limit on `studio`, `workflow-agent` or `workflow`.
 
@@ -236,7 +237,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
-| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
+| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
 | `period` | string | No | `"month"` or `"day"`. Default: `"month"` |
 | `amountusd` | number | Yes | The limit in USD, rounded to cents. Once rounded, it must be at least `0.01` |
 | `alertpct` | number | No | When the alert email goes out: `50`, `80` or `90` percent of the limit, or `null` for no alert email. Default: `80` |
@@ -308,7 +309,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
 | `Member limits exist only in a team workspace.` | A `member` limit in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` limit |
-| `A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
 | `target must be a project id.` | A `project` limit whose `target` is not a project id |
 | `period must be month or day.` | Another `period` |
 | `amountusd must be a positive number.` | `amountusd` is missing, zero or negative |
@@ -447,6 +448,7 @@ Returns what the call's workspace has spent this month or today, in total and by
       { "surface": "mcp", "label": "MCP", "spentusd": 12.5 },
       { "surface": "llm-gateway", "label": "the LLM gateway", "spentusd": 7.9 },
       { "surface": "extension", "label": "the browser extensions", "spentusd": 0 },
+      { "surface": "apps", "label": "Wiro's apps", "spentusd": 0 },
       { "surface": "agent", "label": "agents", "spentusd": 20 },
       { "surface": "studio", "label": "Studio", "spentusd": 14.5 },
       { "surface": "workflow-agent", "label": "the Workflow Agent", "spentusd": 0.8 },
@@ -473,7 +475,7 @@ Returns what the call's workspace has spent this month or today, in total and by
 | `usage.periodstart`, `usage.resetsat` | Start and end of the period, in Unix seconds |
 | `usage.totalusd` | What the wallet has spent in the period, in USD |
 | `usage.heldusd` | What work in progress holds, in USD. Present only when it holds something (see [Work in Progress](#work-in-progress)) |
-| `usage.surfaces` | One row per surface, always all nine in the order `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent`, `workflow`, with its label |
+| `usage.surfaces` | One row per surface, always all ten in the order `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent`, `workflow`, with its label |
 | `usage.members` | Spending per team member, with the member's name as `label`. Empty for a personal account |
 | `usage.projects` | Spending per API key, with the project's name as `label` |
 | `usage.agents` | Spending per deployed agent, with the agent's title as `label` |
@@ -483,4 +485,4 @@ An agent plan's automatic renewal counts in `totalusd`, in the `agent` row of `u
 
 For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
-`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
+`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.

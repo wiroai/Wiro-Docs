@@ -146,6 +146,7 @@ Every task records its surface: the way its work came in, such as an API key, MC
 | `mcp` | MCP | The hosted [Wiro MCP server](/docs/wiro-mcp-server) at `mcp.wiro.ai`, and the Wiro MCP package you run yourself, 2.0.0 and later (see below) |
 | `llm-gateway` | LLM Gateway | The OpenAI and Anthropic compatible [LLM gateway](/docs/completions-api) at `llm.wiro.ai` |
 | `extension` | Browser Extension | The Wiro browser extensions |
+| `apps` | Wiro App | Wiro's own apps, such as Wiro Translate |
 | `agent` | Agent | Your deployed agents' own runs |
 | `studio` | Studio | [Studio](/docs/studio): the messages you send it and the models it runs for you |
 | `workflow-agent` | Workflow Agent | The [Workflow Agent](/docs/workflow-agent): the messages you send it |
@@ -159,7 +160,7 @@ Some work fits more than one surface, such as a workflow run started with an API
 
 1. **Who does the work**: Studio, the Workflow Agent or one of your deployed agents. Messages to Studio and the Workflow Agent, the other calls to their `/Studio` and `/StudioWorkflow` endpoints and the models Studio runs for you count as `studio` and `workflow-agent`, and a deployed agent's own calls as `agent`.
 2. **What it is**: a workflow run, its resumes and every step they run count as `workflow`. A run or resume that one of your deployed agents sends counts as `agent` instead. Each resume counts on the surface of the call that resumes it: if an agent started a run and you resume it with an API key, the remaining steps count as `workflow`.
-3. **Which client sends it**: the LLM gateway (`llm-gateway`), a Wiro browser extension (`extension`) or MCP (`mcp`).
+3. **Which client sends it**: the LLM gateway (`llm-gateway`), a Wiro browser extension (`extension`), one of Wiro's own apps (`apps`) or MCP (`mcp`).
 4. **Which credential it uses**: an API key (`api`), else a signed-in session (`web`).
 
 So a model run started with an API key counts as `api`, a message to Studio sent with the same key as `studio`, and a workflow run started through MCP as `workflow`.
@@ -293,7 +294,7 @@ Lists the tasks of the call's workspace, newest first. A team project's API key 
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `surface` | string | No | Only the tasks of one [surface](#task-surfaces): `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`. Empty or left out: every surface |
+| `surface` | string | No | Only the tasks of one [surface](#task-surfaces): `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`. Empty or left out: every surface |
 | `type` | string | No | `"model"` for model runs, `"train"` for training runs, or `"running"` for the tasks that have not ended and were not cancelled, queued ones included. Left out: every task |
 | `projectid` | string | No | Only the tasks of this project, by its `id` from `/Project/List`. Ignored for a Run Access or Read Access key, which always lists its own project's tasks |
 | `modelid` | string | No | Only the runs of this model, by its `id` from [`/Tool/List`](/docs/models) |
@@ -354,7 +355,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 
 | Error | When |
 |-------|------|
-| `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | `surface` is not one of the nine surfaces |
+| `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | `surface` is not one of the ten surfaces |
 
 ## **POST** /Task/Cancel
 
