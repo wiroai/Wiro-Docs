@@ -3085,3 +3085,121 @@ button {
     margin-left: 0;
   }
 }
+
+/* PII Protection page (2026-12-18): where personal data is at each level, and an image model's example. */
+.pii-levels {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.pii-level {
+  border: 1px solid var(--wiro-border);
+  border-radius: var(--wiro-radius-lg);
+  padding: 14px 16px;
+  background: var(--wiro-bg);
+}
+.pii-level-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.pii-level-name {
+  font-weight: 600;
+  color: var(--wiro-ink);
+}
+.pii-level-desc {
+  margin: 0 0 12px;
+  color: var(--wiro-ink2);
+}
+.pii-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+.pii-flow-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--wiro-border);
+  border-radius: var(--wiro-radius-md);
+  background: var(--wiro-bg-warm);
+}
+.pii-flow-place {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--wiro-ink3);
+}
+.pii-flow-note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--wiro-ink2);
+}
+.pii-flow-arrow {
+  align-self: center;
+  justify-self: center;
+  font-size: 18px;
+  color: var(--wiro-ink4);
+}
+.pii-chip {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--wiro-radius-chip);
+  font-family: var(--wiro-font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pii-chip.is-value {
+  background: var(--wiro-amber-bg);
+  color: var(--wiro-amber-text);
+}
+.pii-chip.is-placeholder {
+  background: var(--wiro-green-bg);
+  border-color: var(--wiro-green-border);
+  color: var(--wiro-green-text);
+}
+.pii-examples {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.pii-examples figure {
+  margin: 0;
+}
+.pii-examples img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--wiro-border);
+  border-radius: var(--wiro-radius-md);
+}
+.pii-examples figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--wiro-ink2);
+}
+.pii-examples figcaption strong {
+  display: block;
+  color: var(--wiro-ink);
+}
+@media (max-width: 760px) {
+  .pii-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pii-flow-arrow {
+    transform: rotate(90deg);
+  }
+  .pii-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
