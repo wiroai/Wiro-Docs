@@ -1719,7 +1719,7 @@ Task/Detail, Task/List, `/sync` and the callback tag a protected task with the l
 - Names and addresses are checked in the first 50,000 characters of a run's text, and `piiwarning` says so when a run has more. Emails, phone numbers and ID, card and account numbers are checked in all of it. A run with more than 2,000,000 characters of text is refused.
 - At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
-- Each turn asks for protection itself: send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection: true` in Task/Detail, Task/List, `/sync` and the webhook.
+- Each turn asks for protection itself: send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
 - Left out or `"off"`, the run works as before. A run has no agent, so there is no default or minimum level to raise it.
 
 A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
@@ -6057,7 +6057,7 @@ All models support an optional `callbackUrl` parameter. When provided, Wiro will
 }
 ```
 
-Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task, including its parameters and outputs.
+Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task as [`Task/Detail`](/docs/tasks#task-detail) returns it to you, with its parameters and outputs. Like `Task/Detail`, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in `debugoutput` comes without the paths of Wiro's storage. One difference: for a run that failed (`pexit` other than `"0"`), the body's `totalcost` still shows the run's price, while nothing was charged and `Task/Detail` shows `"0"`.
 
 - **Any 2xx answer counts as delivered.** Answer with a 2xx as soon as the request arrives, and do slower work after that.
 - **Up to 3 tries.** When your endpoint answers with anything other than a 2xx, or cannot be reached, Wiro tries again 2 seconds later, up to 3 tries in all.
