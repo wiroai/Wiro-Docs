@@ -1304,7 +1304,7 @@ Returns full details for a specific model, including its input parameters, prici
 }
 ```
 
-A text model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run also has `"piiprotection": true`. Other models leave the field out.
+A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
 
 ### Samples
 
@@ -1682,7 +1682,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and `Task/Detail` returns its result. Any 2xx answer counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | string | No | Text models only. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
@@ -1750,7 +1750,7 @@ At `"client"` and `"live"`, `piimap` is refused: the values stay with you. Mask 
 }
 ```
 
-A refused run has code `120` and nothing runs: `piiprotection must be off, ai, client or live` (`true` and `false` too), `piimap is invalid: <reason>` (also `piimap is invalid: PII Protection is off for this run` when the level is `"off"` and `piimap` has entries, and `piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew` at `"client"` and `"live"`), `piinew is invalid: <reason>` (also `piinew is invalid: piinew is for the client and live levels` at another level), `PII Protection works with text models only. Nothing was run.`, `PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.`, `PII Protection could not read this run's messages. Nothing was run.` and `PII Protection could not be applied, so nothing was run. Try again.`
+A refused run has code `120` and nothing runs: `piiprotection must be off, ai, client or live` (`true` and `false` too), `piimap is invalid: <reason>` (also `piimap is invalid: PII Protection is off for this run` when the level is `"off"` and `piimap` has entries, and `piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew` at `"client"` and `"live"`), `piinew is invalid: <reason>` (also `piinew is invalid: piinew is for the client and live levels` at another level), `PII Protection works with text models and with models whose form has a textarea. Nothing was run.`, `PII Protection checks up to 2,000,000 characters of a run's text. Nothing was run.`, `PII Protection could not read this run's messages. Nothing was run.` and `PII Protection could not be applied, so nothing was run. Try again.`
 
 ## Direct LLM turns and tool calls
 
@@ -13700,7 +13700,7 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
-With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models only, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message goes at the agent's own default level.
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message goes at the agent's own default level.
 
 ### Workflows
 

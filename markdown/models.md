@@ -141,7 +141,7 @@ Returns full details for a specific model, including its input parameters, prici
 }
 ```
 
-A text model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run also has `"piiprotection": true`. Other models leave the field out.
+A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
 
 ### Samples
 
