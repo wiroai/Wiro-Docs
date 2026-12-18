@@ -5087,6 +5087,11 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                               <td>The Wiro browser extensions</td>
                             </tr>
                             <tr>
+                              <td><code>apps</code></td>
+                              <td>Wiro App</td>
+                              <td>Wiro's own apps, such as Wiro Translate</td>
+                            </tr>
+                            <tr>
                               <td><code>agent</code></td>
                               <td>Agent</td>
                               <td>Your deployed agents' own runs</td>
@@ -5117,7 +5122,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <ol>
                       <li><strong>Who does the work</strong>: Studio, the Workflow Agent or one of your deployed agents. Messages to Studio and the Workflow Agent, the other calls to their <code>/Studio</code> and <code>/StudioWorkflow</code> endpoints and the models Studio runs for you count as <code>studio</code> and <code>workflow-agent</code>, and a deployed agent's own calls as <code>agent</code>.</li>
                       <li><strong>What it is</strong>: a workflow run, its resumes and every step they run count as <code>workflow</code>. A run or resume that one of your deployed agents sends counts as <code>agent</code> instead. Each resume counts on the surface of the call that resumes it: if an agent started a run and you resume it with an API key, the remaining steps count as <code>workflow</code>.</li>
-                      <li><strong>Which client sends it</strong>: the LLM gateway (<code>llm-gateway</code>), a Wiro browser extension (<code>extension</code>) or MCP (<code>mcp</code>).</li>
+                      <li><strong>Which client sends it</strong>: the LLM gateway (<code>llm-gateway</code>), a Wiro browser extension (<code>extension</code>), one of Wiro's own apps (<code>apps</code>) or MCP (<code>mcp</code>).</li>
                       <li><strong>Which credential it uses</strong>: an API key (<code>api</code>), else a signed-in session (<code>web</code>).</li>
                     </ol>
                     <p>So a model run started with an API key counts as <code>api</code>, a message to Studio sent with the same key as <code>studio</code>, and a workflow run started through MCP as <code>workflow</code>.</p>
@@ -5370,7 +5375,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                               <td><code>surface</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td>Only the tasks of one <a href="#task-surfaces">surface</a>: <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>. Empty or left out: every surface</td>
+                              <td>Only the tasks of one <a href="#task-surfaces">surface</a>: <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>. Empty or left out: every surface</td>
                             </tr>
                             <tr>
                               <td><code>type</code></td>
@@ -5485,8 +5490,8 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           </thead>
                           <tbody>
                             <tr>
-                              <td><code>surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code></td>
-                              <td><code>surface</code> is not one of the nine surfaces</td>
+                              <td><code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code></td>
+                              <td><code>surface</code> is not one of the ten surfaces</td>
                             </tr>
                           </tbody>
                         </table>
@@ -8763,7 +8768,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>surface</code></td>
-                              <td><code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code></td>
+                              <td><code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code></td>
                               <td>One way in (see Surfaces below)</td>
                             </tr>
                             <tr>
@@ -8815,6 +8820,11 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>Only the Wiro browser extensions</td>
                             </tr>
                             <tr>
+                              <td><code>apps</code></td>
+                              <td>Wiro's apps</td>
+                              <td>Wiro's own apps, such as Wiro Translate</td>
+                            </tr>
+                            <tr>
                               <td><code>agent</code></td>
                               <td>agents</td>
                               <td>Your deployed agents: their plan payments, the AI usage their balance pays and the models they run</td>
@@ -8838,7 +8848,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
-                    <p>When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on <code>studio</code>, and a workflow run started with an API key or through MCP on <code>workflow</code>. Each task records the surface it counted on: see <a href="/docs/tasks#task-surfaces">Surfaces</a>. Refusal messages and <code>/SpendLimit/Usage</code> name a surface by its label.</p>
+                    <p>When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension, one of Wiro's own apps or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on <code>studio</code>, and a workflow run started with an API key or through MCP on <code>workflow</code>. Each task records the surface it counted on: see <a href="/docs/tasks#task-surfaces">Surfaces</a>. Refusal messages and <code>/SpendLimit/Usage</code> name a surface by its label.</p>
                     <p>Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on <code>web</code>, or on <code>api</code> when it was sent with an API key, and a workflow run counted on the surface that started it. Limits that were already set were not changed, so a limit on <code>web</code> or <code>api</code> no longer covers this work: to cap it by surface, set a limit on <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>.</p>
 
                     <h3>Periods and Amounts</h3>
@@ -9167,7 +9177,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>target</code></td>
                               <td>string</td>
                               <td>For every scope but <code>account</code></td>
-                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid. Leave it out for <code>account</code></td>
+                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid. Leave it out for <code>account</code></td>
                             </tr>
                             <tr>
                               <td><code>period</code></td>
@@ -9261,7 +9271,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>No <code>target</code> for a <code>member</code>, <code>project</code>, <code>surface</code> or <code>agent</code> limit</td>
                             </tr>
                             <tr>
-                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code></td>
+                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code></td>
                               <td>A <code>surface</code> limit with another <code>target</code></td>
                             </tr>
                             <tr>
@@ -9543,6 +9553,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
       { "surface": "mcp", "label": "MCP", "spentusd": 12.5 },
       { "surface": "llm-gateway", "label": "the LLM gateway", "spentusd": 7.9 },
       { "surface": "extension", "label": "the browser extensions", "spentusd": 0 },
+      { "surface": "apps", "label": "Wiro's apps", "spentusd": 0 },
       { "surface": "agent", "label": "agents", "spentusd": 20 },
       { "surface": "studio", "label": "Studio", "spentusd": 14.5 },
       { "surface": "workflow-agent", "label": "the Workflow Agent", "spentusd": 0.8 },
@@ -9590,7 +9601,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>usage.surfaces</code></td>
-                              <td>One row per surface, always all nine in the order <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code>, <code>workflow</code>, with its label</td>
+                              <td>One row per surface, always all ten in the order <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code>, <code>workflow</code>, with its label</td>
                             </tr>
                             <tr>
                               <td><code>usage.members</code></td>
@@ -9614,7 +9625,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     </div>
                     <p>An agent plan's automatic renewal counts in <code>totalusd</code>, in the <code>agent</code> row of <code>usage.surfaces</code> and, in a team, in the row of the member who bought the plan, but in no row of <code>usage.projects</code> or <code>usage.agents</code>, so those rows can add up to less than <code>totalusd</code>. An agent's row counts what its own limit counts, so it also holds the AI usage its plan covered, which is not in <code>totalusd</code>: the plan payment already is.</p>
                     <p>For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
-                    <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
+                    <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
                   </section>
                 </article>
               </div>
@@ -9661,7 +9672,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>surface</code></td>
-                              <td><code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code></td>
+                              <td><code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code></td>
                               <td>One way in (see Surfaces below)</td>
                             </tr>
                             <tr>
@@ -9707,6 +9718,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>Only the Wiro browser extensions</td>
                             </tr>
                             <tr>
+                              <td><code>apps</code></td>
+                              <td>Wiro's own apps, such as Wiro Translate</td>
+                            </tr>
+                            <tr>
                               <td><code>agent</code></td>
                               <td>Your deployed agents: the models they run through Wiro, the chat models they answer with and their built-in voice</td>
                             </tr>
@@ -9726,7 +9741,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
-                    <p>A run counts on one surface, decided the same way as for <a href="/docs/spend-limits">spend limits</a>: the first match among who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on <code>studio</code>, and a workflow run started with an API key or through MCP on <code>workflow</code>. See <a href="/docs/tasks#task-surfaces">Surfaces</a>.</p>
+                    <p>A run counts on one surface, decided the same way as for <a href="/docs/spend-limits">spend limits</a>: the first match among who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension, one of Wiro's own apps or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on <code>studio</code>, and a workflow run started with an API key or through MCP on <code>workflow</code>. See <a href="/docs/tasks#task-surfaces">Surfaces</a>.</p>
                     <p>Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on <code>web</code>, or on <code>api</code> when it was sent with an API key, and a workflow run counted on the surface that started it. Rules that were already set were not changed, so a rule on <code>web</code> or <code>api</code> no longer covers this work: to decide its models by surface, set a rule on <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>.</p>
 
                     <h3>Everything Else</h3>
@@ -9809,7 +9824,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <h3>Where Rules Apply</h3>
                     <p>Rules are checked before work starts:</p>
                     <ul>
-                      <li>Model runs: <code>/Run</code> and its <code>/sync</code> wait, realtime sessions, the <a href="/docs/completions-api">LLM gateway</a>, the <a href="/docs/wiro-mcp-server">MCP server</a>, the browser extensions and the dashboard</li>
+                      <li>Model runs: <code>/Run</code> and its <code>/sync</code> wait, realtime sessions, the <a href="/docs/completions-api">LLM gateway</a>, the <a href="/docs/wiro-mcp-server">MCP server</a>, the browser extensions, Wiro's own apps and the dashboard</li>
                       <li>Workflow runs and resumes: every model step that will run must be allowed. Steps that will not run, such as the steps after a breakpoint, are not checked</li>
                       <li>Studio and the Workflow Agent: the models Studio runs for you, and the chat model of each message you send to Studio or the Workflow Agent, follow your own rules like the runs you start yourself: the account's or the team's rule, your member rule in a team, the rule of the turn's project (the API key you sent the message with, or the workspace's <a href="/docs/studio#costs">Studio project</a> for a message sent from wiro.ai) and the rule of the <code>studio</code> surface, or of <code>workflow-agent</code> for a message to the Workflow Agent. A message whose chat model a rule blocks, the <code>model</code> it names or the default chat model when it names none, is refused with code <code>92</code> before anything runs. Chat models are LLM &amp; Chat models: a rule that blocks LLM &amp; Chat blocks them unless it allows the chat model by name, and a rule that lets only selected models run blocks them unless it allows LLM &amp; Chat or the chat model. The Workflow Agent runs nothing but its chat model. <a href="/docs/studio#post-studiostatus"><code>/Studio/Status</code></a> and <a href="/docs/workflow-agent#post-studioworkflowstatus"><code>/StudioWorkflow/Status</code></a> list the chat models your rules block</li>
                       <li>The models your deployed agents run through Wiro</li>
@@ -9884,7 +9899,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>surface</code></td>
-                              <td>The surface's name: <code>The dashboard</code>, <code>The API</code>, <code>MCP</code>, <code>The LLM gateway</code>, <code>The browser extensions</code>, <code>Agents</code>, <code>Studio</code>, <code>The Workflow Agent</code> or <code>Workflows</code>, for example <code>Studio can't use openai/gpt-6-2-astra.</code></td>
+                              <td>The surface's name: <code>The dashboard</code>, <code>The API</code>, <code>MCP</code>, <code>The LLM gateway</code>, <code>The browser extensions</code>, <code>Wiro's apps</code>, <code>Agents</code>, <code>Studio</code>, <code>The Workflow Agent</code> or <code>Workflows</code>, for example <code>Studio can't use openai/gpt-6-2-astra.</code></td>
                             </tr>
                             <tr>
                               <td><code>agent</code></td>
@@ -10099,7 +10114,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>target</code></td>
                               <td>string</td>
                               <td>For every scope but <code>account</code></td>
-                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid. Leave it out for <code>account</code></td>
+                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid. Leave it out for <code>account</code></td>
                             </tr>
                             <tr>
                               <td><code>access</code></td>
@@ -10203,7 +10218,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>No <code>target</code> for a <code>member</code>, <code>project</code>, <code>surface</code> or <code>agent</code> rule</td>
                             </tr>
                             <tr>
-                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code></td>
+                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code></td>
                               <td>A <code>surface</code> rule with another <code>target</code></td>
                             </tr>
                             <tr>
@@ -10513,7 +10528,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>surface</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td>Where the run comes from: <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>. Default: <code>web</code>, a dashboard run. With <code>project</code> the default is <code>api</code>, and with <code>agent</code> the surface is always <code>agent</code>. The <code>agent</code> surface needs an agent: send its guid in <code>agent</code></td>
+                              <td>Where the run comes from: <code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>. Default: <code>web</code>, a dashboard run. With <code>project</code> the default is <code>api</code>, and with <code>agent</code> the surface is always <code>agent</code>. The <code>agent</code> surface needs an agent: send its guid in <code>agent</code></td>
                             </tr>
                             <tr>
                               <td><code>agent</code></td>
@@ -10689,7 +10704,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>No model listed on Wiro has that <code>owner/slug</code> or id</td>
                             </tr>
                             <tr>
-                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code></td>
+                              <td><code>A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code></td>
                               <td>Another <code>surface</code></td>
                             </tr>
                             <tr>
@@ -11241,7 +11256,7 @@ x-nonce: Unix timestamp or random integer</code></pre>
                         <tr>
                           <td>Unknown surface</td>
                           <td><code>0</code></td>
-                          <td>surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</td>
+                          <td>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</td>
                           <td>List</td>
                         </tr>
                         <tr>
@@ -43760,7 +43775,7 @@ Organization (created by you)
                   <section id="spending-tracking">
                     <h2>Tracking Team Spending</h2>
                     <p>What the team has spent this month or today, by member, API key, surface and agent, comes from <a href="/docs/spend-limits#spend-limit-usage"><code>/SpendLimit/Usage</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
-                    <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
+                    <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
                   </section>
 
                   <section id="model-access-controls">
@@ -44198,7 +44213,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
 
                   <section id="billing-flow">
                     <h2>Wallet Billing Flow</h2>
-                    <p>Runs made with a team project's key are charged to the team wallet and appear in the team's <code>Wallet/TransactionList</code>; personal project keys charge your personal wallet. Call it with <code>{ "uuid": "me", "type": "all", "start": 0, "limit": 100 }</code> (<code>limit</code> up to 400); another <code>type</code>, such as <code>"payment"</code>, lists only the rows whose type contains it. The list also holds your agents' rows (their plan payments, AI usage and model runs, and funds added from an agent's page), each with the agent's <code>useragentguid</code>. A charge carries the <code>surface</code> that made it, and an agent's AI usage row carries <code>usage</code>: the model, the number of calls, and the <code>tokens</code> and <code>costs</code> (in USD) of each kind of token. A batch paid partly by the agent's plan and partly by the balance gives a row for each, each with the whole batch's <code>usage</code>. When the balance pays from more than one of its parts, such as coupon credit and deposits, each part's row carries its share instead: <code>usage.share</code> is the part of the charge it paid, such as <code>0.090909</code> for $0.02 of a $0.22 charge, and its <code>tokens</code> and <code>costs</code> are cut to that share, so together they add up to the charge's. A row without <code>share</code> carries the whole charge's <code>usage</code>. AI usage an agent's plan covered is a <code>USAGE (AGENT PLAN)</code> row: it is listed for the record but took nothing from the balance, so leave it out when you add up spending (<code>type: "payment"</code> lists only the rows that took money from the balance). To narrow the list, pass <code>useragentguid</code> or <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; any other value answers <code>surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.</code>). Older rows carry neither field. For one agent's rows in dollars with a monthly summary, use <a href="/docs/agent-transactions"><code>UserAgent/TransactionList</code></a>.</p>
+                    <p>Runs made with a team project's key are charged to the team wallet and appear in the team's <code>Wallet/TransactionList</code>; personal project keys charge your personal wallet. Call it with <code>{ "uuid": "me", "type": "all", "start": 0, "limit": 100 }</code> (<code>limit</code> up to 400); another <code>type</code>, such as <code>"payment"</code>, lists only the rows whose type contains it. The list also holds your agents' rows (their plan payments, AI usage and model runs, and funds added from an agent's page), each with the agent's <code>useragentguid</code>. A charge carries the <code>surface</code> that made it, and an agent's AI usage row carries <code>usage</code>: the model, the number of calls, and the <code>tokens</code> and <code>costs</code> (in USD) of each kind of token. A batch paid partly by the agent's plan and partly by the balance gives a row for each, each with the whole batch's <code>usage</code>. When the balance pays from more than one of its parts, such as coupon credit and deposits, each part's row carries its share instead: <code>usage.share</code> is the part of the charge it paid, such as <code>0.090909</code> for $0.02 of a $0.22 charge, and its <code>tokens</code> and <code>costs</code> are cut to that share, so together they add up to the charge's. A row without <code>share</code> carries the whole charge's <code>usage</code>. AI usage an agent's plan covered is a <code>USAGE (AGENT PLAN)</code> row: it is listed for the record but took nothing from the balance, so leave it out when you add up spending (<code>type: "payment"</code> lists only the rows that took money from the balance). To narrow the list, pass <code>useragentguid</code> or <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; any other value answers <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code>). Older rows carry neither field. For one agent's rows in dollars with a monthly summary, use <a href="/docs/agent-transactions"><code>UserAgent/TransactionList</code></a>.</p>
                   </section>
 
                   <section id="best-practices">

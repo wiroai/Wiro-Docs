@@ -6216,6 +6216,7 @@ Every task records its surface: the way its work came in, such as an API key, MC
 | `mcp` | MCP | The hosted [Wiro MCP server](/docs/wiro-mcp-server) at `mcp.wiro.ai`, and the Wiro MCP package you run yourself, 2.0.0 and later (see below) |
 | `llm-gateway` | LLM Gateway | The OpenAI and Anthropic compatible [LLM gateway](/docs/completions-api) at `llm.wiro.ai` |
 | `extension` | Browser Extension | The Wiro browser extensions |
+| `apps` | Wiro App | Wiro's own apps, such as Wiro Translate |
 | `agent` | Agent | Your deployed agents' own runs |
 | `studio` | Studio | [Studio](/docs/studio): the messages you send it and the models it runs for you |
 | `workflow-agent` | Workflow Agent | The [Workflow Agent](/docs/workflow-agent): the messages you send it |
@@ -6229,7 +6230,7 @@ Some work fits more than one surface, such as a workflow run started with an API
 
 1. **Who does the work**: Studio, the Workflow Agent or one of your deployed agents. Messages to Studio and the Workflow Agent, the other calls to their `/Studio` and `/StudioWorkflow` endpoints and the models Studio runs for you count as `studio` and `workflow-agent`, and a deployed agent's own calls as `agent`.
 2. **What it is**: a workflow run, its resumes and every step they run count as `workflow`. A run or resume that one of your deployed agents sends counts as `agent` instead. Each resume counts on the surface of the call that resumes it: if an agent started a run and you resume it with an API key, the remaining steps count as `workflow`.
-3. **Which client sends it**: the LLM gateway (`llm-gateway`), a Wiro browser extension (`extension`) or MCP (`mcp`).
+3. **Which client sends it**: the LLM gateway (`llm-gateway`), a Wiro browser extension (`extension`), one of Wiro's own apps (`apps`) or MCP (`mcp`).
 4. **Which credential it uses**: an API key (`api`), else a signed-in session (`web`).
 
 So a model run started with an API key counts as `api`, a message to Studio sent with the same key as `studio`, and a workflow run started through MCP as `workflow`.
@@ -6363,7 +6364,7 @@ Lists the tasks of the call's workspace, newest first. A team project's API key 
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `surface` | string | No | Only the tasks of one [surface](#task-surfaces): `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`. Empty or left out: every surface |
+| `surface` | string | No | Only the tasks of one [surface](#task-surfaces): `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`. Empty or left out: every surface |
 | `type` | string | No | `"model"` for model runs, `"train"` for training runs, or `"running"` for the tasks that have not ended and were not cancelled, queued ones included. Left out: every task |
 | `projectid` | string | No | Only the tasks of this project, by its `id` from `/Project/List`. Ignored for a Run Access or Read Access key, which always lists its own project's tasks |
 | `modelid` | string | No | Only the runs of this model, by its `id` from [`/Tool/List`](/docs/models) |
@@ -6424,7 +6425,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 
 | Error | When |
 |-------|------|
-| `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | `surface` is not one of the nine surfaces |
+| `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | `surface` is not one of the ten surfaces |
 
 ## **POST** /Task/Cancel
 
@@ -11245,7 +11246,7 @@ Each limit caps one scope of the wallet's spending:
 | `account` | None | The whole wallet. In a team, the whole team's spending |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's spending in the team (team wallets only). A member's spending includes their dashboard runs in the team workspace and every run made with the API key of a team project they created |
 | `project` | The project's `id` from `/Project/List` | One API key: what is spent with that project's key |
-| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: all of its AI usage, both what its plan includes and what the balance pays, and its own model runs. Its plan payments count toward the wallet's other limits, not this one |
 
 A `project` limit covers everything its key starts, its saved-workflow runs included, while a `surface` limit does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
@@ -11259,12 +11260,13 @@ A `project` limit covers everything its key starts, its saved-workflow runs incl
 | `mcp` | MCP | The hosted [Wiro MCP server](/docs/wiro-mcp-server) at `mcp.wiro.ai`, and the Wiro MCP package you run yourself, 2.0.0 and later (see [Surfaces](/docs/tasks#task-surfaces)) |
 | `llm-gateway` | the LLM gateway | The OpenAI and Anthropic compatible [LLM gateway](/docs/completions-api) at `llm.wiro.ai` |
 | `extension` | the browser extensions | Only the Wiro browser extensions |
+| `apps` | Wiro's apps | Wiro's own apps, such as Wiro Translate |
 | `agent` | agents | Your deployed agents: their plan payments, the AI usage their balance pays and the models they run |
 | `studio` | Studio | [Studio](/docs/studio): the messages you send it and the models it runs for you |
 | `workflow-agent` | the Workflow Agent | The [Workflow Agent](/docs/workflow-agent): the messages you send it |
 | `workflow` | workflows | [Workflow](/docs/workflows) runs and resumes, and every step they run |
 
-When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. Each task records the surface it counted on: see [Surfaces](/docs/tasks#task-surfaces). Refusal messages and `/SpendLimit/Usage` name a surface by its label.
+When work fits more than one surface, the first match in this order decides: who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension, one of Wiro's own apps or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. Each task records the surface it counted on: see [Surfaces](/docs/tasks#task-surfaces). Refusal messages and `/SpendLimit/Usage` name a surface by its label.
 
 Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on `web`, or on `api` when it was sent with an API key, and a workflow run counted on the surface that started it. Limits that were already set were not changed, so a limit on `web` or `api` no longer covers this work: to cap it by surface, set a limit on `studio`, `workflow-agent` or `workflow`.
 
@@ -11464,7 +11466,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
-| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
+| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
 | `period` | string | No | `"month"` or `"day"`. Default: `"month"` |
 | `amountusd` | number | Yes | The limit in USD, rounded to cents. Once rounded, it must be at least `0.01` |
 | `alertpct` | number | No | When the alert email goes out: `50`, `80` or `90` percent of the limit, or `null` for no alert email. Default: `80` |
@@ -11536,7 +11538,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
 | `Member limits exist only in a team workspace.` | A `member` limit in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` limit |
-| `A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
 | `target must be a project id.` | A `project` limit whose `target` is not a project id |
 | `period must be month or day.` | Another `period` |
 | `amountusd must be a positive number.` | `amountusd` is missing, zero or negative |
@@ -11675,6 +11677,7 @@ Returns what the call's workspace has spent this month or today, in total and by
       { "surface": "mcp", "label": "MCP", "spentusd": 12.5 },
       { "surface": "llm-gateway", "label": "the LLM gateway", "spentusd": 7.9 },
       { "surface": "extension", "label": "the browser extensions", "spentusd": 0 },
+      { "surface": "apps", "label": "Wiro's apps", "spentusd": 0 },
       { "surface": "agent", "label": "agents", "spentusd": 20 },
       { "surface": "studio", "label": "Studio", "spentusd": 14.5 },
       { "surface": "workflow-agent", "label": "the Workflow Agent", "spentusd": 0.8 },
@@ -11701,7 +11704,7 @@ Returns what the call's workspace has spent this month or today, in total and by
 | `usage.periodstart`, `usage.resetsat` | Start and end of the period, in Unix seconds |
 | `usage.totalusd` | What the wallet has spent in the period, in USD |
 | `usage.heldusd` | What work in progress holds, in USD. Present only when it holds something (see [Work in Progress](#work-in-progress)) |
-| `usage.surfaces` | One row per surface, always all nine in the order `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent`, `workflow`, with its label |
+| `usage.surfaces` | One row per surface, always all ten in the order `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent`, `workflow`, with its label |
 | `usage.members` | Spending per team member, with the member's name as `label`. Empty for a personal account |
 | `usage.projects` | Spending per API key, with the project's name as `label` |
 | `usage.agents` | Spending per deployed agent, with the agent's title as `label` |
@@ -11711,7 +11714,7 @@ An agent plan's automatic renewal counts in `totalusd`, in the `agent` row of `u
 
 For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
-`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
+`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
 
 ---
 
@@ -11734,7 +11737,7 @@ Each rule covers one scope of the wallet's work, the same scopes as [spend limit
 | `account` | None | Everything the wallet runs. In a team, every run in the team |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
 | `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
-| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: the models it runs through Wiro, the chat models it answers with and its built-in voice |
 
 A `project` rule covers everything its key starts, its saved-workflow runs included, while a `surface` rule does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
@@ -11748,12 +11751,13 @@ A `project` rule covers everything its key starts, its saved-workflow runs inclu
 | `mcp` | The hosted [Wiro MCP server](/docs/wiro-mcp-server) at `mcp.wiro.ai`, and the Wiro MCP package you run yourself, 2.0.0 and later (see [Surfaces](/docs/tasks#task-surfaces)) |
 | `llm-gateway` | The OpenAI and Anthropic compatible [LLM gateway](/docs/completions-api) at `llm.wiro.ai` |
 | `extension` | Only the Wiro browser extensions |
+| `apps` | Wiro's own apps, such as Wiro Translate |
 | `agent` | Your deployed agents: the models they run through Wiro, the chat models they answer with and their built-in voice |
 | `studio` | [Studio](/docs/studio): the chat model of each message you send it, and the models it runs for you |
 | `workflow-agent` | The [Workflow Agent](/docs/workflow-agent): the chat model of each message you send it |
 | `workflow` | [Workflow](/docs/workflows) runs and resumes, and every step they run |
 
-A run counts on one surface, decided the same way as for [spend limits](/docs/spend-limits): the first match among who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. See [Surfaces](/docs/tasks#task-surfaces).
+A run counts on one surface, decided the same way as for [spend limits](/docs/spend-limits): the first match among who does it (Studio, the Workflow Agent or a deployed agent), what it is (a workflow run or resume and the steps it runs, unless one of your deployed agents sends it), which client sends it (the LLM gateway, a browser extension, one of Wiro's own apps or MCP), and last which credential it uses (an API key, else a signed-in session). So a message to Studio sent with an API key counts on `studio`, and a workflow run started with an API key or through MCP on `workflow`. See [Surfaces](/docs/tasks#task-surfaces).
 
 Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on `web`, or on `api` when it was sent with an API key, and a workflow run counted on the surface that started it. Rules that were already set were not changed, so a rule on `web` or `api` no longer covers this work: to decide its models by surface, set a rule on `studio`, `workflow-agent` or `workflow`.
 
@@ -11804,7 +11808,7 @@ When more than one rule blocks the model, the refusal names the first of them in
 
 Rules are checked before work starts:
 
-- Model runs: `/Run` and its `/sync` wait, realtime sessions, the [LLM gateway](/docs/completions-api), the [MCP server](/docs/wiro-mcp-server), the browser extensions and the dashboard
+- Model runs: `/Run` and its `/sync` wait, realtime sessions, the [LLM gateway](/docs/completions-api), the [MCP server](/docs/wiro-mcp-server), the browser extensions, Wiro's own apps and the dashboard
 - Workflow runs and resumes: every model step that will run must be allowed. Steps that will not run, such as the steps after a breakpoint, are not checked
 - Studio and the Workflow Agent: the models Studio runs for you, and the chat model of each message you send to Studio or the Workflow Agent, follow your own rules like the runs you start yourself: the account's or the team's rule, your member rule in a team, the rule of the turn's project (the API key you sent the message with, or the workspace's [Studio project](/docs/studio#costs) for a message sent from wiro.ai) and the rule of the `studio` surface, or of `workflow-agent` for a message to the Workflow Agent. A message whose chat model a rule blocks, the `model` it names or the default chat model when it names none, is refused with code `92` before anything runs. Chat models are LLM & Chat models: a rule that blocks LLM & Chat blocks them unless it allows the chat model by name, and a rule that lets only selected models run blocks them unless it allows LLM & Chat or the chat model. The Workflow Agent runs nothing but its chat model. [`/Studio/Status`](/docs/studio#post-studiostatus) and [`/StudioWorkflow/Status`](/docs/workflow-agent#post-studioworkflowstatus) list the chat models your rules block
 - The models your deployed agents run through Wiro
@@ -11843,7 +11847,7 @@ The message also says what blocked the model:
 | A team's `account` rule | `This team` |
 | `member` | `You`, with `in this team` after the model or category, for example `You can't use openai/gpt-6-2-astra in this team.` |
 | `project` | `This API key` |
-| `surface` | The surface's name: `The dashboard`, `The API`, `MCP`, `The LLM gateway`, `The browser extensions`, `Agents`, `Studio`, `The Workflow Agent` or `Workflows`, for example `Studio can't use openai/gpt-6-2-astra.` |
+| `surface` | The surface's name: `The dashboard`, `The API`, `MCP`, `The LLM gateway`, `The browser extensions`, `Wiro's apps`, `Agents`, `Studio`, `The Workflow Agent` or `Workflows`, for example `Studio can't use openai/gpt-6-2-astra.` |
 | `agent` | `This agent` |
 
 Nothing runs and nothing is charged. Retrying does not help: run a model the rules allow, or ask someone who manages the rule to change it. Through the [LLM gateway](/docs/completions-api#gateway-errors) the refusal is an HTTP `403` error with code `model_not_allowed`, and the [MCP server](/docs/wiro-mcp-server) returns it as a tool error.
@@ -11967,7 +11971,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [What a Rule Covers](#how-model-access-works) |
-| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
+| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
 | `access` | string | No | Everything Else: `"allow"` or `"block"`. Default: `"allow"` |
 | `categories` | array or object | No | The categories the rule allows or blocks, as `[{ "category": "video", "access": "block" }]` or as `{ "video": "block" }`. A category is `image`, `video`, `audio`, `music`, `3d`, `llm` or `utilities` |
 | `models` | array or object | No | The single models the rule allows or blocks, as `[{ "model": "openai/gpt-6-2-astra", "access": "block" }]` or as `{ "openai/gpt-6-2-astra": "block" }`. Name a model by its `owner/slug` or its `id`. At most 500 models |
@@ -12053,7 +12057,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
 | `Member rules exist only in a team workspace.` | A `member` rule in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` rule |
-| `A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | A `surface` rule with another `target` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule with another `target` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
 | `access must be allow or block.` | Another `access` |
 | `categories must be a list of { category, access }.` | `categories` is neither a list nor an object |
@@ -12188,7 +12192,7 @@ Shows how the rules of the call's workspace decide one model for one run: which 
 | `model` | string | Yes | The model's `owner/slug` or `id` |
 | `member` | string | No | In a team, the `useruuid` of the member whose dashboard run to check. Default: you (with an API key, the person who created its project). With `project` or `agent`, the run is checked as the person who created that API key, and `member` is not used |
 | `project` | string | No | A project's `id`, to check a run made with that project's API key, as the person who created the project. The surface is then `api` unless you name another one, and `web` is refused: a run made with an API key never counts as the dashboard |
-| `surface` | string | No | Where the run comes from: `web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`. Default: `web`, a dashboard run. With `project` the default is `api`, and with `agent` the surface is always `agent`. The `agent` surface needs an agent: send its guid in `agent` |
+| `surface` | string | No | Where the run comes from: `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`. Default: `web`, a dashboard run. With `project` the default is `api`, and with `agent` the surface is always `agent`. The `agent` surface needs an agent: send its guid in `agent` |
 | `agent` | string | No | An agent's guid, to check a model run that agent makes: with the API key it runs models with, as the person who created that key, on the `agent` surface. `project` is not used then |
 
 ### Example
@@ -12289,7 +12293,7 @@ Each applicable rule comes back shaped like a row of `/ModelAccess/List`, with w
 | `model is required.` | No `model` was sent |
 | `<model> is not a model's owner/slug or id.` | `model` is neither an `owner/slug` nor a number |
 | `<model> is not a model on Wiro.` | No model listed on Wiro has that `owner/slug` or id |
-| `A surface is one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` | Another `surface` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | Another `surface` |
 | `Name the agent to check its runs.` | `surface` is `agent` and no `agent` was sent |
 | `That API key's project is not in this workspace.` | `project` is not the id of a project of this workspace |
 | `A run made with an API key never counts as the dashboard. Leave surface out or pick another one.` | `project` with `surface` `web` |
@@ -12479,7 +12483,7 @@ These errors are returned by `POST /Task/Detail`, `POST /Task/List`, `POST /Task
 | Task not found | `1` | "There is no task yet." | Cancel |
 | Task not found | `0` | "There is no task yet." | Kill, InputOutputDelete |
 | Missing identifier | `0` | "Request parameter [taskid or tasktoken] required" | Detail |
-| Unknown surface | `0` | "surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow." | List |
+| Unknown surface | `0` | "surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow." | List |
 | Missing identifier | `0` | "taskid or socketaccesstoken is required" | Kill |
 | Not cancellable | `1` | "Task is not in a cancellable state." | Cancel |
 | Kill failed | `1` | "Task could not be killed: {reason}" | Kill |
@@ -35156,7 +35160,7 @@ Spend limits are not a team setting: they work the same way for a personal accou
 
 What the team has spent this month or today, by member, API key, surface and agent, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
-`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
+`/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
 
 ## Model Access
 
@@ -35462,7 +35466,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Message/Send" \
 
 ### Wallet Billing Flow
 
-Runs made with a team project's key are charged to the team wallet and appear in the team's `Wallet/TransactionList`; personal project keys charge your personal wallet. Call it with `{ "uuid": "me", "type": "all", "start": 0, "limit": 100 }` (`limit` up to 400); another `type`, such as `"payment"`, lists only the rows whose type contains it. The list also holds your agents' rows (their plan payments, AI usage and model runs, and funds added from an agent's page), each with the agent's `useragentguid`. A charge carries the `surface` that made it, and an agent's AI usage row carries `usage`: the model, the number of calls, and the `tokens` and `costs` (in USD) of each kind of token. A batch paid partly by the agent's plan and partly by the balance gives a row for each, each with the whole batch's `usage`. When the balance pays from more than one of its parts, such as coupon credit and deposits, each part's row carries its share instead: `usage.share` is the part of the charge it paid, such as `0.090909` for $0.02 of a $0.22 charge, and its `tokens` and `costs` are cut to that share, so together they add up to the charge's. A row without `share` carries the whole charge's `usage`. AI usage an agent's plan covered is a `USAGE (AGENT PLAN)` row: it is listed for the record but took nothing from the balance, so leave it out when you add up spending (`type: "payment"` lists only the rows that took money from the balance). To narrow the list, pass `useragentguid` or `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `agent`, `studio`, `workflow-agent` or `workflow`; any other value answers `surface must be one of web, api, mcp, llm-gateway, extension, agent, studio, workflow-agent, workflow.`). Older rows carry neither field. For one agent's rows in dollars with a monthly summary, use [`UserAgent/TransactionList`](/docs/agent-transactions).
+Runs made with a team project's key are charged to the team wallet and appear in the team's `Wallet/TransactionList`; personal project keys charge your personal wallet. Call it with `{ "uuid": "me", "type": "all", "start": 0, "limit": 100 }` (`limit` up to 400); another `type`, such as `"payment"`, lists only the rows whose type contains it. The list also holds your agents' rows (their plan payments, AI usage and model runs, and funds added from an agent's page), each with the agent's `useragentguid`. A charge carries the `surface` that made it, and an agent's AI usage row carries `usage`: the model, the number of calls, and the `tokens` and `costs` (in USD) of each kind of token. A batch paid partly by the agent's plan and partly by the balance gives a row for each, each with the whole batch's `usage`. When the balance pays from more than one of its parts, such as coupon credit and deposits, each part's row carries its share instead: `usage.share` is the part of the charge it paid, such as `0.090909` for $0.02 of a $0.22 charge, and its `tokens` and `costs` are cut to that share, so together they add up to the charge's. A row without `share` carries the whole charge's `usage`. AI usage an agent's plan covered is a `USAGE (AGENT PLAN)` row: it is listed for the record but took nothing from the balance, so leave it out when you add up spending (`type: "payment"` lists only the rows that took money from the balance). To narrow the list, pass `useragentguid` or `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; any other value answers `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.`). Older rows carry neither field. For one agent's rows in dollars with a monthly summary, use [`UserAgent/TransactionList`](/docs/agent-transactions).
 
 ## Best Practices
 
