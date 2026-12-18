@@ -250,7 +250,7 @@ All models support an optional `callbackUrl` parameter. When provided, Wiro will
 }
 ```
 
-Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task, including its parameters and outputs.
+Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task as [`Task/Detail`](/docs/tasks#task-detail) returns it to you, with its parameters and outputs. Like `Task/Detail`, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in `debugoutput` comes without the paths of Wiro's storage.
 
 - **Any 2xx answer counts as delivered.** Answer with a 2xx as soon as the request arrives, and do slower work after that.
 - **Up to 3 tries.** When your endpoint answers with anything other than a 2xx, or cannot be reached, Wiro tries again 2 seconds later, up to 3 tries in all.
