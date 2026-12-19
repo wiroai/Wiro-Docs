@@ -540,10 +540,12 @@ PII Protection:
   Messages; the OpenAI Python SDK sends it through `extra_body`) or the header
   `x-wiro-pii-protection` (OpenAI SDK `defaultHeaders`/`default_headers`,
   Claude Code `"ANTHROPIC_CUSTOM_HEADERS": "x-wiro-pii-protection: ai"`, AI SDK
-  `headers`). Any other word, `true` and `false` included: HTTP 400
-  `invalid_parameter` on `piiprotection` (`invalid_header` on
-  `x-wiro-pii-protection` when the header sent it). A body
-  field and a header that name different levels: HTTP 400 on `piiprotection`.
+  `headers`). In the body, "" and null name no level; a value that is not a
+  level, `true`, `false` and only spaces included, is HTTP 400
+  `invalid_parameter` on `piiprotection`. The header names a level or is left
+  out: an empty one, or one that is not a level, is HTTP 400 `invalid_header`
+  on `x-wiro-pii-protection`. A body field and a header that name different
+  levels: HTTP 400 on `piiprotection`.
   `piimap` ("ai") and `piinew` ("client", "live") go to the run as sent. count_tokens leaves the
   three fields out (named in `x-wiro-dropped-parameters`) and ignores the
   header.
@@ -558,8 +560,10 @@ PII Protection:
   "live": Wiro keeps no value; the answer holds placeholders, `piinames` gives
   each of your `piinew` placeholders its final name, and `piiadded` lists once
   the values Wiro masked in transit (keep them).
-- Send the level on every turn. Reuse `session_id` (Chat, Messages) so a value
-  keeps its placeholder from turn to turn at "ai".
+- Send the level on every turn. Reuse `session_id` (Chat, Messages) on every
+  turn and every step of a tool loop, so a value keeps its placeholder from turn
+  to turn at "ai"; without it, the text that follows a tool call can come back
+  with placeholders.
 - A protected Responses turn is never stored: `store` left out reads false and
   `store: true` is HTTP 400 on `store`; send the conversation again in `input`.
 - Refusals run nothing and are not billed: an invalid level, `piimap` or
