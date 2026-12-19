@@ -561,9 +561,7 @@ PII Protection:
   each of your `piinew` placeholders its final name, and `piiadded` lists once
   the values Wiro masked in transit (keep them).
 - Send the level on every turn. Reuse `session_id` (Chat, Messages) on every
-  turn and every step of a tool loop, so a value keeps its placeholder from turn
-  to turn at "ai"; without it, the text that follows a tool call can come back
-  with placeholders.
+  turn, so a value keeps its placeholder from turn to turn at "ai".
 - A protected Responses turn is never stored: `store` left out reads false and
   `store: true` is HTTP 400 on `store`; send the conversation again in `input`.
 - Refusals run nothing and are not billed: an invalid level, `piimap` or
