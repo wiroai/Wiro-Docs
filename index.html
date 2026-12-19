@@ -1,10 +1,4 @@
-<!do
-<tr>
-<td><code>piinew</code></td>
-<td>array</td>
-<td>No</td>
-<td>At <code>"client"</code> and <code>"live"</code> only: the placeholders your client put into <code>name</code>, as a JSON array, with no values, as for <a href="#post-useragentmessagesend">Message/Send</a>. Sent at another level it is refused with code <code>108</code>.</td>
-</tr>ctype html>
+<!doctype html>
 <html lang="en" data-base-path="/docs">
   <head>
     <meta charset="UTF-8" />
@@ -26211,6 +26205,12 @@ print(response.body);
 <td>string</td>
 <td>No</td>
 <td>How much of the name stays away from the agent's AI model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Left out, the agent's <code>pii.default</code> decides, as for <a href="#post-useragentmessagesend">Message/Send</a>, and a level below <code>pii.minimum</code> is raised to it. <code>true</code> and <code>false</code> are refused with code <code>108</code>, and so is any other value. <code>null</code> and <code>""</code> count as left out.</td>
+</tr>
+<tr>
+<td><code>piinew</code></td>
+<td>array</td>
+<td>No</td>
+<td>At <code>"client"</code> and <code>"live"</code> only: the placeholders your client put into <code>name</code>, as a JSON array, with no values, as for <a href="#post-useragentmessagesend">Message/Send</a>. Sent at another level it is refused with code <code>108</code>.</td>
 </tr>
 </tbody>
 </table>
