@@ -351,6 +351,12 @@ merged plain text.
 }
 ```
 
+A run at a [PII Protection](/docs/run-a-model#run-pii-protection) level above
+`"off"` also returns its PII result at the top level of the JSON, timeouts and
+errors included, as Run's own answer does: `piiprotection`, `piimasked` and,
+when they apply, `piiwarning`, `piinames` and `piiadded`. A stream sends them
+in its `start` event.
+
 Add `?stream=true` or send `Accept: text/event-stream` for named generic
 events: `start`, cumulative task snapshots as `task_output`, a final `done`,
 and periodic `: keep-alive` comments. Generic SSE does not use `[DONE]`. LLM

@@ -1883,6 +1883,7 @@ const response = await fetch(
   }],
   "errors": []
 }</code></pre>
+                    <p>A run at a <a href="/docs/run-a-model#run-pii-protection" class="docs-link">PII Protection</a> level above <code>"off"</code> also returns its PII result at the top level of the JSON, timeouts and errors included, as Run's own answer does: <code>piiprotection</code>, <code>piimasked</code> and, when they apply, <code>piiwarning</code>, <code>piinames</code> and <code>piiadded</code>. A stream sends them in its <code>start</code> event.</p>
                     <p>Add <code>?stream=true</code> or send <code>Accept: text/event-stream</code> for named generic events: <code>start</code>, cumulative task snapshots as <code>task_output</code>, a final <code>done</code>, and periodic <code>: keep-alive</code> comments. Generic SSE does not use <code>[DONE]</code>. LLM <code>task_output</code> events contain one ordered <code>segments</code> array. Text items use <code>thinking</code> or <code>answer</code>; tool items use <code>function_call</code> or <code>custom_tool_call</code>.</p>
                     <pre><code>event: task_output
 data: {
@@ -2009,7 +2010,7 @@ data: {
                   <section id="pii-protection-what">
                     <h2>What it hides</h2>
                     <p>Names, email addresses, phone numbers, addresses, and ID or card numbers in the text you send. Each one reaches the model as a placeholder such as <code>[PERSON_1]</code> or <code>[EMAIL_2]</code>. Files and images are not checked, and a field that holds only a number or a link, such as a seed, is left as it is.</p>
-                    <p>It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send <code>piiprotection</code> with the level; see <a href="/docs/run-a-model#run-pii-protection" class="docs-link">Run a Model</a>. Your task history tags every protected run with its level.</p>
+                    <p>It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send <code>piiprotection</code> with the level; see <a href="/docs/run-a-model#run-pii-protection" class="docs-link">Run a Model</a>. Through the <a href="/docs/completions-api#gateway-pii-protection" class="docs-link">Direct LLM Gateway</a>, send the same field, or the <code>x-wiro-pii-protection</code> header, on any route. Your task history tags every protected run with its level.</p>
                   </section>
 
                   <section id="pii-protection-levels">
@@ -2072,7 +2073,7 @@ data: {
                       <figure><img src="assets/pii-protection/client.jpg" alt="A birthday card that reads Happy Birthday [PERSON_6639], with balloons" width="720" height="402" loading="lazy" /><figcaption><strong>This Browser Only</strong>Wiro and the model got [PERSON_6639]. Only this browser shows the name.</figcaption></figure>
                       <figure><img src="assets/pii-protection/live.jpg" alt="A birthday card that reads Happy Birthday PERSON_5015, with balloons" width="720" height="402" loading="lazy" /><figcaption><strong>Live Only</strong>The model got [PERSON_5015]. After a reload the prompt shows the placeholder too.</figcaption></figure>
                     </div>
-                    <div class="info-callout">An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows.</div>
+                    <div class="info-callout">An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows. A placeholder the model writes without its brackets, such as <code>PERSON_1</code>, stays as the model wrote it.</div>
                   </section>
 
                   <section id="pii-protection-keeps">
@@ -4332,7 +4333,7 @@ await client.files.delete(file.id);</code></pre>
                     <p><code>{ "text": { "format": { "type": "json_object" } } }</code> is also accepted. The same <code>capabilities.structured_output_modes</code> and <code>capabilities.strict_json_schema</code> gates apply; the <code>responses</code> endpoint label does not by itself mean structured output is available. A top-level <code>response_format</code> is accepted as an alternative to <code>text.format</code>, but sending both returns HTTP 400 with <code>param: "text"</code>.</p>
                     <p>Final responses use the official <code>response</code> object with an opaque ID such as <code>resp_...</code> and an <code>output</code> item array. Items can include messages, public reasoning, function calls, and custom tool calls. Execute only tool items with <code>status: "completed"</code> from a completed response; never execute tool items from an incomplete response. Native <code>usage</code> can be absent.</p>
                     <h3>Stored response continuation</h3>
-                    <p><code>store</code> defaults to <code>true</code> for OpenAI compatibility. Set <code>store: false</code> for a one-off response that will not be used as <code>previous_response_id</code>.</p>
+                    <p><code>store</code> defaults to <code>true</code> for OpenAI compatibility. Set <code>store: false</code> for a one-off response that will not be used as <code>previous_response_id</code>. A request with a <a href="/docs/completions-api#gateway-pii-protection" class="docs-link">PII Protection</a> level above <code>"off"</code> is never stored.</p>
                     <p>Use the ID of a stored <code>completed</code> or <code>incomplete</code> response as <code>previous_response_id</code>. Never execute partial tool calls from an incomplete parent:</p>
                     <pre><code>{
   "model": "openai/gpt-5-6-sol",
@@ -4468,6 +4469,90 @@ claude</code></pre>
                     <p>This is a local preflight estimate over the submitted Anthropic payload, not authoritative billing or provider-native usage. It is computed from the size of the request and errs high, so use it to check that a request fits the model's context window; the billed <code>input_tokens</code> of the same request are usually lower. The response says so in <code>x-wiro-token-count-mode: conservative-estimate-v1</code>. The estimate endpoint is part of the Anthropic compatibility route; the model catalog does not label it as native token counting.</p>
                   </section>
 
+                  <section id="gateway-pii-protection">
+                    <h2>PII Protection</h2>
+                    <p>Every protocol route takes the <a href="/docs/pii-protection" class="docs-link">PII Protection</a> levels: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> and <code>"live"</code>. The gateway passes the level to the run it starts, so a request at a level gets the masking a <a href="/docs/run-a-model#run-pii-protection" class="docs-link">Run</a> at that level gets, with the same checks and refusals. A request that names no level runs at <code>"off"</code>.</p>
+                    <p>Name the level in either of two ways:</p>
+                    <ul>
+                      <li>the body field <code>piiprotection</code> on Chat Completions, Responses and Messages; the OpenAI Python SDK sends it through <code>extra_body</code>;</li>
+                      <li>the header <code>x-wiro-pii-protection</code>, for a client that can add a header but not a body field: <code>defaultHeaders</code> in the OpenAI SDK (<code>default_headers</code> in Python), <code>"ANTHROPIC_CUSTOM_HEADERS": "x-wiro-pii-protection: ai"</code> in Claude Code's settings <code>env</code>, or <code>headers</code> in the AI SDK.</li>
+                    </ul>
+                    <p>The value is read as Run reads it: any other word, <code>true</code> and <code>false</code> included, gets HTTP <code>400</code>: <code>invalid_parameter</code> on <code>piiprotection</code>, or <code>invalid_header</code> on <code>x-wiro-pii-protection</code> when the header sent it. A body field and a header that name different levels get HTTP <code>400</code> on <code>piiprotection</code>. <code>piimap</code> (at <code>"ai"</code>) and <code>piinew</code> (at <code>"client"</code> and <code>"live"</code>) go to the run as you send them. <code>/v1/messages/count_tokens</code> runs no model: it leaves the three fields out, names them in <code>x-wiro-dropped-parameters</code>, and ignores the header.</p>
+                    <pre><code>curl -X POST "https://llm.wiro.ai/v1/chat/completions" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "x-wiro-pii-protection: ai" \
+  -d '{
+    "model": "openai/gpt-5-6-sol",
+    "messages": [
+      { "role": "user", "content": "Write a two-line welcome note to Maya Lopez, maya.lopez@example.com." }
+    ]
+  }'</code></pre>
+                    <p>The answer adds the run's PII result at the top level, by Run's names: <code>piiprotection</code> (the level applied), <code>piimasked</code> (how many different placeholders the run's text holds) and, when they apply, <code>piiwarning</code>, <code>piinames</code> and <code>piiadded</code>. Chat has them on the completion and on the first chunk of a stream, Responses on the <code>response</code> object and in every streamed event that carries it, and Messages on the message and on <code>message_start</code>. At <code>"off"</code> there are none.</p>
+                    <pre><code>{
+  "id": "chatcmpl-...",
+  "object": "chat.completion",
+  "model": "openai/gpt-5-6-sol",
+  "piiprotection": "ai",
+  "piimasked": 2,
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "Welcome aboard, Maya Lopez! We sent your sign-in link to maya.lopez@example.com."
+    },
+    "finish_reason": "stop"
+  }]
+}</code></pre>
+                    <ul>
+                      <li>At <code>"ai"</code> the model reads placeholders such as <code>[PERSON_1]</code>, and the text you get back carries the values again, in tool-call arguments too, streamed or not. A placeholder the model writes without its brackets, such as <code>PERSON_1</code>, comes back as the model wrote it.</li>
+                      <li>At <code>"client"</code> and <code>"live"</code> Wiro keeps no value. Mask the text in your own client and list your placeholders in <code>piinew</code>. The answer holds placeholders, <code>piinames</code> gives each of yours its final name, and <code>piiadded</code> lists once the values Wiro masked in transit. Keep them: Wiro does not. The steps are in <a href="/docs/agent-chat-integration#pii-client-and-live" class="docs-link">PII Protection in your own client</a>.</li>
+                      <li>Each request asks for protection itself: send the level on every turn, or that turn's text reaches the model as it is.</li>
+                      <li>Send the same <code>session_id</code> on every turn of a Chat or Messages conversation: at <code>"ai"</code> a value then keeps its placeholder from turn to turn.</li>
+                      <li>A protected Responses turn is never stored: <code>store</code> left out reads as <code>false</code>, and <code>store: true</code> gets HTTP <code>400</code> on <code>store</code>. Continue the conversation by sending it again in <code>input</code>.</li>
+                    </ul>
+                    <p>A refused request runs nothing and is not billed:</p>
+                    <div class="table-wrapper">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Refusal</th>
+                            <th>HTTP</th>
+                            <th><code>code</code> and <code>param</code></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>A level, <code>piimap</code> or <code>piinew</code> that is not valid</td>
+                            <td><code>400</code></td>
+                            <td><code>invalid_parameter</code> on that field (<code>invalid_header</code> for the header)</td>
+                          </tr>
+                          <tr>
+                            <td>A model that does not take PII Protection</td>
+                            <td><code>400</code></td>
+                            <td><code>unsupported_parameter</code> on <code>piiprotection</code></td>
+                          </tr>
+                          <tr>
+                            <td>More than 2,000,000 characters of text, or more than 5,000 separate texts</td>
+                            <td><code>400</code></td>
+                            <td><code>context_length_exceeded</code></td>
+                          </tr>
+                          <tr>
+                            <td>Messages Wiro could not read</td>
+                            <td><code>400</code></td>
+                            <td><code>invalid_request</code> on <code>messages</code> (<code>input</code> on Responses)</td>
+                          </tr>
+                          <tr>
+                            <td>PII Protection could not be applied</td>
+                            <td><code>503</code></td>
+                            <td><code>pii_protection_unavailable</code>; send the request again</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>Anthropic routes carry each refusal in their own error shape, with type <code>invalid_request_error</code> for the <code>400</code>s and <code>api_error</code> for the <code>503</code>, and word the size refusal <code>prompt is too long</code>, as Anthropic's clients expect. On a streamed Responses request, a refusal from the run ends the stream with <code>response.failed</code> carrying the code; the gateway's own checks, such as a level that is not valid or <code>store: true</code>, answer HTTP <code>400</code> before the stream starts.</p>
+                  </section>
+
                   <section id="gateway-generation">
                     <h2>Generation metadata</h2>
                     <h3><span class="endpoint-badge get">GET</span> /v1/generation?id=</h3>
@@ -4565,10 +4650,10 @@ claude</code></pre>
                     <p>Common codes include <code>invalid_model</code>, <code>model_not_found</code>, <code>unsupported_model_type</code>, <code>unsupported_parameter</code>, <code>response_not_found</code>, <code>response_chain_too_deep</code>, <code>invalid_generation_id</code>, <code>generation_not_found</code>, <code>completion_timeout</code>, <code>model_execution_failed</code>, <code>task_cancelled</code>, and <code>unsupported_capability</code>. Files routes can also return <code>file_not_found</code>, <code>file_too_large</code>, <code>invalid_multipart</code>, <code>missing_file</code>, <code>invalid_filename</code>, <code>invalid_media_type</code>, <code>invalid_pagination</code>, <code>invalid_query</code>, <code>file_catalog_too_large</code>, <code>file_content_unavailable</code>, <code>file_api_unavailable</code>, and <code>invalid_file_response</code>.</p>
                     <p><code>completion_timeout</code> means the model was still running when the gateway's 40-minute limit ran out; the limit applies to streamed requests too. The run is stopped and is not billed. A streamed request ends with the error event above, and Anthropic routes report type <code>timeout_error</code>. When an answer can take longer, ask for a shorter one with a lower <code>max_tokens</code>, <code>max_completion_tokens</code> or <code>max_output_tokens</code>, or split the work across requests. A Wiro-hosted model does not run into this limit: it stops writing a few minutes before it and returns what it has written with finish reason <code>length</code>, billed as usual.</p>
                     <p>A non-streamed request that is still running after 60 seconds gets its HTTP <code>200</code> headers early, then a newline every 15 seconds, so proxies do not close the quiet connection. The JSON body follows the newlines and parses as usual. A failure after that point, <code>completion_timeout</code> included, arrives as the error object in that <code>200</code> body, whatever status it would otherwise have had, and SDKs neither raise nor retry it. Check the body for <code>error</code> before reading the result, and decide retries from <code>error.code</code>. Streaming reports failures as events instead.</p>
-                    <p>Anthropic-route error bodies, streamed or not, carry no code; key on <code>error.type</code> there. <code>overloaded_error</code> is <code>provider_overloaded</code> and <code>timeout_error</code> is <code>completion_timeout</code>, while <code>gateway_shutting_down</code>, <code>provider_unavailable</code> and <code>authentication_service_unavailable</code> read <code>api_error</code>, like other server failures.</p>
+                    <p>Anthropic-route error bodies, streamed or not, carry no code; key on <code>error.type</code> there. <code>overloaded_error</code> is <code>provider_overloaded</code> and <code>timeout_error</code> is <code>completion_timeout</code>, while <code>gateway_shutting_down</code>, <code>provider_unavailable</code>, <code>authentication_service_unavailable</code> and <code>pii_protection_unavailable</code> read <code>api_error</code>, like other server failures.</p>
                     <p><code>gateway_shutting_down</code> (HTTP <code>503</code>, or in the <code>200</code> body of a non-streamed response that has started) means the gateway was restarting. A request that arrived during the restart did not run, and one that was already running was stopped. Neither is billed; send the same request again.</p>
                     <p><code>unsupported_capability</code> means the model does not declare something the request asked for. A structured-output mode missing from <code>capabilities.structured_output_modes</code> carries <code>param: "response_format"</code> and the message <code>Model '&lt;id&gt;' does not support json_object structured output</code>; <code>"strict": true</code> on a model without <code>capabilities.strict_json_schema</code> uses the same code with <code>does not support strict JSON Schema output</code>; tool controls on a model that declares neither <code>function_tools</code> nor <code>custom_tools</code> carry <code>param: "tool_choice"</code>. The request is refused during validation, so no task is created and nothing is billed. Anthropic routes report the same refusal in the Anthropic error shape, which carries only <code>type</code> and <code>message</code>.</p>
-                    <p>Gateway-origin and upstream execution failures use HTTP <code>500</code> with their specific error code; the public protocol does not return HTTP <code>502</code>. Other statuses carry their code the same way: <code>completion_timeout</code> is <code>504</code>; <code>provider_overloaded</code> is <code>503</code> (<code>529</code> on Anthropic routes); and <code>provider_unavailable</code>, <code>authentication_service_unavailable</code> and <code>gateway_shutting_down</code> are <code>503</code>. The <code>503</code> and <code>529</code> errors can be retried. Once a non-streamed response has started, every failure arrives in its <code>200</code> body instead. Responses under <code>/v1</code> include <code>ratelimit-limit</code>, <code>ratelimit-remaining</code>, <code>ratelimit-reset</code>, <code>request-id</code>, and <code>x-request-id</code>. A request over that rate limit gets HTTP <code>429</code> with code <code>rate_limit_exceeded</code> and a <code>retry-after</code> header. A run refused at your Wiro concurrency limit (error code <code>96</code>) also arrives as HTTP <code>429</code>, with error type <code>rate_limit_error</code>, Wiro's message and <code>retry-after</code>; a streamed Responses request ends with <code>response.failed</code> carrying code <code>rate_limit_exceeded</code> instead, like other errors that happen when the run is submitted. See <a href="/docs/concurrency-limits#concurrency-handling-code-96">Concurrency Limits</a>.</p>
+                    <p>Gateway-origin and upstream execution failures use HTTP <code>500</code> with their specific error code; the public protocol does not return HTTP <code>502</code>. Other statuses carry their code the same way: <code>completion_timeout</code> is <code>504</code>; <code>provider_overloaded</code> is <code>503</code> (<code>529</code> on Anthropic routes); and <code>provider_unavailable</code>, <code>authentication_service_unavailable</code>, <code>pii_protection_unavailable</code> and <code>gateway_shutting_down</code> are <code>503</code>. The <code>503</code> and <code>529</code> errors can be retried. Once a non-streamed response has started, every failure arrives in its <code>200</code> body instead. Responses under <code>/v1</code> include <code>ratelimit-limit</code>, <code>ratelimit-remaining</code>, <code>ratelimit-reset</code>, <code>request-id</code>, and <code>x-request-id</code>. A request over that rate limit gets HTTP <code>429</code> with code <code>rate_limit_exceeded</code> and a <code>retry-after</code> header. A run refused at your Wiro concurrency limit (error code <code>96</code>) also arrives as HTTP <code>429</code>, with error type <code>rate_limit_error</code>, Wiro's message and <code>retry-after</code>; a streamed Responses request ends with <code>response.failed</code> carrying code <code>rate_limit_exceeded</code> instead, like other errors that happen when the run is submitted. See <a href="/docs/concurrency-limits#concurrency-handling-code-96">Concurrency Limits</a>.</p>
                     <p><code>concurrent_execution_limit</code> (HTTP <code>429</code>, type <code>rate_limit_error</code>) means too many requests were already running when this one arrived, usually from the same API key. The request is refused before the model runs, on every route and with or without streaming, so no task is created and nothing is billed. The response has no <code>retry-after</code> header: send the request again after a short wait that grows with each attempt, for example 1, 2, 4 and 8 seconds, or run fewer requests at once.</p>
                     <p>Protocol execution POST bodies must be JSON and are limited to 40 MiB. The messages, tools and tool outputs in one request are limited to 32 MiB together; some models take less, and the error message names the limit. One text block, text document or tool output is limited to 16 MiB. A request over the body or conversation limit gets HTTP <code>400</code> with code <code>context_length_exceeded</code> (on Anthropic routes, a message that starts with <code>prompt is too long</code>), so an agent can compact its history and send it again. A single block over 16 MiB gets HTTP <code>400</code> with code <code>payload_too_large</code>. Files uploads are multipart and use the separate 50 MiB file limit.</p>
                     <p>Unsupported fields that could change execution fail instead of being silently accepted. A model task can also fail after HTTP validation; preserve the protocol error and status rather than treating every <code>2xx</code> task creation as a successful model answer.</p>
