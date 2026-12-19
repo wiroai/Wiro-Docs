@@ -13214,7 +13214,7 @@ Wiro's list: write to [support@wiro.ai](mailto:support@wiro.ai) to add one.
 - In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.
 - The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
 - The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
-- A project with an IP whitelist only accepts calls from the addresses on it. ChatGPT and Claude call from their own servers, so pick a project open to all addresses for them. Apps on your computer, such as Claude Code, Cursor and VS Code, call from your own address.
+- A project with an IP whitelist can't be connected by signing in: the sign-in page shows it but doesn't let you pick it. ChatGPT and Claude call Wiro from their own servers, and apps on your computer from your address, which can change. An app on your computer can still use such a project with its API key in the app's settings (see [Setup](/docs/wiro-mcp-server#mcp-setup)), as long as your address is on the whitelist.
 
 ### How long it stays connected
 
@@ -13423,9 +13423,6 @@ your machine and calls Wiro with your project credentials. See
 In ChatGPT, open [Plugins](https://chatgpt.com/plugins), click **+**, choose
 **Add custom MCP server**, enter `https://mcp.wiro.ai/v1` and create the
 plugin. ChatGPT opens wiro.ai, where you sign in and pick a project.
-
-ChatGPT calls Wiro from its own servers, so pick a project that is open to all
-IP addresses.
 
 ### VS Code
 
@@ -15505,7 +15502,7 @@ Sign in with your Wiro account instead of pasting a key:
 3. Click **Connect** and sign in to Wiro
 4. Pick the project the node runs models in and how long the connection lasts, then click **Allow**
 
-Pick a project whose API key has Run or Full access. On n8n Cloud, pick one that accepts every IP address: n8n Cloud calls Wiro from its own servers. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under [Projects, Connected Apps](https://wiro.ai/panel/project?view=apps) in the panel.
+Pick a project whose API key has Run or Full access. A project with an IP whitelist can't be picked, on n8n Cloud or at localhost: the sign-in page shows it but doesn't let you pick it. To use one, connect with the API key instead, from an n8n whose address is on the whitelist. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under [Projects, Connected Apps](https://wiro.ai/panel/project?view=apps) in the panel.
 
 Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address signs in with the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.
 

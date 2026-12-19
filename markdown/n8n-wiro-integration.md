@@ -116,7 +116,7 @@ Sign in with your Wiro account instead of pasting a key:
 3. Click **Connect** and sign in to Wiro
 4. Pick the project the node runs models in and how long the connection lasts, then click **Allow**
 
-Pick a project whose API key has Run or Full access. On n8n Cloud, pick one that accepts every IP address: n8n Cloud calls Wiro from its own servers. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under [Projects, Connected Apps](https://wiro.ai/panel/project?view=apps) in the panel.
+Pick a project whose API key has Run or Full access. A project with an IP whitelist can't be picked, on n8n Cloud or at localhost: the sign-in page shows it but doesn't let you pick it. To use one, connect with the API key instead, from an n8n whose address is on the whitelist. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under [Projects, Connected Apps](https://wiro.ai/panel/project?view=apps) in the panel.
 
 Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address signs in with the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.
 

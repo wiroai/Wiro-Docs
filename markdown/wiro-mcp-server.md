@@ -66,7 +66,7 @@ Wiro's list: write to [support@wiro.ai](mailto:support@wiro.ai) to add one.
 - In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.
 - The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
 - The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
-- A project with an IP whitelist only accepts calls from the addresses on it. ChatGPT and Claude call from their own servers, so pick a project open to all addresses for them. Apps on your computer, such as Claude Code, Cursor and VS Code, call from your own address.
+- A project with an IP whitelist can't be connected by signing in: the sign-in page shows it but doesn't let you pick it. ChatGPT and Claude call Wiro from their own servers, and apps on your computer from your address, which can change. An app on your computer can still use such a project with its API key in the app's settings (see [Setup](/docs/wiro-mcp-server#mcp-setup)), as long as your address is on the whitelist.
 
 ### How long it stays connected
 
@@ -275,9 +275,6 @@ your machine and calls Wiro with your project credentials. See
 In ChatGPT, open [Plugins](https://chatgpt.com/plugins), click **+**, choose
 **Add custom MCP server**, enter `https://mcp.wiro.ai/v1` and create the
 plugin. ChatGPT opens wiro.ai, where you sign in and pick a project.
-
-ChatGPT calls Wiro from its own servers, so pick a project that is open to all
-IP addresses.
 
 ### VS Code
 

@@ -11912,7 +11912,7 @@ if (!data.result) {
                       <li>In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.</li>
                       <li>The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.</li>
                       <li>The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see <a href="/docs/wiro-mcp-server#mcp-key-access">Key Access</a>).</li>
-                      <li>A project with an IP whitelist only accepts calls from the addresses on it. ChatGPT and Claude call from their own servers, so pick a project open to all addresses for them. Apps on your computer, such as Claude Code, Cursor and VS Code, call from your own address.</li>
+                      <li>A project with an IP whitelist can't be connected by signing in: the sign-in page shows it but doesn't let you pick it. ChatGPT and Claude call Wiro from their own servers, and apps on your computer from your address, which can change. An app on your computer can still use such a project with its API key in the app's settings (see <a href="/docs/wiro-mcp-server#mcp-setup">Setup</a>), as long as your address is on the whitelist.</li>
                     </ul>
                     <h3>How long it stays connected</h3>
                     <p>You pick it on the sign-in page: 7 days, 30 days, 90 days (the default), 180 days, 1 year, or unlimited. When the time is up, the app asks you to sign in again. An unlimited connection lasts until you disconnect it.</p>
@@ -12140,7 +12140,6 @@ if (!data.result) {
                       <div class="mcp-setup-panel" id="mcp-setup-chatgpt">
                         <h3>ChatGPT</h3>
                         <p>In ChatGPT, open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins</a>, click <strong>+</strong>, choose <strong>Add custom MCP server</strong>, enter <code>https://mcp.wiro.ai/v1</code> and create the plugin. ChatGPT opens wiro.ai, where you sign in and pick a project.</p>
-                        <p>ChatGPT calls Wiro from its own servers, so pick a project that is open to all IP addresses.</p>
                       </div>
 
                       <div class="mcp-setup-panel" id="mcp-setup-vscode">
@@ -14729,7 +14728,7 @@ import type {
                         <strong>Allow</strong> <span>Pick the project the node runs models in and how long the connection lasts, then click <strong style="font-size: 0.92rem">Allow</strong></span>
                       </li>
                     </ol>
-                    <p>Pick a project whose API key has Run or Full access. On n8n Cloud, pick one that accepts every IP address: n8n Cloud calls Wiro from its own servers. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under <a href="https://wiro.ai/panel/project?view=apps" target="_blank">Projects, Connected Apps</a> in the panel.</p>
+                    <p>Pick a project whose API key has Run or Full access. A project with an IP whitelist can't be picked, on n8n Cloud or at localhost: the sign-in page shows it but doesn't let you pick it. To use one, connect with the API key instead, from an n8n whose address is on the whitelist. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under <a href="https://wiro.ai/panel/project?view=apps" target="_blank">Projects, Connected Apps</a> in the panel.</p>
                     <p>Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's <strong style="font-size: 0.92rem">OAuth Redirect URL</strong> starts with <code>http://localhost</code> or <code>http://127.0.0.1</code>. Self-hosted n8n at any other address signs in with the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.</p>
                     <p>With either method, runs are billed to the wallet of the project's workspace.</p>
                   </section>
