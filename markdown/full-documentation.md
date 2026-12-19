@@ -2077,6 +2077,12 @@ merged plain text.
 }
 ```
 
+A run at a [PII Protection](/docs/run-a-model#run-pii-protection) level above
+`"off"` also returns its PII result at the top level of the JSON, timeouts and
+errors included, as Run's own answer does: `piiprotection`, `piimasked` and,
+when they apply, `piiwarning`, `piinames` and `piiadded`. A stream sends them
+in its `start` event.
+
 Add `?stream=true` or send `Accept: text/event-stream` for named generic
 events: `start`, cumulative task snapshots as `task_output`, a final `done`,
 and periodic `: keep-alive` comments. Generic SSE does not use `[DONE]`. LLM
@@ -2449,7 +2455,7 @@ Keep the personal data in your text away from the model. Pick one of four levels
 
 Names, email addresses, phone numbers, addresses, and ID or card numbers in the text you send. Each one reaches the model as a placeholder such as `[PERSON_1]` or `[EMAIL_2]`. Files and images are not checked, and a field that holds only a number or a link, such as a seed, is left as it is.
 
-It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send `piiprotection` with the level; see [Run a Model](https://wiro.ai/docs/run-a-model#run-pii-protection). Your task history tags every protected run with its level.
+It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send `piiprotection` with the level; see [Run a Model](https://wiro.ai/docs/run-a-model#run-pii-protection). Through the [Direct LLM Gateway](https://wiro.ai/docs/completions-api#gateway-pii-protection), send the same field, or the `x-wiro-pii-protection` header, on any route. Your task history tags every protected run with its level.
 
 ## Where your data is, at each level
 
@@ -2473,7 +2479,7 @@ The same prompt, run on an image model at each level. The model draws what it go
 | This Browser Only | ![A birthday card that reads Happy Birthday [PERSON_6639]](https://wiro.ai/docs/assets/pii-protection/client.jpg) Wiro and the model got `[PERSON_6639]`. Only this browser shows the name. |
 | Live Only | ![A birthday card that reads Happy Birthday PERSON_5015](https://wiro.ai/docs/assets/pii-protection/live.jpg) The model got `[PERSON_5015]`. After a reload the prompt shows the placeholder too. |
 
-An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows.
+An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows. A placeholder the model writes without its brackets, such as `PERSON_1`, stays as the model wrote it.
 
 ## What each level keeps
 
@@ -5308,7 +5314,9 @@ an incomplete response. Native `usage` can be absent.
 ### Stored response continuation
 
 `store` defaults to `true` for OpenAI compatibility. Set `store: false` for a
-one-off response that will not be used as `previous_response_id`.
+one-off response that will not be used as `previous_response_id`. A request
+with a [PII Protection](/docs/completions-api#gateway-pii-protection) level above `"off"`
+is never stored.
 
 Use the ID of a stored `completed` or `incomplete` response as
 `previous_response_id`. Never execute partial tool calls from an incomplete
@@ -5606,6 +5614,105 @@ usually lower. The response says so in
 `x-wiro-token-count-mode: conservative-estimate-v1`. The estimate endpoint is
 part of the Anthropic compatibility route; the model catalog does not label
 it as native token counting.
+## PII Protection
+
+Every protocol route takes the [PII Protection](/docs/pii-protection) levels:
+`"off"`, `"ai"`, `"client"` and `"live"`. The gateway passes the level to the
+run it starts, so a request at a level gets the masking a
+[Run](/docs/run-a-model#run-pii-protection) at that level gets, with the same
+checks and refusals. A request that names no level runs at `"off"`.
+
+Name the level in either of two ways:
+
+- the body field `piiprotection` on Chat Completions, Responses and Messages;
+  the OpenAI Python SDK sends it through `extra_body`;
+- the header `x-wiro-pii-protection`, for a client that can add a header but
+  not a body field: `defaultHeaders` in the OpenAI SDK (`default_headers` in
+  Python), `"ANTHROPIC_CUSTOM_HEADERS": "x-wiro-pii-protection: ai"` in Claude
+  Code's settings `env`, or `headers` in the AI SDK.
+
+The value is read as Run reads it: any other word, `true` and `false`
+included, gets HTTP `400`: `invalid_parameter` on `piiprotection`, or
+`invalid_header` on `x-wiro-pii-protection` when the header sent it. A body field and a header that name different levels
+get HTTP `400` on `piiprotection`. `piimap` (at `"ai"`) and `piinew` (at
+`"client"` and `"live"`) go to the run as you send them.
+`/v1/messages/count_tokens` runs no model: it leaves the three fields out,
+names them in `x-wiro-dropped-parameters`, and ignores the header.
+
+```bash
+curl -X POST "https://llm.wiro.ai/v1/chat/completions" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "x-wiro-pii-protection: ai" \
+  -d '{
+    "model": "openai/gpt-5-6-sol",
+    "messages": [
+      { "role": "user", "content": "Write a two-line welcome note to Maya Lopez, maya.lopez@example.com." }
+    ]
+  }'
+```
+
+The answer adds the run's PII result at the top level, by Run's names:
+`piiprotection` (the level applied), `piimasked` (how many different
+placeholders the run's text holds) and, when they apply, `piiwarning`,
+`piinames` and `piiadded`. Chat has them on the completion and on the first
+chunk of a stream, Responses on the `response` object and in every streamed
+event that carries it, and Messages on the message and on `message_start`. At
+`"off"` there are none.
+
+```json
+{
+  "id": "chatcmpl-...",
+  "object": "chat.completion",
+  "model": "openai/gpt-5-6-sol",
+  "piiprotection": "ai",
+  "piimasked": 2,
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "Welcome aboard, Maya Lopez! We sent your sign-in link to maya.lopez@example.com."
+    },
+    "finish_reason": "stop"
+  }]
+}
+```
+
+- At `"ai"` the model reads placeholders such as `[PERSON_1]`, and the text you
+  get back carries the values again, in tool-call arguments too, streamed or
+  not. A placeholder the model writes without its brackets, such as
+  `PERSON_1`, comes back as the model wrote it.
+- At `"client"` and `"live"` Wiro keeps no value. Mask the text in your own
+  client and list your placeholders in `piinew`. The answer holds
+  placeholders, `piinames` gives each of yours its final name, and `piiadded`
+  lists once the values Wiro masked in transit. Keep them: Wiro does not. The
+  steps are in
+  [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
+- Each request asks for protection itself: send the level on every turn, or
+  that turn's text reaches the model as it is.
+- Send the same `session_id` on every turn of a Chat or Messages conversation:
+  at `"ai"` a value then keeps its placeholder from turn to turn.
+- A protected Responses turn is never stored: `store` left out reads as
+  `false`, and `store: true` gets HTTP `400` on `store`. Continue the
+  conversation by sending it again in `input`.
+
+A refused request runs nothing and is not billed:
+
+| Refusal | HTTP | `code` and `param` |
+| --- | --- | --- |
+| A level, `piimap` or `piinew` that is not valid | `400` | `invalid_parameter` on that field (`invalid_header` for the header) |
+| A model that does not take PII Protection | `400` | `unsupported_parameter` on `piiprotection` |
+| More than 2,000,000 characters of text, or more than 5,000 separate texts | `400` | `context_length_exceeded` |
+| Messages Wiro could not read | `400` | `invalid_request` on `messages` (`input` on Responses) |
+| PII Protection could not be applied | `503` | `pii_protection_unavailable`; send the request again |
+
+Anthropic routes carry each refusal in their own error shape, with type
+`invalid_request_error` for the `400`s and `api_error` for the `503`, and word
+the size refusal `prompt is too long`, as Anthropic's clients expect. On a
+streamed Responses request, a refusal from the run ends the stream with
+`response.failed` carrying the code; the gateway's own checks, such as a level
+that is not valid or `store: true`, answer HTTP `400` before the stream starts.
+
 ## Generation metadata
 
 ### **GET** /v1/generation?id=
@@ -5817,8 +5924,8 @@ events instead.
 Anthropic-route error bodies, streamed or not, carry no code; key on
 `error.type` there. `overloaded_error` is `provider_overloaded` and
 `timeout_error` is `completion_timeout`, while `gateway_shutting_down`,
-`provider_unavailable` and `authentication_service_unavailable` read
-`api_error`, like other server failures.
+`provider_unavailable`, `authentication_service_unavailable` and
+`pii_protection_unavailable` read `api_error`, like other server failures.
 
 `gateway_shutting_down` (HTTP `503`, or in the `200` body of a non-streamed
 response that has started) means the gateway was restarting. A request that
@@ -5840,8 +5947,8 @@ Gateway-origin and upstream execution failures use HTTP `500` with their
 specific error code; the public protocol does not return HTTP `502`. Other
 statuses carry their code the same way: `completion_timeout` is `504`;
 `provider_overloaded` is `503` (`529` on Anthropic routes); and
-`provider_unavailable`, `authentication_service_unavailable` and
-`gateway_shutting_down` are `503`. The `503` and `529` errors can be retried.
+`provider_unavailable`, `authentication_service_unavailable`,
+`pii_protection_unavailable` and `gateway_shutting_down` are `503`. The `503` and `529` errors can be retried.
 Once a non-streamed response has started, every failure arrives in its `200`
 body instead.
 Responses under `/v1` include `ratelimit-limit`, `ratelimit-remaining`,

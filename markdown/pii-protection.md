@@ -6,7 +6,7 @@ Keep the personal data in your text away from the model. Pick one of four levels
 
 Names, email addresses, phone numbers, addresses, and ID or card numbers in the text you send. Each one reaches the model as a placeholder such as `[PERSON_1]` or `[EMAIL_2]`. Files and images are not checked, and a field that holds only a number or a link, such as a seed, is left as it is.
 
-It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send `piiprotection` with the level; see [Run a Model](https://wiro.ai/docs/run-a-model#run-pii-protection). Your task history tags every protected run with its level.
+It works on text models, on every model whose form has a textarea (an image model's prompt, for example), and on the messages you send an agent. On a model's page, pick the level left of Run; in an agent's chat, next to the message box. Through the API, send `piiprotection` with the level; see [Run a Model](https://wiro.ai/docs/run-a-model#run-pii-protection). Through the [Direct LLM Gateway](https://wiro.ai/docs/completions-api#gateway-pii-protection), send the same field, or the `x-wiro-pii-protection` header, on any route. Your task history tags every protected run with its level.
 
 ## Where your data is, at each level
 
@@ -30,7 +30,7 @@ The same prompt, run on an image model at each level. The model draws what it go
 | This Browser Only | ![A birthday card that reads Happy Birthday [PERSON_6639]](https://wiro.ai/docs/assets/pii-protection/client.jpg) Wiro and the model got `[PERSON_6639]`. Only this browser shows the name. |
 | Live Only | ![A birthday card that reads Happy Birthday PERSON_5015](https://wiro.ai/docs/assets/pii-protection/live.jpg) The model got `[PERSON_5015]`. After a reload the prompt shows the placeholder too. |
 
-An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows.
+An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows. A placeholder the model writes without its brackets, such as `PERSON_1`, stays as the model wrote it.
 
 ## What each level keeps
 
