@@ -104,7 +104,7 @@ curl -X POST "https://api.wiro.ai/v1/AgentConnector/List" \
   -d '{ "search": "wordpress" }'
 ```
 
-Connectors are not part of Deploy and don't change the price: you connect them to the deployed agent in [Step 3b](#step-3b-connect-the-connectors).
+Send the slugs you pick in Deploy's `connectors` in [Step 3](#step-3-deploy-the-custom-agent), or pick none. Picking connects nothing, asks for no key and doesn't change the price: the agent keeps your picks as `suggestedconnectors`, and you connect each one to the deployed agent in [Step 3b](#step-3b-connect-the-connectors).
 
 ## Step 2: Preview the Build
 
@@ -172,7 +172,7 @@ Read the response:
 
 ## Step 3: Deploy the Custom Agent
 
-Send the same skill set you previewed to `POST /UserAgent/Deploy` with `custom: true` and `useprepaid: true`. The price of the plan you pass in `tier` is taken from your Wiro balance immediately.
+Send the same skill set you previewed, and the connectors you picked in `connectors`, to `POST /UserAgent/Deploy` with `custom: true` and `useprepaid: true`. The price of the plan you pass in `tier` is taken from your Wiro balance immediately.
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/UserAgent/Deploy" \
@@ -188,6 +188,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Deploy" \
       "util-anti-ai-human-copy":      true,
       "util-chat-markdown-reporting": true
     },
+    "connectors": ["serper", "wordpress"],
     "credentials": {
       "telegram": {
         "bottoken": "123456:ABC-DEF...",
@@ -263,6 +264,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/Deploy" \
           "_user_created": true
         }
       ],
+      "suggestedconnectors": ["serper", "wordpress"],
       "communicationChannels": [
         { "id": "telegram", "credentialkey": "telegram", "title": "Telegram", "required_fields": ["bottoken", "allowedusers"], "enabled": true, "configured": true, "missingfields": [] }
       ],
@@ -301,6 +303,7 @@ Notes on the response:
 - Communication-channel credentials are validated independently from `skills`. Every channel group present in `credentials` must contain all of its `required_fields` or Deploy fails without leaving a partial agent behind.
 - A channel group in `credentials` always reads `optional: true`. Its `_connected` turns true once every one of its `required_fields` is filled, the same check as `configured` on its `communicationChannels` row.
 - `skills` takes Skills (`util-*`) only, and `credentials` takes the credentials the registry lists: channels, `wiro`, `twilio-voice` and settings. Anything else fails the Deploy before anything is created or charged, with `Unknown skill: <name>.` (for a retired `int-*` name it adds `Connectors are connected with UserAgent/ConnectorConnect, not turned on as skills.`) or `Unknown credential: <key>. Connect a connector after the deploy with UserAgent/ConnectorConnect.` Connect connectors in [Step 3b](#step-3b-connect-the-connectors).
+- `suggestedconnectors` is the `connectors` you sent, sorted and without repeats. None of them is connected yet: connect them in [Step 3b](#step-3b-connect-the-connectors). A slug that [`AgentConnector/List`](/docs/agent-connectors#post-agentconnectorlist) doesn't list fails the Deploy before anything is created or charged, with `Unknown connector: <slugs>. Choose from the connectors AgentConnector/List lists.` See [Chosen connectors](/docs/agent-overview#chosen-connectors) for every refusal.
 - The Telegram bot token you sent comes back as `"••••••••"`: like `UserAgent/Detail`, the response shows a saved secret only as the mask.
 
 When the balance can't pay the plan, Deploy is refused with code `97`, nothing is created or charged, and `neededusd` is the amount to add, never less than the $20 deposit minimum. Add at least that much on [wiro.ai/panel/billing](https://wiro.ai/panel/billing) and send the same Deploy again (see [Paying for Plans](/docs/agent-overview#paying-for-plans)):
@@ -318,7 +321,7 @@ When the balance can't pay the plan, Deploy is refused with code `97`, nothing i
 
 ## Step 3b: Connect the Connectors
 
-Connect each service to the new agent with [`POST /UserAgent/ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect), with your customer's own credentials. Serper and WordPress take fields:
+Connect each connector you picked, the agent's `suggestedconnectors`, with [`POST /UserAgent/ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect), with your customer's own credentials. Serper and WordPress take fields:
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/UserAgent/ConnectorConnect" \
@@ -340,7 +343,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/ConnectorConnect" \
   }'
 ```
 
-Each answers `status: "connected"`, and from its next message the running agent has the connector's tools that the scheduled task above names (`serper__web_search`, `wordpress__*`), with no restart. A connector that signs in with its vendor answers an `authorizeUrl` instead: see [Connect with a sign-in](/docs/agent-connectors#connect-with-a-sign-in). Check every connection with [`POST /UserAgent/ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist).
+Each answers `status: "connected"`, and from its next message the running agent has the connector's tools that the scheduled task above names (`serper__web_search`, `wordpress__*`), with no restart. A connector that signs in with its vendor answers an `authorizeUrl` instead: see [Connect with a sign-in](/docs/agent-connectors#connect-with-a-sign-in). Check every connection with [`POST /UserAgent/ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist): `suggestedconnectors` stays the list you picked, connected or not.
 
 ## Step 4: Refine Skills After Deploy
 

@@ -2072,6 +2072,7 @@ A connector is on while it is connected: it is never a Skill to turn on or a cre
 
 - Deploy's `skills` and `SkillsApply` take Skills (`util-*`) only. The Twilio Voice phone line is the Twilio Voice Channel (`util-twilio-channel`) Skill, with its account in the `twilio-voice` credential: see [Twilio Voice](/docs/agent-credentials#twilio-voice).
 - Channels (Telegram, Slack, Discord, Twilio Voice) are not connectors: they keep their credentials. See [Agent Credentials](/docs/agent-credentials).
+- Deploy's `connectors` names the connectors chosen for an agent, by slug, and connects none of them: the agent answers them as `suggestedconnectors`, and you connect each with `ConnectorConnect`. See [Chosen connectors](/docs/agent-overview#chosen-connectors).
 - Every OAuth app of your own lists one redirect URI, the same for every vendor: `https://api.wiro.ai/v1/AgentConnector/OAuthCallback`.
 
 ## Code Examples

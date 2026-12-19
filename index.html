@@ -17688,7 +17688,7 @@ import type {
 <ol>
 <li><strong>Browse</strong>: call <code>POST /Agent/List</code> to discover available agents in the catalog</li>
 <li><strong>Deploy</strong>: call <code>POST /UserAgent/Deploy</code> with <code>useprepaid: true</code> and <code>tier</code> (<code>"starter"</code>, <code>"pro"</code> or <code>"max"</code>). The plan's price is taken from your Wiro balance immediately and a 30-day subscription row is created.</li>
-<li><strong>Configure</strong>: connect the services the agent works with through <a href="/docs/agent-connectors">Agent Connectors</a> (<code>POST /UserAgent/ConnectorConnect</code>; a template's <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a> lists the ones it works with), set optional Telegram, Slack, or Discord credentials with <code>POST /UserAgent/CredentialUpsert</code>, connect the Wiro project the agent runs models with using <code>POST /UserAgent/CredentialProjectBind</code>, and set preferences with <code>POST /UserAgent/CustomSkillUpsert</code>. An agent admin can also approve the setup cards the agent proposes in its chat (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>). See <a href="/docs/agent-credentials">Agent Credentials</a> for details</li>
+<li><strong>Configure</strong>: connect the services the agent works with through <a href="/docs/agent-connectors">Agent Connectors</a> (<code>POST /UserAgent/ConnectorConnect</code>; a template's <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a> lists the ones it works with, and the agent's own <code>suggestedconnectors</code> the ones chosen at Deploy), set optional Telegram, Slack, or Discord credentials with <code>POST /UserAgent/CredentialUpsert</code>, connect the Wiro project the agent runs models with using <code>POST /UserAgent/CredentialProjectBind</code>, and set preferences with <code>POST /UserAgent/CustomSkillUpsert</code>. An agent admin can also approve the setup cards the agent proposes in its chat (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>). See <a href="/docs/agent-credentials">Agent Credentials</a> for details</li>
 <li><strong>Start</strong>: the prepaid Deploy already queued the agent, and Wiro starts it. Call <code>POST /UserAgent/Start</code> only for a stopped (status <code>0</code>) or errored (status <code>5</code>) agent</li>
 <li><strong>Running</strong>: the agent starts and becomes available for conversation</li>
 <li><strong>Chat</strong>: send messages via <code>POST /UserAgent/Message/Send</code>. See <a href="/docs/agent-messaging">Agent Messaging</a> for the full messaging API</li>
@@ -18531,6 +18531,12 @@ for the channel contract.</p>
 <td>Inline custom skill rows. Each entry: <code>{ key, value?, interval?, enabled?, description?, _user_created? }</code>. A scheduled task's <code>interval</code> must be a schedule the agent can run, as in <a href="#post-useragentcustomskillupsert"><code>CustomSkillUpsert</code></a>, and <code>"manual"</code> means no schedule. Otherwise Deploy fails before anything is created or charged, and the error starts with the skill's key. On a template deploy, a scheduled task the template brings with a text of its own runs the template's text: a different <code>value</code> for it fails Deploy before anything is created or charged, with <code>&lt;key&gt;: This scheduled task comes with the agent's template, so its instructions cannot be changed. You can still turn it on or off and change its schedule.</code>, and the template's own text sent back saves no text of the agent's own; its <code>interval</code> and <code>enabled</code> are yours to set. Up to 50 entries; add more with <a href="#post-useragentcustomskillupsert"><code>CustomSkillUpsert</code></a> once the agent is deployed.</td>
 </tr>
 <tr>
+<td><code>connectors</code></td>
+<td>string[]</td>
+<td>No</td>
+<td>The connectors chosen for this agent, by their catalog slugs, such as <code>["apollo", "serper"]</code>: at most 50, each one that <a href="/docs/agent-connectors#post-agentconnectorlist"><code>POST /AgentConnector/List</code></a> lists. A form body can send the same list as JSON text. Deploy connects none of them and asks for no key: the agent keeps the list, sorted and without repeats, as <code>suggestedconnectors</code>, and you connect each one after the deploy with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>. Template deploys and custom builds take it alike. Omit it, or send <code>null</code>, <code>""</code> or <code>[]</code>, to choose none. A list Deploy can't take fails before anything is created or charged: see <a href="#chosen-connectors">Chosen connectors</a>.</td>
+</tr>
+<tr>
 <td><code>wiroapiallowedpaths</code></td>
 <td>string[]</td>
 <td>No</td>
@@ -18624,13 +18630,14 @@ for the channel contract.</p>
     &quot;util-chat-markdown-reporting&quot;: true,
     &quot;util-anti-ai-human-copy&quot;:      true
   },
+  &quot;connectors&quot;: [&quot;apollo&quot;, &quot;serper&quot;],
   &quot;credentials&quot;: {
     &quot;telegram&quot;: { &quot;bottoken&quot;: &quot;123456:ABC-DEF...&quot;, &quot;allowedusers&quot;: [&quot;123456789&quot;] }
   }
 }
 </code></pre>
 <blockquote>
-<p><strong>Custom builds use the same plans.</strong> There is no marketplace template behind a custom agent, and the skills you pick don't change the price. Connectors are connected after Deploy with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>: a custom build pays the plan you pass in <code>tier</code>, like a template deploy. <a href="#post-useragentpricingpreview"><code>POST /UserAgent/PricingPreview</code></a> with <code>draft: true</code> resolves the skill set (with <code>depends_on</code>) and lists the plans before you call Deploy. Full walkthrough: <a href="/docs/agent-builder">Agent Builder</a>.</p>
+<p><strong>Custom builds use the same plans.</strong> There is no marketplace template behind a custom agent, and neither the skills nor the connectors you pick change the price. Connectors are connected after Deploy with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>: a custom build pays the plan you pass in <code>tier</code>, like a template deploy. <a href="#post-useragentpricingpreview"><code>POST /UserAgent/PricingPreview</code></a> with <code>draft: true</code> resolves the skill set (with <code>depends_on</code>) and lists the plans before you call Deploy. Full walkthrough: <a href="/docs/agent-builder">Agent Builder</a>.</p>
 </blockquote>
 <h5 id="template-deploy-vs-custom-build-what-differs-server-side">Template deploy vs custom build: what differs server-side</h5>
 <p>Both paths hit the same endpoint, but a few server-side behaviours diverge:</p>
@@ -18715,6 +18722,7 @@ for the channel contract.</p>
       ],
       &quot;customskills&quot;: [],
       &quot;scheduledskills&quot;: [],
+      &quot;suggestedconnectors&quot;: [],
       &quot;monthlypriceusd&quot;: 5,
       &quot;creditperiod&quot;: &quot;2026-05&quot;,
       &quot;creditsyncat&quot;: null,
@@ -18802,11 +18810,80 @@ for the channel contract.</p>
 <p>Next steps for the API integration flow:</p>
 <ol>
 <li>Inspect <code>credentials</code> in the Deploy response (or call <code>POST /UserAgent/Detail</code>) to see each credential's fields, the <code>optional</code> / <code>extra</code> flags and the registry-driven <code>_schema</code>.</li>
-<li>Connect the services the agent works with through <a href="/docs/agent-connectors">Agent Connectors</a>: <code>POST /UserAgent/ConnectorConnect</code> with a connector's fields, or its vendor's sign-in. A template's <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a> lists the ones it works with. Call <code>POST /UserAgent/CredentialUpsert</code> for channels and settings (bot tokens, the support email), and <code>POST /UserAgent/CredentialProjectBind</code> to connect the Wiro project the agent runs models with.</li>
+<li>Connect the services the agent works with through <a href="/docs/agent-connectors">Agent Connectors</a>: <code>POST /UserAgent/ConnectorConnect</code> with a connector's fields, or its vendor's sign-in. A template's <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a> lists the ones it works with, and the agent's own <code>suggestedconnectors</code> the ones chosen with <code>connectors</code> (see <a href="#chosen-connectors">Chosen connectors</a>). Call <code>POST /UserAgent/CredentialUpsert</code> for channels and settings (bot tokens, the support email), and <code>POST /UserAgent/CredentialProjectBind</code> to connect the Wiro project the agent runs models with.</li>
 <li>Call <code>POST /UserAgent/CustomSkillUpsert</code> per skill to customize strategy text or Scheduled Task intervals, if the template exposes any.</li>
 <li>Once every non-optional credential is set up, <code>setuprequired</code> reads <code>false</code>. The start doesn't wait for it: the prepaid Deploy already queued the agent, Wiro starts it from the queue (<code>2</code> → <code>3</code> (Starting) → <code>4</code> (Running)), and a running agent gets each connector you connect from its next message, with no restart.</li>
 <li>If you want to re-launch a stopped agent (status <code>0</code>) or recover an errored one (status <code>5</code>), call <code>POST /UserAgent/Start</code> explicitly.</li>
 </ol>
+<h5 id="chosen-connectors">Chosen connectors</h5>
+<p>Your own agent builder can let people pick the connectors an agent will use before it is deployed, as Wiro's <a href="https://wiro.ai/agents/build">agent builder</a> does. Send the picks in <code>connectors</code>: Deploy checks them against the connector catalog, keeps them on the agent and connects none of them. No key or sign-in is asked for, and the plan's price doesn't change. Each one is connected after the deploy with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>, as every connector is.</p>
+<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/Deploy&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;x-api-key: YOUR_API_KEY&quot; \
+  -d '{
+    &quot;custom&quot;: true,
+    &quot;title&quot;: &quot;My Custom Sales Agent&quot;,
+    &quot;useprepaid&quot;: true,
+    &quot;tier&quot;: &quot;pro&quot;,
+    &quot;connectors&quot;: [&quot;serper&quot;, &quot;apollo&quot;]
+  }'
+</code></pre>
+<p>The agent keeps the list sorted and without repeats, and Deploy, <a href="#post-useragentdetail"><code>Detail</code></a>, <a href="#post-useragentmyagents"><code>MyAgents</code></a>, <a href="#post-useragentpinnedagents"><code>PinnedAgents</code></a> and <a href="#post-useragentupdate"><code>Update</code></a> answer it as <code>suggestedconnectors</code>. The Deploy response (excerpt):</p>
+<pre><code class="language-json">{
+  &quot;result&quot;: true,
+  &quot;errors&quot;: [],
+  &quot;useragents&quot;: [
+    {
+      &quot;guid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+      &quot;title&quot;: &quot;My Custom Sales Agent&quot;,
+      &quot;tier&quot;: &quot;pro&quot;,
+      &quot;status&quot;: 2,
+      &quot;suggestedconnectors&quot;: [&quot;apollo&quot;, &quot;serper&quot;]
+    }
+  ]
+}
+</code></pre>
+<p>An agent deployed without <code>connectors</code> reads <code>"suggestedconnectors": []</code>. Choosing connects nothing, and the list doesn't change when one of them is connected or disconnected later. Read the connections from <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>ConnectorList</code></a>: the chosen connectors still to connect are the slugs in <code>suggestedconnectors</code> that it doesn't read as <code>connected</code>. A person may never connect one they chose, so a connectors screen can list those first among the connectors that aren't connected, below the connected ones, without showing them as something to fix.</p>
+<p>A template's own suggestions are a separate list: <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a>.</p>
+<p>Deploy refuses a <code>connectors</code> it can't take with <code>result: false</code> and one error, before anything is created or charged:</p>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>connectors must be a list of connector slugs.</code></td>
+<td><code>connectors</code> isn't a list or the JSON text of one, or an entry isn't a slug: lowercase letters, digits and hyphens, starting with a letter, 2 to 30 characters.</td>
+</tr>
+<tr>
+<td><code>connectors takes at most 50 connectors, and this one sent &lt;n&gt;.</code></td>
+<td>More than 50 slugs once repeats are dropped; <code>&lt;n&gt;</code> is how many.</td>
+</tr>
+<tr>
+<td><code>Unknown connector: &lt;slugs&gt;. Choose from the connectors AgentConnector/List lists.</code></td>
+<td>A slug that <a href="/docs/agent-connectors#post-agentconnectorlist"><code>AgentConnector/List</code></a> doesn't list, such as a typo or a connector the catalog no longer offers. The message names each one, separated by commas.</td>
+</tr>
+<tr>
+<td><code>The connector catalog could not be read. Try again in a moment.</code></td>
+<td>The catalog couldn't be read. Send the same Deploy again.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<pre><code class="language-json">{
+  &quot;result&quot;: false,
+  &quot;errors&quot;: [
+    { &quot;code&quot;: 0, &quot;message&quot;: &quot;Unknown connector: no-such-connector. Choose from the connectors AgentConnector/List lists.&quot; }
+  ],
+  &quot;useragents&quot;: []
+}
+</code></pre>
 <h5 id="idempotency-duplicate-deploy-guard">Idempotency: duplicate Deploy guard</h5>
 <p>Deploy rejects a second call from the same caller for the same template and team within a 10-second window. Custom builds (no template) are matched on caller, <code>title</code> and team instead. The rejection carries a top-level <code>existingUserAgentGuid</code> field so callers can adopt the agent that already won the race instead of retrying:</p>
 <pre><code class="language-json">{
@@ -18971,6 +19048,7 @@ for the channel contract.</p>
         { &quot;slug&quot;: &quot;calendarific&quot;, &quot;title&quot;: &quot;Calendarific&quot; },
         { &quot;slug&quot;: &quot;instagram&quot;, &quot;title&quot;: &quot;Instagram&quot; }
       ],
+      &quot;suggestedconnectors&quot;: [],
       &quot;skilltitles&quot;: [&quot;Anti-AI Human Copy&quot;, &quot;Chat Markdown Reporting&quot;, &quot;Content Sources&quot;, &quot;Content Tone&quot;, &quot;Social Posting Common Rules&quot;],
       &quot;lastactivityat&quot;: 1714698000,
       &quot;createdat&quot;: 1714608000,
@@ -18986,9 +19064,9 @@ for the channel contract.</p>
 }
 </code></pre>
 <blockquote>
-<p><strong><code>MyAgents</code> returns one row per useragent with its scalar fields, the trimmed <code>agent</code> template summary, <code>subscription</code>, <code>setuprequired</code> (status-based check only), <code>usage</code> (the agent's AI usage and balance, see <a href="#usage-object">Usage object</a>), <code>spend</code> (what it cost this month, see <a href="#spend-object">Spend object</a>), <code>lastactivityat</code>, the resolved <code>enabledSkills</code> (template defaults ∪ user overrides, including transitive <code>depends_on</code> closure), <code>tokenRates</code> (per-model token rates, the same map as <code>UserAgent/Detail.tokenRates</code>), <code>agentModel</code> (the resolved chat / cron / voice-prep / voice-postcall model slugs), <code>enabledCommands</code> (the slash-command allowlist, <code>null</code> when uncustomized), <code>connectors</code> (the agent's connectors, by <code>slug</code> and <code>title</code>), and <code>skilltitles</code> (the names of its skills that are on).</strong> Heavier composed children (<code>credentials</code>, <code>customskills</code>, <code>scheduledskills</code>, <code>skills</code>, <code>skillsmeta</code>, <code>communicationChannels</code>, <code>enabledChannels</code>) are <strong>not</strong> included. Call <code>UserAgent/Detail</code> on a single guid for the full composed shape.</p>
+<p><strong><code>MyAgents</code> returns one row per useragent with its scalar fields, the trimmed <code>agent</code> template summary, <code>subscription</code>, <code>setuprequired</code> (status-based check only), <code>usage</code> (the agent's AI usage and balance, see <a href="#usage-object">Usage object</a>), <code>spend</code> (what it cost this month, see <a href="#spend-object">Spend object</a>), <code>lastactivityat</code>, the resolved <code>enabledSkills</code> (template defaults ∪ user overrides, including transitive <code>depends_on</code> closure), <code>tokenRates</code> (per-model token rates, the same map as <code>UserAgent/Detail.tokenRates</code>), <code>agentModel</code> (the resolved chat / cron / voice-prep / voice-postcall model slugs), <code>enabledCommands</code> (the slash-command allowlist, <code>null</code> when uncustomized), <code>connectors</code> (the agent's connectors, by <code>slug</code> and <code>title</code>), <code>suggestedconnectors</code> (the connectors chosen at Deploy, by slug), and <code>skilltitles</code> (the names of its skills that are on).</strong> Heavier composed children (<code>credentials</code>, <code>customskills</code>, <code>scheduledskills</code>, <code>skills</code>, <code>skillsmeta</code>, <code>communicationChannels</code>, <code>enabledChannels</code>) are <strong>not</strong> included. Call <code>UserAgent/Detail</code> on a single guid for the full composed shape.</p>
 <p><strong><code>enabledSkills</code>, <code>tokenRates</code>, and <code>agentModel</code></strong> ride on each list row so a chat or pinned-agents UI can decide whether to show the realtime voice-call button (<code>enabledSkills</code> includes Web Voice Channel, <code>util-web-channel</code>) and render the model picker + live token-rate card without round-tripping <code>UserAgent/Detail</code> per row.</p>
-<p><strong><code>connectors</code> and <code>skilltitles</code></strong> let a search of your agents list match more than an agent's title and description: searching for <code>calendarific</code> can find every agent that has a Calendarific connection. <code>connectors</code> is <code>[{ slug, title }]</code>: each connector the agent has a connection to, whatever the connection's <code>status</code> on <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>ConnectorList</code></a>, listed once with its catalog <code>title</code> and sorted by title. A connector you disconnected isn't listed, nor is one whose <code>catalogstatus</code> is <code>retired</code>; a <code>hidden</code> one stays. <code>skilltitles</code> holds the names of the agent's skills that are on, sorted: the <code>title</code> of each Skill in <code>enabledSkills</code>, as <a href="/docs/agent-skills#post-skillslist"><code>Skills/List</code></a> gives it, and the name of each of its <code>customskills</code> (see <a href="#post-useragentdetail"><code>Detail</code></a>) that is on, made from its key: <code>cs-content-tone</code> reads <code>Content Tone</code>. Scheduled Tasks aren't skills and aren't listed. Each list is <code>[]</code> when the agent has none, and also when it couldn't be read: <code>MyAgents</code> answers all the same. <code>PinnedAgents</code> rows don't carry them.</p>
+<p><strong><code>connectors</code> and <code>skilltitles</code></strong> let a search of your agents list match more than an agent's title and description: searching for <code>calendarific</code> can find every agent that has a Calendarific connection. <code>connectors</code> is <code>[{ slug, title }]</code>: each connector the agent has a connection to, whatever the connection's <code>status</code> on <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>ConnectorList</code></a>, listed once with its catalog <code>title</code> and sorted by title. A connector you disconnected isn't listed, nor is one whose <code>catalogstatus</code> is <code>retired</code>; a <code>hidden</code> one stays. <code>skilltitles</code> holds the names of the agent's skills that are on, sorted: the <code>title</code> of each Skill in <code>enabledSkills</code>, as <a href="/docs/agent-skills#post-skillslist"><code>Skills/List</code></a> gives it, and the name of each of its <code>customskills</code> (see <a href="#post-useragentdetail"><code>Detail</code></a>) that is on, made from its key: <code>cs-content-tone</code> reads <code>Content Tone</code>. Scheduled Tasks aren't skills and aren't listed. Each list is <code>[]</code> when the agent has none, and also when it couldn't be read: <code>MyAgents</code> answers all the same. <code>PinnedAgents</code> rows don't carry them. <code>suggestedconnectors</code> is another list: the connectors chosen at Deploy, by slug, connected or not, and <code>PinnedAgents</code> rows carry it too (see <a href="#chosen-connectors">Chosen connectors</a>).</p>
 </blockquote>
 <h4 id="post-useragentdetail"><strong>POST</strong> /UserAgent/Detail</h4>
 <p>Retrieves full details for a single deployed agent instance, including subscription info, its AI usage and balance (<code>usage</code>), what it cost this month (<code>spend</code>), and the resolved per-model token-rate table (<code>tokenRates</code>) plus model selection (<code>agentModel</code>).</p>
@@ -19210,6 +19288,7 @@ for the channel contract.</p>
           &quot;description&quot;: &quot;Structured markdown report format for the chat channel (Telegram / web chat / API chat): tables, code blocks for readability, character limits, split logic. Channel-agnostic.&quot;
         }
       },
+      &quot;suggestedconnectors&quot;: [],
       &quot;monthlypriceusd&quot;: 30,
       &quot;creditperiod&quot;: &quot;2026-05&quot;,
       &quot;creditsyncat&quot;: 1777680610,
@@ -19537,6 +19616,11 @@ for the channel contract.</p>
 <td><code>skillsmeta</code></td>
 <td><code>object</code></td>
 <td>Inline registry snapshot keyed by skill name: <code>title</code>, <code>icon</code>, <code>brand_color</code>, <code>category</code>, <code>docs_url</code>, <code>credential_key</code>, <code>requires_credentials</code>, <code>user_invocable</code>, <code>description</code>. Lets the panel render skill chips without a <code>Skills/List</code> round-trip.</td>
+</tr>
+<tr>
+<td><code>suggestedconnectors</code></td>
+<td><code>array&lt;string&gt;</code></td>
+<td>The connectors chosen for the agent with <code>connectors</code> at <a href="#post-useragentdeploy"><code>Deploy</code></a>, by catalog slug, sorted; <code>[]</code> when none were chosen. Choosing connects nothing, and the list doesn't change when one of them is connected later: <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>ConnectorList</code></a> gives the connections. Not the template's list, which is <code>suggestedconnectors</code> on <a href="#post-agentdetail"><code>Agent/Detail</code></a>. Also on the <code>Deploy</code> and <code>Update</code> responses and on <code>MyAgents</code> and <code>PinnedAgents</code> rows. See <a href="#chosen-connectors">Chosen connectors</a>.</td>
 </tr>
 <tr>
 <td><code>communicationChannels</code></td>
@@ -24274,6 +24358,22 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>Unknown credential: &lt;key&gt;. Connect a connector after the deploy with UserAgent/ConnectorConnect.</code></td>
 <td><code>Deploy</code> with a <code>credentials</code> key that isn't a credential, such as a connector's slug. Nothing is created or charged</td>
+</tr>
+<tr>
+<td><code>connectors must be a list of connector slugs.</code></td>
+<td><code>Deploy</code> with a <code>connectors</code> that isn't a list of connector slugs. Nothing is created or charged</td>
+</tr>
+<tr>
+<td><code>connectors takes at most 50 connectors, and this one sent &lt;n&gt;.</code></td>
+<td><code>Deploy</code> with more than 50 <code>connectors</code> once repeats are dropped. Nothing is created or charged</td>
+</tr>
+<tr>
+<td><code>Unknown connector: &lt;slugs&gt;. Choose from the connectors AgentConnector/List lists.</code></td>
+<td><code>Deploy</code> with a <code>connectors</code> slug that <code>AgentConnector/List</code> doesn't list. Nothing is created or charged</td>
+</tr>
+<tr>
+<td><code>The connector catalog could not be read. Try again in a moment.</code></td>
+<td><code>Deploy</code> with <code>connectors</code> while the connector catalog can't be read. Nothing is created or charged; send it again</td>
 </tr>
 <tr>
 <td><code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code></td>
@@ -33971,6 +34071,7 @@ Reply &quot;yes&quot; to allow exactly this call once, or &quot;no&quot; to decl
 <ul>
 <li>Deploy's <code>skills</code> and <code>SkillsApply</code> take Skills (<code>util-*</code>) only. The Twilio Voice phone line is the Twilio Voice Channel (<code>util-twilio-channel</code>) Skill, with its account in the <code>twilio-voice</code> credential: see <a href="/docs/agent-credentials#twilio-voice">Twilio Voice</a>.</li>
 <li>Channels (Telegram, Slack, Discord, Twilio Voice) are not connectors: they keep their credentials. See <a href="/docs/agent-credentials">Agent Credentials</a>.</li>
+<li>Deploy's <code>connectors</code> names the connectors chosen for an agent, by slug, and connects none of them: the agent answers them as <code>suggestedconnectors</code>, and you connect each with <code>ConnectorConnect</code>. See <a href="/docs/agent-overview#chosen-connectors">Chosen connectors</a>.</li>
 <li>Every OAuth app of your own lists one redirect URI, the same for every vendor: <code>https://api.wiro.ai/v1/AgentConnector/OAuthCallback</code>.</li>
 </ul>
 <h2 id="code-examples">Code Examples</h2>
@@ -35056,7 +35157,7 @@ Completing the required fields again reactivates it automatically.</p>
 <li>Use <code>POST /UserAgent/Detail</code> to inspect which fields each credential exposes, and the <code>_connected</code> / <code>optional</code> / <code>extra</code> flags that describe its readiness state.</li>
 </ul>
 <h3 id="prepaid-deploy-inline-setup-supported-with-limitations">Prepaid deploy: inline setup supported (with limitations)</h3>
-<p>If you call <code>POST /UserAgent/Deploy</code> with <code>useprepaid: true</code>, you may pass <code>credentials</code>, <code>customskills</code>, and <code>skills</code> at the <strong>top level of the Deploy body</strong>. The server saves them on the new agent in the same call (one-shot deploy + initial setup). Connectors aren't part of Deploy: connect them once the agent exists, with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>.</p>
+<p>If you call <code>POST /UserAgent/Deploy</code> with <code>useprepaid: true</code>, you may pass <code>credentials</code>, <code>customskills</code>, and <code>skills</code> at the <strong>top level of the Deploy body</strong>. The server saves them on the new agent in the same call (one-shot deploy + initial setup). Deploy connects no connector: its <code>connectors</code> only names the ones chosen for the agent (see <a href="/docs/agent-overview#chosen-connectors">Chosen connectors</a>), and you connect each once the agent exists, with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>.</p>
 <p><strong>Deploy body <code>credentials</code> rules:</strong></p>
 <ul>
 <li>Values are validated against each credential's public registry schema.</li>
@@ -40984,7 +41085,7 @@ pricing.</p>
   -H &quot;Content-Type: application/json&quot; \
   -d '{ &quot;search&quot;: &quot;wordpress&quot; }'
 </code></pre>
-<p>Connectors are not part of Deploy and don't change the price: you connect them to the deployed agent in <a href="#step-3b-connect-the-connectors">Step 3b</a>.</p>
+<p>Send the slugs you pick in Deploy's <code>connectors</code> in <a href="#step-3-deploy-the-custom-agent">Step 3</a>, or pick none. Picking connects nothing, asks for no key and doesn't change the price: the agent keeps your picks as <code>suggestedconnectors</code>, and you connect each one to the deployed agent in <a href="#step-3b-connect-the-connectors">Step 3b</a>.</p>
 <h2 id="step-2-preview-the-build">Step 2: Preview the Build</h2>
 <p>Before you commit, resolve the proposed skill set and see the plans with <a href="/docs/agent-overview#post-useragentpricingpreview"><code>POST /UserAgent/PricingPreview</code></a>. The <strong>draft</strong> mode runs without touching any DB state.</p>
 <pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/PricingPreview&quot; \
@@ -41044,7 +41145,7 @@ pricing.</p>
 <p><strong>The plan sets the price.</strong> A custom build pays its plan's price whatever skills it has: $5 a month on Starter, $30 on Pro and $100 on Max, each including the same amount of AI usage a month. Each turn is metered against the agent's <code>tokenRates</code>, from the plan's included usage first and then from your Wiro balance (see <a href="/docs/agent-overview#token-billing">token billing</a>).</p>
 </blockquote>
 <h2 id="step-3-deploy-the-custom-agent">Step 3: Deploy the Custom Agent</h2>
-<p>Send the same skill set you previewed to <code>POST /UserAgent/Deploy</code> with <code>custom: true</code> and <code>useprepaid: true</code>. The price of the plan you pass in <code>tier</code> is taken from your Wiro balance immediately.</p>
+<p>Send the same skill set you previewed, and the connectors you picked in <code>connectors</code>, to <code>POST /UserAgent/Deploy</code> with <code>custom: true</code> and <code>useprepaid: true</code>. The price of the plan you pass in <code>tier</code> is taken from your Wiro balance immediately.</p>
 <pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/Deploy&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -H &quot;x-api-key: YOUR_API_KEY&quot; \
@@ -41058,6 +41159,7 @@ pricing.</p>
       &quot;util-anti-ai-human-copy&quot;:      true,
       &quot;util-chat-markdown-reporting&quot;: true
     },
+    &quot;connectors&quot;: [&quot;serper&quot;, &quot;wordpress&quot;],
     &quot;credentials&quot;: {
       &quot;telegram&quot;: {
         &quot;bottoken&quot;: &quot;123456:ABC-DEF...&quot;,
@@ -41130,6 +41232,7 @@ pricing.</p>
           &quot;_user_created&quot;: true
         }
       ],
+      &quot;suggestedconnectors&quot;: [&quot;serper&quot;, &quot;wordpress&quot;],
       &quot;communicationChannels&quot;: [
         { &quot;id&quot;: &quot;telegram&quot;, &quot;credentialkey&quot;: &quot;telegram&quot;, &quot;title&quot;: &quot;Telegram&quot;, &quot;required_fields&quot;: [&quot;bottoken&quot;, &quot;allowedusers&quot;], &quot;enabled&quot;: true, &quot;configured&quot;: true, &quot;missingfields&quot;: [] }
       ],
@@ -41167,6 +41270,7 @@ pricing.</p>
 <li>Communication-channel credentials are validated independently from <code>skills</code>. Every channel group present in <code>credentials</code> must contain all of its <code>required_fields</code> or Deploy fails without leaving a partial agent behind.</li>
 <li>A channel group in <code>credentials</code> always reads <code>optional: true</code>. Its <code>_connected</code> turns true once every one of its <code>required_fields</code> is filled, the same check as <code>configured</code> on its <code>communicationChannels</code> row.</li>
 <li><code>skills</code> takes Skills (<code>util-*</code>) only, and <code>credentials</code> takes the credentials the registry lists: channels, <code>wiro</code>, <code>twilio-voice</code> and settings. Anything else fails the Deploy before anything is created or charged, with <code>Unknown skill: &lt;name&gt;.</code> (for a retired <code>int-*</code> name it adds <code>Connectors are connected with UserAgent/ConnectorConnect, not turned on as skills.</code>) or <code>Unknown credential: &lt;key&gt;. Connect a connector after the deploy with UserAgent/ConnectorConnect.</code> Connect connectors in <a href="#step-3b-connect-the-connectors">Step 3b</a>.</li>
+<li><code>suggestedconnectors</code> is the <code>connectors</code> you sent, sorted and without repeats. None of them is connected yet: connect them in <a href="#step-3b-connect-the-connectors">Step 3b</a>. A slug that <a href="/docs/agent-connectors#post-agentconnectorlist"><code>AgentConnector/List</code></a> doesn't list fails the Deploy before anything is created or charged, with <code>Unknown connector: &lt;slugs&gt;. Choose from the connectors AgentConnector/List lists.</code> See <a href="/docs/agent-overview#chosen-connectors">Chosen connectors</a> for every refusal.</li>
 <li>The Telegram bot token you sent comes back as <code>"••••••••"</code>: like <code>UserAgent/Detail</code>, the response shows a saved secret only as the mask.</li>
 </ul>
 <p>When the balance can't pay the plan, Deploy is refused with code <code>97</code>, nothing is created or charged, and <code>neededusd</code> is the amount to add, never less than the $20 deposit minimum. Add at least that much on <a href="https://wiro.ai/panel/billing">wiro.ai/panel/billing</a> and send the same Deploy again (see <a href="/docs/agent-overview#paying-for-plans">Paying for Plans</a>):</p>
@@ -41180,7 +41284,7 @@ pricing.</p>
 }
 </code></pre>
 <h2 id="step-3b-connect-the-connectors">Step 3b: Connect the Connectors</h2>
-<p>Connect each service to the new agent with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>POST /UserAgent/ConnectorConnect</code></a>, with your customer's own credentials. Serper and WordPress take fields:</p>
+<p>Connect each connector you picked, the agent's <code>suggestedconnectors</code>, with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>POST /UserAgent/ConnectorConnect</code></a>, with your customer's own credentials. Serper and WordPress take fields:</p>
 <pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/ConnectorConnect&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -H &quot;x-api-key: YOUR_API_KEY&quot; \
@@ -41199,7 +41303,7 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/ConnectorConnect&quot; \
     &quot;values&quot;: { &quot;url&quot;: &quot;https://blog.example.com&quot;, &quot;user&quot;: &quot;admin&quot;, &quot;apppassword&quot;: &quot;xxxx xxxx xxxx xxxx&quot; }
   }'
 </code></pre>
-<p>Each answers <code>status: "connected"</code>, and from its next message the running agent has the connector's tools that the scheduled task above names (<code>serper__web_search</code>, <code>wordpress__*</code>), with no restart. A connector that signs in with its vendor answers an <code>authorizeUrl</code> instead: see <a href="/docs/agent-connectors#connect-with-a-sign-in">Connect with a sign-in</a>. Check every connection with <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>POST /UserAgent/ConnectorList</code></a>.</p>
+<p>Each answers <code>status: "connected"</code>, and from its next message the running agent has the connector's tools that the scheduled task above names (<code>serper__web_search</code>, <code>wordpress__*</code>), with no restart. A connector that signs in with its vendor answers an <code>authorizeUrl</code> instead: see <a href="/docs/agent-connectors#connect-with-a-sign-in">Connect with a sign-in</a>. Check every connection with <a href="/docs/agent-connectors#post-useragentconnectorlist"><code>POST /UserAgent/ConnectorList</code></a>: <code>suggestedconnectors</code> stays the list you picked, connected or not.</p>
 <h2 id="step-4-refine-skills-after-deploy">Step 4: Refine Skills After Deploy</h2>
 <p>Toggle skills on/off after deploy with <a href="/docs/agent-overview#post-useragentskillsapply"><code>POST /UserAgent/SkillsApply</code></a>. Even when you only want to flip a single skill, send it as a one-entry <code>skills</code> map. Turning a Skill on needs its <code>depends_on</code> on too: add the ones that are off to the same map, since <code>SkillsApply</code> turns on only the names you send and refuses the change with code <code>101</code> and <code>deps[]</code> otherwise. The endpoint applies the whole batch or none of it, reaches a running agent with no restart unless a Skill needs one (<code>util-voice-receptionist</code>, <code>util-twilio-channel</code>, <code>util-web-channel</code> or <code>util-newsletter-compose</code>), and never charges: every plan includes every skill, so the price and the included AI usage stay the same. Template deploys accept the same call.</p>
 <h3 id="single-skill-enable">Single-skill enable</h3>
