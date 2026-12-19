@@ -142,7 +142,7 @@ Returns model info including `parameters` array with input definitions (types: t
 
 `samples` (Tool/List and Tool/Detail) lists the sample runs shown on the model page, in page order: `{ outputs: [{ url, name, width, height }], inputs: { <parameter id>: value }, inputSizes: { <input URL>: { width, height } }, task }`. File inputs are URLs, `inputs` is `{}` when not known, `width` and `height` (pixels) are there for pictures and clips whose size could be read, `inputSizes` lists the inputs' sizes by URL and is left out when none could be read, and `task` (the run's id) is there only when known.
 
-A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. A model with a scheduled price change has `pricechange`, in the shape Tool/Changes lists it; other models leave `successor` and `pricechange` out.
+A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. Otherwise `successorid` is `null` and `successor` is left out. A model with a scheduled price change has `pricechange`, in the shape Tool/Changes lists it; other models leave it out.
 
 ### Model Changes
 POST /Tool/Changes
