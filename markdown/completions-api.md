@@ -3188,8 +3188,7 @@ event that carries it, and Messages on the message and on `message_start`. At
 
 - At `"ai"` the model reads placeholders such as `[PERSON_1]`, and the text you
   get back carries the values again, in tool-call arguments too, streamed or
-  not. A placeholder the model writes without its brackets, such as
-  `PERSON_1`, comes back as the model wrote it.
+  not.
 - At `"client"` and `"live"` Wiro keeps no value. Mask the text in your own
   client and list your placeholders in `piinew`. The answer holds
   placeholders, `piinames` gives each of yours its final name, and `piiadded`
