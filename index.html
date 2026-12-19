@@ -1484,7 +1484,7 @@
                           <tr>
                             <td><code>pricechanges[].percent</code></td>
                             <td><code>number or null</code></td>
-                            <td>The change in percent when every price moved by it, such as <code>20</code> or <code>-10</code>; <code>null</code> when the prices were set one by one. New per-run prices are rounded to whole cents and other prices to 4 significant digits, so a small price can move by more or less than the percent.</td>
+                            <td>The change in percent, such as <code>20</code> or <code>-10</code>, when each price that changes moved by it, give or take half a percentage point; <code>null</code> when the prices were set one by one, or when rounding moved a price further from the percent than that. New per-run prices are rounded to whole cents, at least $0.01, and so are new prices per output file and per second of output video that were whole cents before; other prices are rounded to 4 significant digits.</td>
                           </tr>
                           <tr>
                             <td><code>pricechanges[].direction</code></td>
