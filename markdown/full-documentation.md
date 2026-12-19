@@ -15484,13 +15484,32 @@ Run it in `~/.n8n/nodes`, then restart n8n.
 
 ## Authentication
 
-The node supports both [Wiro authentication methods](/docs/authentication):
+The node signs in to Wiro with an **API Key**, the default, or with **OAuth2**: pick one in the menu at the top right of the credential window. Workflows built before OAuth2 existed keep their API key.
+
+### API Key
+
+Works in every n8n, with both [Wiro authentication methods](/docs/authentication):
 
 1. Go to **Credentials → Add new → Wiro AI API** in n8n
 2. Paste the project's **API Key**. If the project uses signature authentication, also paste its **API Secret**: the node then signs every request with HMAC-SHA256 and never sends the secret.
 3. Click **Save**, and n8n checks the key
 
-Get your credentials at [wiro.ai/panel/project](https://wiro.ai/panel/project/new). Runs are billed to the wallet of the project's workspace.
+Get your credentials at [wiro.ai/panel/project](https://wiro.ai/panel/project/new).
+
+### OAuth2 (n8n Cloud, or n8n at localhost)
+
+Sign in with your Wiro account instead of pasting a key:
+
+1. In the Wiro AI node, open **Credential** and choose **Create new credential**
+2. In the menu at the top right of the credential window, pick **OAuth2**
+3. Click **Connect** and sign in to Wiro
+4. Pick the project the node runs models in and how long the connection lasts, then click **Allow**
+
+Pick a project whose API key has Run or Full access. On n8n Cloud, pick one that accepts every IP address: n8n Cloud calls Wiro from its own servers. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under [Projects, Connected Apps](https://wiro.ai/panel/project?view=apps) in the panel.
+
+Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's **OAuth Redirect URL** starts with `http://localhost` or `http://127.0.0.1`. Self-hosted n8n at any other address signs in with the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.
+
+With either method, runs are billed to the wallet of the project's workspace.
 
 ## Usage
 

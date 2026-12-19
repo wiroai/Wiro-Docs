@@ -14696,7 +14696,10 @@ import type {
 
                   <section id="n8n-authentication">
                     <h2>Authentication</h2>
-                    <p>The node supports both <a href="/docs/authentication">Wiro authentication methods</a>:</p>
+                    <p>The node signs in to Wiro with an <strong>API Key</strong>, the default, or with <strong>OAuth2</strong>: pick one in the menu at the top right of the credential window. Workflows built before OAuth2 existed keep their API key.</p>
+
+                    <h3>API Key</h3>
+                    <p>Works in every n8n, with both <a href="/docs/authentication">Wiro authentication methods</a>:</p>
                     <ol class="docs-steps">
                       <li>
                         <strong>Add credentials</strong> <span>Go to <strong style="font-size: 0.92rem">Credentials → Add new → Wiro AI API</strong> in n8n</span>
@@ -14708,7 +14711,27 @@ import type {
                         <strong>Save</strong> <span>Click <strong style="font-size: 0.92rem">Save</strong>, and n8n checks the key</span>
                       </li>
                     </ol>
-                    <p>Get your credentials at <a href="https://wiro.ai/panel/project/new" target="_blank">wiro.ai/panel/project</a>. Runs are billed to the wallet of the project's workspace.</p>
+                    <p>Get your credentials at <a href="https://wiro.ai/panel/project/new" target="_blank">wiro.ai/panel/project</a>.</p>
+
+                    <h3>OAuth2 (n8n Cloud, or n8n at localhost)</h3>
+                    <p>Sign in with your Wiro account instead of pasting a key:</p>
+                    <ol class="docs-steps">
+                      <li>
+                        <strong>New credential</strong> <span>In the Wiro AI node, open <strong style="font-size: 0.92rem">Credential</strong> and choose <strong style="font-size: 0.92rem">Create new credential</strong></span>
+                      </li>
+                      <li>
+                        <strong>Pick OAuth2</strong> <span>In the menu at the top right of the credential window, pick <strong style="font-size: 0.92rem">OAuth2</strong></span>
+                      </li>
+                      <li>
+                        <strong>Connect</strong> <span>Click <strong style="font-size: 0.92rem">Connect</strong> and sign in to Wiro</span>
+                      </li>
+                      <li>
+                        <strong>Allow</strong> <span>Pick the project the node runs models in and how long the connection lasts, then click <strong style="font-size: 0.92rem">Allow</strong></span>
+                      </li>
+                    </ol>
+                    <p>Pick a project whose API key has Run or Full access. On n8n Cloud, pick one that accepts every IP address: n8n Cloud calls Wiro from its own servers. The connection lasts 90 days unless you pick another length, from 7 days to unlimited, and n8n renews its access until then. Change it or disconnect it under <a href="https://wiro.ai/panel/project?view=apps" target="_blank">Projects, Connected Apps</a> in the panel.</p>
+                    <p>Sign-in with Wiro works on n8n Cloud and in n8n at localhost, where the credential's <strong style="font-size: 0.92rem">OAuth Redirect URL</strong> starts with <code>http://localhost</code> or <code>http://127.0.0.1</code>. Self-hosted n8n at any other address signs in with the API key. Sign-in with Wiro needs version 1.1.0 of the node or later, and n8n Cloud installs the latest version that n8n has verified.</p>
+                    <p>With either method, runs are billed to the wallet of the project's workspace.</p>
                   </section>
 
                   <section id="n8n-usage">
