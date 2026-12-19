@@ -952,7 +952,7 @@
                           <tbody>
                             <tr>
                               <td>Models and prices</td>
-                              <td><code>/Tool/List</code>, <code>/Tool/Detail</code>, <code>/Tool/Explore</code>, <code>/Tool/Categories</code>, <code>/Tool/Tags</code>, <code>/Tool/SimilarTools</code>, <code>/Workflow/UtilityDetail</code></td>
+                              <td><code>/Tool/List</code>, <code>/Tool/Detail</code>, <code>/Tool/Explore</code>, <code>/Tool/Categories</code>, <code>/Tool/Tags</code>, <code>/Tool/SimilarTools</code>, <code>/Tool/Changes</code>, <code>/Workflow/UtilityDetail</code></td>
                               <td>Yes</td>
                               <td>Yes</td>
                             </tr>
@@ -1358,6 +1358,8 @@
 
                     <p>A model that takes <a href="/docs/run-a-model#run-pii-protection">PII Protection</a> on Run (a text model, or a model whose form has a textarea) also has <code>"piiprotection": true</code>. Other models leave the field out.</p>
 
+                    <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave <code>successor</code> and <code>pricechange</code> out.</p>
+
                     <h3>Samples</h3>
                     <p>Each item in <code>samples</code> is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. <code>Tool/List</code> returns <code>samples</code> in the same shape.</p>
                     <div class="docs-comparison-table">
@@ -1395,6 +1397,110 @@
                     </div>
                   </section>
 
+                  <section id="model-changes">
+                    <h2><span class="endpoint-badge post">POST</span> /Tool/Changes</h2>
+                    <p>Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on <a href="https://wiro.ai/product/model-changes">wiro.ai/product/model-changes</a>. It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.</p>
+                    <p>A price change goes by when a run starts: a run that starts before <code>effectivetime</code> pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From <code>retiretime</code> a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.</p>
+
+                    <h3>Response</h3>
+                    <pre><code>{
+  "result": true,
+  "errors": [],
+  "retiring": [
+    {
+      "modelid": "1201",
+      "title": "Video Model v1",
+      "slugowner": "acme",
+      "slugproject": "video-model-v1",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v1",
+      "retiretime": 1798819200,
+      "successor": {
+        "modelid": "1450",
+        "title": "Video Model v2",
+        "slugowner": "acme",
+        "slugproject": "video-model-v2",
+        "cleanslugowner": "acme",
+        "cleanslugproject": "video-model-v2"
+      }
+    }
+  ],
+  "pricechanges": [
+    {
+      "id": "12",
+      "modelid": "1450",
+      "title": "Video Model v2",
+      "slugowner": "acme",
+      "slugproject": "video-model-v2",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v2",
+      "effectivetime": 1798473600,
+      "status": "scheduled",
+      "percent": 20,
+      "direction": "increase",
+      "prices": [
+        { "inputs": { "resolution": "720p" }, "priceMethod": "per-run", "from": { "price": 0.3 }, "to": { "price": 0.36 } },
+        { "inputs": { "resolution": "1080p" }, "priceMethod": "per-run", "from": { "price": 0.5 }, "to": { "price": 0.6 } }
+      ]
+    }
+  ]
+}</code></pre>
+
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>retiring</code></td>
+                            <td><code>array</code></td>
+                            <td>The models being retired, soonest first. Each has <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>, <code>retiretime</code> (Unix seconds, UTC: new runs are refused from then) and <code>successor</code>: the model to use instead, with the same model fields, or <code>null</code>.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges</code></td>
+                            <td><code>array</code></td>
+                            <td>The price changes: the scheduled ones, soonest first, then the ones made in the last 90 days, latest first. Each has the model fields above and the fields below.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].id</code></td>
+                            <td><code>string</code></td>
+                            <td>The change's id.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].effectivetime</code></td>
+                            <td><code>number</code></td>
+                            <td>Unix seconds (UTC) from which runs pay the new prices.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].status</code></td>
+                            <td><code>string</code></td>
+                            <td><code>scheduled</code> (ahead) or <code>applied</code> (made).</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].percent</code></td>
+                            <td><code>number or null</code></td>
+                            <td>The change in percent when every price moved by it, such as <code>20</code> or <code>-10</code>; <code>null</code> when the prices were set one by one. New per-run prices are rounded to whole cents and other prices to 4 significant digits, so a small price can move by more or less than the percent.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].direction</code></td>
+                            <td><code>string</code></td>
+                            <td><code>increase</code>, <code>decrease</code> or <code>mixed</code>.</td>
+                          </tr>
+                          <tr>
+                            <td><code>pricechanges[].prices</code></td>
+                            <td><code>array</code></td>
+                            <td>Each price that changes: <code>inputs</code> (the settings it is for, as in <code>dynamicprice</code>; <code>{}</code> for a model with one price), <code>priceMethod</code> (see <a href="/docs/pricing" class="docs-link">Pricing</a>), and <code>from</code> and <code>to</code>, each with <code>price</code> and, on a price per output megapixel, <code>priceExtra</code> and <code>priceInput</code>. A model priced by run time has one row with <code>priceMethod</code> <code>per-run-second</code>.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
                   <section id="model-browser">
                     <h2>Model Browser</h2>
                     <p>Browse available models interactively. Click on a model to see its details on the model page.</p>
@@ -1421,6 +1527,11 @@
                       "label": "curl (Detail)",
                       "language": "bash",
                       "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Detail\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"x-api-key: YOUR_API_KEY\" \\\n  -d '{\n    \"slugowner\": \"google\",\n    \"slugproject\": \"nano-banana\"\n  }'"
+                    },
+                    {
+                      "label": "curl (Changes)",
+                      "language": "bash",
+                      "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Changes\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
                     },
                     {
                       "label": "Python",
@@ -12270,7 +12381,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
 
                   <section id="mcp-tools">
                     <h2>Available Tools</h2>
-                    <p>The MCP server has 59 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
+                    <p>The MCP server has 60 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
                     <p><strong>Model slugs:</strong> Use the clean/lowercase format <code>owner/model</code> (e.g. <code>klingai/kling-v3</code>, <code>wiro/virtual-try-on</code>). These correspond to the <code>cleanslugowner/cleanslugproject</code> values returned by <code>search_models</code>.</p>
                     <h3>Models</h3>
                     <table>
@@ -12296,6 +12407,10 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         <tr>
                           <td><code>explore</code></td>
                           <td>Browse curated models grouped by category, no parameters needed</td>
+                        </tr>
+                        <tr>
+                          <td><code>list_model_changes</code></td>
+                          <td>Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead</td>
                         </tr>
                         <tr>
                           <td><code>run_model</code></td>
@@ -12884,6 +12999,26 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <h3>explore</h3>
                     <p>Browse curated AI models on Wiro, organized by category. Calls <code>POST /Tool/Explore</code> on the Wiro API. No parameters required.</p>
                     <p>Returns models grouped into curated sections like "Recently Added", "Image Generation", "Video", etc. Each model includes its slug, description, categories, and rating. Use this to discover what's available without searching.</p>
+
+                    <h3>list_model_changes</h3>
+                    <p>List the price changes scheduled on Wiro models and those of the last 90 days, with each price before and after and the time it takes effect, and the models being retired, with the time new runs stop and the model to use instead. Calls <code>POST /Tool/Changes</code> on the Wiro API. Times are UTC, and a run that starts before a change's time pays the old price.</p>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Parameter</th>
+                          <th>Type</th>
+                          <th>Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>model</code></td>
+                          <td>string</td>
+                          <td>Optional. Only this model's changes, as owner/model, such as <code>"google/veo3-1"</code>. Leave it out for every model.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p>Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.</p>
 
                     <h3>run_model</h3>
                     <p>Run any AI model on Wiro. Calls <code>POST /Run/{owner}/{model}</code> on the Wiro API.</p>
@@ -13603,6 +13738,11 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                           <td><code>explore</code></td>
                           <td><code>POST /Tool/Explore</code></td>
                           <td>Browse curated AI models organized by category. No parameters needed.</td>
+                        </tr>
+                        <tr>
+                          <td><code>list_model_changes</code></td>
+                          <td><code>POST /Tool/Changes</code></td>
+                          <td>Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead.</td>
                         </tr>
                         <tr>
                           <td><code>run_model</code></td>

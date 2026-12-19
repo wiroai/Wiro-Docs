@@ -184,6 +184,7 @@ All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (
 | `get_model_schema` | `POST /Tool/Detail`, `POST /Workflow/UtilityDetail` | Get full parameter schema and pricing for any model: parameter names, types, options, defaults, and required fields. For a workflow utility, its parameters and output ports. |
 | `recommend_model` | `POST /Tool/List` | Find models for a goal from two or three key words, best matches first. |
 | `explore` | `POST /Tool/Explore` | Browse curated AI models organized by category. No parameters needed. |
+| `list_model_changes` | `POST /Tool/Changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead. |
 | `run_model` | `POST /Run/{owner}/{model}` | Run any model with parameters. Waits up to 45 seconds by default; if still active, returns a recoverable token for `wait_for_task`. |
 | `wait_for_task` | `POST /Task/Detail` | Continue waiting for an existing task in bounded windows without creating a duplicate model run. |
 | `get_task` | `POST /Task/Detail` | Check task status immediately, or wait up to 45 seconds with `wait_seconds`. Returns `pexit`, outputs, logs, elapsed time, and cost. |

@@ -655,7 +655,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 59 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 60 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -667,6 +667,7 @@ The MCP server has 59 tools. Most of them belong to one of four groups, Models, 
 | `get_model_schema` | Get the full parameter schema and pricing for any model, or the parameters and output ports of a workflow utility |
 | `recommend_model` | Find models for a goal from two or three key words, best matches first |
 | `explore` | Browse curated models grouped by category, no parameters needed |
+| `list_model_changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead |
 | `run_model` | Run any model, waiting up to 45 seconds by default before it returns a recoverable task token |
 | `wait_for_task` | Continue waiting for an existing task without submitting or billing a duplicate run |
 | `get_task` | Check task status immediately or wait up to 45 seconds with `wait_seconds` |
@@ -1191,6 +1192,16 @@ Returns a list of recommended models with slugs, descriptions, categories, and p
 Browse curated AI models on Wiro, organized by category. Calls `POST /Tool/Explore` on the Wiro API. No parameters required.
 
 Returns models grouped into curated sections like "Recently Added", "Image Generation", "Video", etc. Each model includes its slug, description, categories, and rating. Use this to discover what's available without searching.
+
+### list_model_changes
+
+List the price changes scheduled on Wiro models and those of the last 90 days, with each price before and after and the time it takes effect, and the models being retired, with the time new runs stop and the model to use instead. Calls `POST /Tool/Changes` on the Wiro API. Times are UTC, and a run that starts before a change's time pays the old price.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `model` | string | Optional. Only this model's changes, as owner/model, such as `"google/veo3-1"`. Leave it out for every model. |
+
+Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.
 
 ### run_model
 

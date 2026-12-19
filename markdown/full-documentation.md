@@ -887,7 +887,7 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 
 | What | Endpoints | Run Access | Read Access |
 |------|-----------|------------|-------------|
-| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Workflow/UtilityDetail` | Yes | Yes |
+| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Tool/Changes`, `/Workflow/UtilityDetail` | Yes | Yes |
 | Runs | `/Run/{owner}/{model}` and its `/sync` form | Yes | No |
 | Its tasks | `/Task/Detail`, `/Task/List` | Yes | Yes |
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
@@ -1306,6 +1306,8 @@ Returns full details for a specific model, including its input parameters, prici
 
 A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
 
+A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave `successor` and `pricechange` out.
+
 ### Samples
 
 Each item in `samples` is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. `Tool/List` returns `samples` in the same shape.
@@ -1316,6 +1318,70 @@ Each item in `samples` is one sample run from the model page, in the order the p
 | `inputs` | object | The parameters the run was sent, keyed by parameter `id`, with file inputs as URLs. `{}` when they are not known. |
 | `inputSizes` | object | The size in pixels of each picture and clip in `inputs`, keyed by its URL: `{ "width": 853, "height": 853 }`. Left out when none could be read. |
 | `task` | string | The id of the run the sample came from, when known. Left out otherwise. |
+
+## **POST** /Tool/Changes
+
+Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on [wiro.ai/product/model-changes](https://wiro.ai/product/model-changes). It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.
+
+A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "retiring": [
+    {
+      "modelid": "1201",
+      "title": "Video Model v1",
+      "slugowner": "acme",
+      "slugproject": "video-model-v1",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v1",
+      "retiretime": 1798819200,
+      "successor": {
+        "modelid": "1450",
+        "title": "Video Model v2",
+        "slugowner": "acme",
+        "slugproject": "video-model-v2",
+        "cleanslugowner": "acme",
+        "cleanslugproject": "video-model-v2"
+      }
+    }
+  ],
+  "pricechanges": [
+    {
+      "id": "12",
+      "modelid": "1450",
+      "title": "Video Model v2",
+      "slugowner": "acme",
+      "slugproject": "video-model-v2",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v2",
+      "effectivetime": 1798473600,
+      "status": "scheduled",
+      "percent": 20,
+      "direction": "increase",
+      "prices": [
+        { "inputs": { "resolution": "720p" }, "priceMethod": "per-run", "from": { "price": 0.3 }, "to": { "price": 0.36 } },
+        { "inputs": { "resolution": "1080p" }, "priceMethod": "per-run", "from": { "price": 0.5 }, "to": { "price": 0.6 } }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `retiring` | array | The models being retired, soonest first. Each has `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`, `retiretime` (Unix seconds, UTC: new runs are refused from then) and `successor`: the model to use instead, with the same model fields, or `null`. |
+| `pricechanges` | array | The price changes: the scheduled ones, soonest first, then the ones made in the last 90 days, latest first. Each has the model fields above and the fields below. |
+| `pricechanges[].id` | string | The change's id. |
+| `pricechanges[].effectivetime` | number | Unix seconds (UTC) from which runs pay the new prices. |
+| `pricechanges[].status` | string | `scheduled` (ahead) or `applied` (made). |
+| `pricechanges[].percent` | number or null | The change in percent when every price moved by it, such as `20` or `-10`; `null` when the prices were set one by one. New per-run prices are rounded to whole cents and other prices to 4 significant digits, so a small price can move by more or less than the percent. |
+| `pricechanges[].direction` | string | `increase`, `decrease` or `mixed`. |
+| `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), and `from` and `to`, each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`. A model priced by run time has one row with `priceMethod` `per-run-second`. |
 
 ## Model Browser
 
@@ -1351,6 +1417,14 @@ curl -X POST "https://api.wiro.ai/v1/Tool/Detail" \
     "slugowner": "google",
     "slugproject": "nano-banana"
   }'
+```
+
+### curl (Changes)
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/Tool/Changes" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
 ### Python
@@ -13729,7 +13803,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 59 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 60 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -13741,6 +13815,7 @@ The MCP server has 59 tools. Most of them belong to one of four groups, Models, 
 | `get_model_schema` | Get the full parameter schema and pricing for any model, or the parameters and output ports of a workflow utility |
 | `recommend_model` | Find models for a goal from two or three key words, best matches first |
 | `explore` | Browse curated models grouped by category, no parameters needed |
+| `list_model_changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead |
 | `run_model` | Run any model, waiting up to 45 seconds by default before it returns a recoverable task token |
 | `wait_for_task` | Continue waiting for an existing task without submitting or billing a duplicate run |
 | `get_task` | Check task status immediately or wait up to 45 seconds with `wait_seconds` |
@@ -14266,6 +14341,16 @@ Browse curated AI models on Wiro, organized by category. Calls `POST /Tool/Explo
 
 Returns models grouped into curated sections like "Recently Added", "Image Generation", "Video", etc. Each model includes its slug, description, categories, and rating. Use this to discover what's available without searching.
 
+### list_model_changes
+
+List the price changes scheduled on Wiro models and those of the last 90 days, with each price before and after and the time it takes effect, and the models being retired, with the time new runs stop and the model to use instead. Calls `POST /Tool/Changes` on the Wiro API. Times are UTC, and a run that starts before a change's time pays the old price.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `model` | string | Optional. Only this model's changes, as owner/model, such as `"google/veo3-1"`. Leave it out for every model. |
+
+Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.
+
 ### run_model
 
 Run any AI model on Wiro. Calls `POST /Run/{owner}/{model}` on the Wiro API.
@@ -14744,6 +14829,7 @@ All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (
 | `get_model_schema` | `POST /Tool/Detail`, `POST /Workflow/UtilityDetail` | Get full parameter schema and pricing for any model: parameter names, types, options, defaults, and required fields. For a workflow utility, its parameters and output ports. |
 | `recommend_model` | `POST /Tool/List` | Find models for a goal from two or three key words, best matches first. |
 | `explore` | `POST /Tool/Explore` | Browse curated AI models organized by category. No parameters needed. |
+| `list_model_changes` | `POST /Tool/Changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead. |
 | `run_model` | `POST /Run/{owner}/{model}` | Run any model with parameters. Waits up to 45 seconds by default; if still active, returns a recoverable token for `wait_for_task`. |
 | `wait_for_task` | `POST /Task/Detail` | Continue waiting for an existing task in bounded windows without creating a duplicate model run. |
 | `get_task` | `POST /Task/Detail` | Check task status immediately, or wait up to 45 seconds with `wait_seconds`. Returns `pexit`, outputs, logs, elapsed time, and cost. |
