@@ -62,7 +62,7 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 
 | What | Endpoints | Run Access | Read Access |
 |------|-----------|------------|-------------|
-| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Workflow/UtilityDetail` | Yes | Yes |
+| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Tool/Changes`, `/Workflow/UtilityDetail` | Yes | Yes |
 | Runs | `/Run/{owner}/{model}` and its `/sync` form | Yes | No |
 | Its tasks | `/Task/Detail`, `/Task/List` | Yes | Yes |
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
