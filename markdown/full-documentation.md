@@ -5631,10 +5631,12 @@ Name the level in either of two ways:
   Python), `"ANTHROPIC_CUSTOM_HEADERS": "x-wiro-pii-protection: ai"` in Claude
   Code's settings `env`, or `headers` in the AI SDK.
 
-The value is read as Run reads it: any other word, `true` and `false`
-included, gets HTTP `400`: `invalid_parameter` on `piiprotection`, or
-`invalid_header` on `x-wiro-pii-protection` when the header sent it. A body field and a header that name different levels
-get HTTP `400` on `piiprotection`. `piimap` (at `"ai"`) and `piinew` (at
+The body field is read as Run reads it: `""` and `null` name no level, and a
+value that is not a level, `true`, `false` and one of only spaces included,
+gets HTTP `400` `invalid_parameter` on `piiprotection`. The header names a
+level or is left out: an empty one, or one that is not a level, gets HTTP
+`400` `invalid_header` on `x-wiro-pii-protection`. A body field and a header
+that name different levels get HTTP `400` on `piiprotection`. `piimap` (at `"ai"`) and `piinew` (at
 `"client"` and `"live"`) go to the run as you send them.
 `/v1/messages/count_tokens` runs no model: it leaves the three fields out,
 names them in `x-wiro-dropped-parameters`, and ignores the header.
@@ -5690,8 +5692,10 @@ event that carries it, and Messages on the message and on `message_start`. At
   [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
 - Each request asks for protection itself: send the level on every turn, or
   that turn's text reaches the model as it is.
-- Send the same `session_id` on every turn of a Chat or Messages conversation:
-  at `"ai"` a value then keeps its placeholder from turn to turn.
+- Send the same `session_id` on every turn of a Chat or Messages conversation,
+  and on every step of a tool loop: at `"ai"` a value then keeps its
+  placeholder from turn to turn. Without it, the text that follows a tool call
+  can come back with placeholders.
 - A protected Responses turn is never stored: `store` left out reads as
   `false`, and `store: true` gets HTTP `400` on `store`. Continue the
   conversation by sending it again in `input`.
