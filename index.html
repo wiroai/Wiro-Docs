@@ -30770,6 +30770,12 @@ echo json_encode(['ok' =&gt; true]);
 <td>No</td>
 <td>One category: <code>ads</code>, <code>ai</code>, <code>analytics</code>, <code>commerce</code>, <code>content</code>, <code>crm</code>, <code>data</code>, <code>email</code>, <code>marketing</code>, <code>messaging</code>, <code>productivity</code>, <code>social</code> or <code>stores</code>.</td>
 </tr>
+<tr>
+<td><code>summary</code></td>
+<td>boolean</td>
+<td>No</td>
+<td><code>true</code> answers each row with only what a list of connectors shows: <code>slug</code>, <code>title</code>, <code>description</code>, <code>category</code>, <code>iconurl</code>, <code>icondarkurl</code> and <code>sortorder</code>. See <a href="#summary-rows">Summary rows</a>. Omit it, or send <code>false</code>, for whole rows. A form body can send it as the text <code>true</code> or <code>false</code>. Any other value is refused with <code>summary is true or false.</code></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -30933,6 +30939,47 @@ echo json_encode(['ok' =&gt; true]);
 </table>
 </div>
 </div>
+<h5 id="summary-rows">Summary rows</h5>
+<p>With <code>summary: true</code>, List answers the same connectors in the same order, each with seven fields and the values its whole row has: <code>slug</code>, <code>title</code>, <code>description</code>, <code>category</code>, <code>iconurl</code>, <code>icondarkurl</code> and <code>sortorder</code>. Use it where you only show the catalog, such as the connector picker of your own agent builder (see <a href="/docs/agent-overview#chosen-connectors">Chosen connectors</a>). It leaves out each connector's tools, Connect card and page copy, which make up most of a whole row: read them for one connector with <a href="#post-agentconnectordetail"><code>Detail</code></a>. <code>search</code> and <code>category</code> work as they do without it.</p>
+<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/AgentConnector/List&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{ &quot;category&quot;: &quot;ads&quot;, &quot;summary&quot;: true }'
+</code></pre>
+<h5 id="response-summary-rows" aria-level="3">Response</h5>
+<pre><code class="language-json">{
+  &quot;result&quot;: true,
+  &quot;errors&quot;: [],
+  &quot;agentconnectors&quot;: [
+    {
+      &quot;slug&quot;: &quot;google-ads&quot;,
+      &quot;title&quot;: &quot;Google Ads&quot;,
+      &quot;description&quot;: &quot;Campaigns, budgets, audiences, assets and performance in Google Ads.&quot;,
+      &quot;category&quot;: &quot;ads&quot;,
+      &quot;iconurl&quot;: &quot;https://cdn.wiro.ai/uploads/connectors/connector-google-ads-icon-0b0ac2fce9ae.svg&quot;,
+      &quot;icondarkurl&quot;: null,
+      &quot;sortorder&quot;: 150
+    },
+    {
+      &quot;slug&quot;: &quot;meta-ads&quot;,
+      &quot;title&quot;: &quot;Meta Ads&quot;,
+      &quot;description&quot;: &quot;Campaigns, ad sets, ads, audiences and insights on Facebook and Instagram ads.&quot;,
+      &quot;category&quot;: &quot;ads&quot;,
+      &quot;iconurl&quot;: &quot;https://cdn.wiro.ai/uploads/connectors/connector-meta-ads-icon-5ead3e55aec4.svg&quot;,
+      &quot;icondarkurl&quot;: null,
+      &quot;sortorder&quot;: 300
+    },
+    {
+      &quot;slug&quot;: &quot;tiktok-ads&quot;,
+      &quot;title&quot;: &quot;TikTok Ads&quot;,
+      &quot;description&quot;: &quot;Campaigns, ad groups, ads, audiences and reports in TikTok Ads Manager.&quot;,
+      &quot;category&quot;: &quot;ads&quot;,
+      &quot;iconurl&quot;: &quot;https://cdn.wiro.ai/uploads/connectors/connector-tiktok-ads-icon-3a9843c10f3d.svg&quot;,
+      &quot;icondarkurl&quot;: &quot;https://cdn.wiro.ai/uploads/connectors/connector-tiktok-ads-icon-3a9843c10f3d-dark.svg&quot;,
+      &quot;sortorder&quot;: 470
+    }
+  ]
+}
+</code></pre>
 <h3 id="post-agentconnectordetail"><strong>POST</strong> /AgentConnector/Detail</h3>
 <p>One connector by its <code>slug</code>, in the same shape as a <code>List</code> row. Public: no API key needed.</p>
 <div class="docs-param-table">
