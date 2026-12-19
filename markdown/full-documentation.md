@@ -1323,7 +1323,7 @@ Each item in `samples` is one sample run from the model page, in the order the p
 
 Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on [wiro.ai/product/model-changes](https://wiro.ai/product/model-changes). It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.
 
-A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
+A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, people who ran the model over the API or the LLM gateway in the last 7 days get an email with the old and the new prices; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
 
 ### Response
 
