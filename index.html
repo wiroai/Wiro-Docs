@@ -20524,7 +20524,7 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>ordinal</code></td>
 <td>number</td>
-<td>Required with <code>parentfield</code>: the entry's index in the list, a whole number from <code>0</code> to <code>999</code>, sent as a JSON number. A <code>parentfield</code> row without it, or an <code>ordinal</code> that is negative, a fraction, <code>1000</code> or more, or not a JSON number (such as <code>"7"</code>, <code>true</code> or <code>[7]</code>), refuses the whole request, naming the field, and nothing is saved. A row without <code>parentfield</code> takes no <code>ordinal</code>, or <code>0</code>.</td>
+<td>Required with <code>parentfield</code>: the entry's index in the list, a whole number from <code>0</code> to <code>999</code>, sent as a JSON number. A <code>parentfield</code> row without it, or an <code>ordinal</code> that is negative, a fraction, <code>1000</code> or more, or not a JSON number (such as <code>"7"</code>, <code>true</code> or <code>[7]</code>), refuses the whole request, naming the field, and nothing is saved. An <code>ordinal</code> of <code>null</code> counts as none, and so does a <code>parentfield</code> of <code>null</code> or <code>""</code>. A row without <code>parentfield</code> takes no <code>ordinal</code>, or <code>0</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -20545,7 +20545,7 @@ channel-enable endpoint or persisted switch.</p>
 <h5 id="response_7">Response</h5>
 <pre><code class="language-json">{ &quot;result&quot;: true, &quot;applied&quot;: 2, &quot;errors&quot;: [] }
 </code></pre>
-<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. A list of entries longer than 1000 fails validation too. If a save fails after validation has passed, such as when another request rewrites the same field at that moment, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code> as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code> (<code>&lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt;</code> for an entry's field). Re-sending the same request is safe.</p>
+<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. A list of entries longer than 1000 fails validation too. If a save fails after validation has passed, such as when another request replaces the same list at that moment, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code>: a field as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code> (<code>&lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt;</code> for an entry's field), and a list sent whole as <code>Failed to replace &lt;credentialkey&gt;.&lt;fieldname&gt;: &lt;reason&gt;</code>, which can leave the list partly saved until you send it again. A Twilio Voice <code>holdaudio</code> or <code>holdmusic</code> value fails at this point too unless it is <code>""</code>, which clears the file, a URL, which keeps the saved one, or a file this agent uploaded with <code>CredentialFileUpload</code>; it reads <code>twilio-voice.&lt;fieldname&gt; takes a file uploaded with UserAgent/CredentialFileUpload</code>. Re-sending the same request is safe.</p>
 <blockquote>
 <p><strong>Twilio Voice: extra response fields.</strong> When any <code>twilio-voice</code> field is touched, <code>CredentialUpsert</code> also auto-configures each Twilio phone number's <code>VoiceUrl</code> and surfaces the result on the response:</p>
 <div class="docs-param-table">
@@ -20672,12 +20672,12 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: its ordinal must be a whole number from 0 to 999</code> (<code>&lt;credentialkey&gt;.&lt;fieldname&gt;</code> on a row without <code>parentfield</code>)</td>
 <td>0</td>
-<td>A row's <code>ordinal</code> is negative, a fraction, <code>1000</code> or more, or not a JSON number, such as <code>"7"</code>, <code>true</code> or <code>[7]</code></td>
+<td>A row's <code>ordinal</code> is negative, a fraction, <code>1000</code> or more, or not a JSON number other than <code>null</code>, such as <code>"7"</code>, <code>true</code> or <code>[7]</code></td>
 </tr>
 <tr>
 <td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: a row with parentfield takes ordinal, the entry's position in the list from 0</code></td>
 <td>0</td>
-<td>A <code>parentfield</code> row without <code>ordinal</code></td>
+<td>A <code>parentfield</code> row without <code>ordinal</code>, or with <code>ordinal: null</code></td>
 </tr>
 <tr>
 <td><code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: ordinal is the position of an entry in a list, so send it only with parentfield</code></td>
@@ -21538,7 +21538,7 @@ channel-enable endpoint or persisted switch.</p>
       &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
       &quot;credentialkey&quot;: &quot;telegram&quot;,
       &quot;fieldname&quot;: &quot;allowedusers&quot;,
-      &quot;fieldvalue&quot;: &quot;[\&quot;123456789\&quot;]&quot;,
+      &quot;fieldvalue&quot;: [&quot;123456789&quot;],
       &quot;fieldstatus&quot;: &quot;user&quot;,
       &quot;parentfield&quot;: null,
       &quot;ordinal&quot;: 0,
@@ -34862,7 +34862,7 @@ Completing the required fields again reactivates it automatically.</p>
     ]
   }'
 </code></pre>
-<p>Response: <code>{ "result": true, "applied": 2, "errors": [] }</code>. <code>applied</code> is the count of fields saved without an error (a field sent with its current value still counts; a secret sent back as the mask isn't counted, see below). All fields are validated before any is written: if one fails validation (for example a reserved fieldname prefixed with <code>_</code>), the whole request is rejected and nothing is saved; <code>result</code> is <code>false</code> and <code>errors</code> lists every invalid field. If a save fails after validation has passed, the other fields are still saved and each failed field is listed in <code>errors</code> with <code>result: false</code>, as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code>. A starting or running agent restarts to apply the new values when the call changes a saved value.</p>
+<p>Response: <code>{ "result": true, "applied": 2, "errors": [] }</code>. <code>applied</code> is the count of fields saved without an error (a field sent with its current value still counts; a secret sent back as the mask isn't counted, see below). All fields are validated before any is written: if one fails validation (for example a reserved fieldname prefixed with <code>_</code>), the whole request is rejected and nothing is saved; <code>result</code> is <code>false</code> and <code>errors</code> lists every invalid field. If a save fails after validation has passed, the other fields are still saved and each failed field is listed in <code>errors</code> with <code>result: false</code>: a field as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code> (<code>&lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt;</code> for an entry's field), and a list sent whole as <code>Failed to replace &lt;credentialkey&gt;.&lt;fieldname&gt;: &lt;reason&gt;</code>, which can leave the list partly saved until you send it again. A Twilio Voice <code>holdaudio</code> or <code>holdmusic</code> value fails this way too unless it is <code>""</code>, which clears the file, a URL, which keeps the saved one, or a file this agent uploaded with <code>CredentialFileUpload</code>. A starting or running agent restarts to apply the new values when the call changes a saved value.</p>
 <p>Settings are saved the same way. Each email setting has one field, <code>value</code>. The Website setting's <code>urls</code> is a list of <code>{ websitename, url }</code> entries, both required, and the list you send replaces the saved one:</p>
 <pre><code class="language-json">{
   &quot;useragentguid&quot;: &quot;your-useragent-guid&quot;,
