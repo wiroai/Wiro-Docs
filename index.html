@@ -1358,7 +1358,7 @@
 
                     <p>A model that takes <a href="/docs/run-a-model#run-pii-protection">PII Protection</a> on Run (a text model, or a model whose form has a textarea) also has <code>"piiprotection": true</code>. Other models leave the field out.</p>
 
-                    <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave <code>successor</code> and <code>pricechange</code> out.</p>
+                    <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. Otherwise <code>successorid</code> is <code>null</code> and <code>successor</code> is left out. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave it out.</p>
 
                     <h3>Samples</h3>
                     <p>Each item in <code>samples</code> is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. <code>Tool/List</code> returns <code>samples</code> in the same shape.</p>
@@ -1400,7 +1400,7 @@
                   <section id="model-changes">
                     <h2><span class="endpoint-badge post">POST</span> /Tool/Changes</h2>
                     <p>Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on <a href="https://wiro.ai/product/model-changes">wiro.ai/product/model-changes</a>. It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.</p>
-                    <p>A price change goes by when a run starts: a run that starts before <code>effectivetime</code> pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From <code>retiretime</code> a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.</p>
+                    <p>A price change goes by when a run starts: a run that starts before <code>effectivetime</code> pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From <code>retiretime</code> a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.</p>
 
                     <h3>Response</h3>
                     <pre><code>{
@@ -1484,7 +1484,7 @@
                           <tr>
                             <td><code>pricechanges[].percent</code></td>
                             <td><code>number or null</code></td>
-                            <td>The change in percent when every price moved by it, such as <code>20</code> or <code>-10</code>; <code>null</code> when the prices were set one by one. New per-run prices are rounded to whole cents and other prices to 4 significant digits, so a small price can move by more or less than the percent.</td>
+                            <td>The change in percent, such as <code>20</code> or <code>-10</code>, when each price that changes moved by it, give or take half a percentage point; <code>null</code> when the prices were set one by one, or when rounding moved a price further from the percent than that. New per-run prices are rounded to whole cents, at least $0.01; other prices are rounded to 4 significant digits.</td>
                           </tr>
                           <tr>
                             <td><code>pricechanges[].direction</code></td>
@@ -1494,7 +1494,7 @@
                           <tr>
                             <td><code>pricechanges[].prices</code></td>
                             <td><code>array</code></td>
-                            <td>Each price that changes: <code>inputs</code> (the settings it is for, as in <code>dynamicprice</code>; <code>{}</code> for a model with one price), <code>priceMethod</code> (see <a href="/docs/pricing" class="docs-link">Pricing</a>), and <code>from</code> and <code>to</code>, each with <code>price</code> and, on a price per output megapixel, <code>priceExtra</code> and <code>priceInput</code>. A model priced by run time has one row with <code>priceMethod</code> <code>per-run-second</code>.</td>
+                            <td>Each price that changes: <code>inputs</code> (the settings it is for, as in <code>dynamicprice</code>; <code>{}</code> for a model with one price), <code>priceMethod</code> (see <a href="/docs/pricing" class="docs-link">Pricing</a>), <code>from</code> and <code>to</code> (each with <code>price</code> and, on a price per output megapixel, <code>priceExtra</code> and <code>priceInput</code>), and <code>note</code>, the option's new note (<code>""</code> when the change clears it), only when the change edits it. A model priced by run time has one row with <code>priceMethod</code> <code>per-run-second</code>.</td>
                           </tr>
                         </tbody>
                       </table>

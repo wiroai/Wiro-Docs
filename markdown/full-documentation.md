@@ -1306,7 +1306,7 @@ Returns full details for a specific model, including its input parameters, prici
 
 A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
 
-A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave `successor` and `pricechange` out.
+A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. Otherwise `successorid` is `null` and `successor` is left out. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave it out.
 
 ### Samples
 
@@ -1323,7 +1323,7 @@ Each item in `samples` is one sample run from the model page, in the order the p
 
 Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on [wiro.ai/product/model-changes](https://wiro.ai/product/model-changes). It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.
 
-A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
+A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, everyone who ran the model in the last 7 days gets an email with the old and the new prices; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
 
 ### Response
 
@@ -1379,9 +1379,9 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 | `pricechanges[].id` | string | The change's id. |
 | `pricechanges[].effectivetime` | number | Unix seconds (UTC) from which runs pay the new prices. |
 | `pricechanges[].status` | string | `scheduled` (ahead) or `applied` (made). |
-| `pricechanges[].percent` | number or null | The change in percent when every price moved by it, such as `20` or `-10`; `null` when the prices were set one by one. New per-run prices are rounded to whole cents and other prices to 4 significant digits, so a small price can move by more or less than the percent. |
+| `pricechanges[].percent` | number or null | The change in percent, such as `20` or `-10`, when each price that changes moved by it, give or take half a percentage point; `null` when the prices were set one by one, or when rounding moved a price further from the percent than that. New per-run prices are rounded to whole cents, at least $0.01; other prices are rounded to 4 significant digits. |
 | `pricechanges[].direction` | string | `increase`, `decrease` or `mixed`. |
-| `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), and `from` and `to`, each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`. A model priced by run time has one row with `priceMethod` `per-run-second`. |
+| `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
 
 ## Model Browser
 
