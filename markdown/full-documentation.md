@@ -26608,6 +26608,7 @@ Lists every available connector, in display order (`sortorder`, then title), at 
 |-----------|------|----------|-------------|
 | `search` | string | No | Matches the slug, title or description, ignoring case. At most 100 characters. |
 | `category` | string | No | One category: `ads`, `ai`, `analytics`, `commerce`, `content`, `crm`, `data`, `email`, `marketing`, `messaging`, `productivity`, `social` or `stores`. |
+| `summary` | boolean | No | `true` answers each row with only what a list of connectors shows: `slug`, `title`, `description`, `category`, `iconurl`, `icondarkurl` and `sortorder`. See [Summary rows](#summary-rows). Omit it, or send `false`, for whole rows. A form body can send it as the text `true` or `false`. Any other value is refused with `summary is true or false.` |
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/AgentConnector/List" \
@@ -26711,6 +26712,54 @@ The example is shortened: real help texts and tool descriptions are longer, and 
 | `sortorder`, `updatedat` | Display order and the row's last change (Unix seconds). |
 | `runs` | `agent` when the connector's tools run inside the agent, which sends their requests straight to the vendor, or `vendor` when they run on the vendor's own MCP server, which the agent sends each request to. |
 | `hosts` | Where its requests go: `{ api, site, uploads }`. `api` lists the vendor's hosts (for `vendor`, its MCP server's host), `site` is `true` when the connector also calls the site your customer connects (WordPress, WooCommerce, Shopify, Mastodon), and `uploads` lists the hosts it may upload files to. |
+
+##### Summary rows
+
+With `summary: true`, List answers the same connectors in the same order, each with seven fields and the values its whole row has: `slug`, `title`, `description`, `category`, `iconurl`, `icondarkurl` and `sortorder`. Use it where you only show the catalog, such as the connector picker of your own agent builder (see [Chosen connectors](/docs/agent-overview#chosen-connectors)). It leaves out each connector's tools, Connect card and page copy, which make up most of a whole row: read them for one connector with [`Detail`](#post-agentconnectordetail). `search` and `category` work as they do without it.
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/AgentConnector/List" \
+  -H "Content-Type: application/json" \
+  -d '{ "category": "ads", "summary": true }'
+```
+
+##### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "agentconnectors": [
+    {
+      "slug": "google-ads",
+      "title": "Google Ads",
+      "description": "Campaigns, budgets, audiences, assets and performance in Google Ads.",
+      "category": "ads",
+      "iconurl": "https://cdn.wiro.ai/uploads/connectors/connector-google-ads-icon-0b0ac2fce9ae.svg",
+      "icondarkurl": null,
+      "sortorder": 150
+    },
+    {
+      "slug": "meta-ads",
+      "title": "Meta Ads",
+      "description": "Campaigns, ad sets, ads, audiences and insights on Facebook and Instagram ads.",
+      "category": "ads",
+      "iconurl": "https://cdn.wiro.ai/uploads/connectors/connector-meta-ads-icon-5ead3e55aec4.svg",
+      "icondarkurl": null,
+      "sortorder": 300
+    },
+    {
+      "slug": "tiktok-ads",
+      "title": "TikTok Ads",
+      "description": "Campaigns, ad groups, ads, audiences and reports in TikTok Ads Manager.",
+      "category": "ads",
+      "iconurl": "https://cdn.wiro.ai/uploads/connectors/connector-tiktok-ads-icon-3a9843c10f3d.svg",
+      "icondarkurl": "https://cdn.wiro.ai/uploads/connectors/connector-tiktok-ads-icon-3a9843c10f3d-dark.svg",
+      "sortorder": 470
+    }
+  ]
+}
+```
 
 ### **POST** /AgentConnector/Detail
 
