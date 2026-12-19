@@ -20519,12 +20519,12 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>parentfield</code></td>
 <td>string</td>
-<td>Optional. The key of a list of entries (<code>"groups"</code>, <code>"channels"</code>, <code>"guilds"</code> or <code>"urls"</code>) when the row sets one field of a single entry in that list. A list of text values, such as <code>phonenumbers</code> or <code>allowedusers</code>, is sent whole instead.</td>
+<td>Optional. The key of a list of entries (<code>"groups"</code>, <code>"channels"</code>, <code>"guilds"</code> or <code>"urls"</code>) when the row sets one field of a single entry in that list; <code>fieldname</code> is then one of the entry's fields. A list of text values, such as <code>phonenumbers</code> or <code>allowedusers</code>, is sent whole instead, as its own <code>fieldname</code>. A <code>parentfield</code> that names a list of text values or a list the credential doesn't have, or a <code>fieldname</code> the entries don't have, refuses the whole request, naming the field, and nothing is saved. A row without <code>parentfield</code> sets the credential's own field, such as Telegram's own <code>allowedusers</code>, and never an entry's.</td>
 </tr>
 <tr>
 <td><code>ordinal</code></td>
 <td>number</td>
-<td>Optional. Array index inside <code>parentfield</code>: a whole number from <code>0</code> to <code>999</code>, sent as a JSON number. Send it with every <code>parentfield</code> row. Left out, it means entry <code>0</code> only while no saved entry has this field; otherwise the row changes the entry that got this field last (after a whole-list save, the last entry in the list that has it). A negative number, a fraction, <code>1000</code> or more, or a word refuses the whole request, naming the field, and nothing is saved.</td>
+<td>Required with <code>parentfield</code>: the entry's index in the list, a whole number from <code>0</code> to <code>999</code>, sent as a JSON number. A <code>parentfield</code> row without it, or an <code>ordinal</code> that is negative, a fraction, <code>1000</code> or more, or not a JSON number (such as <code>"7"</code>, <code>true</code> or <code>[7]</code>), refuses the whole request, naming the field, and nothing is saved. A row without <code>parentfield</code> takes no <code>ordinal</code>, or <code>0</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -20545,7 +20545,7 @@ channel-enable endpoint or persisted switch.</p>
 <h5 id="response_7">Response</h5>
 <pre><code class="language-json">{ &quot;result&quot;: true, &quot;applied&quot;: 2, &quot;errors&quot;: [] }
 </code></pre>
-<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. If a save fails after validation has passed, such as a list of entries longer than 1000, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code>. Re-sending the same request is safe.</p>
+<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. A list of entries longer than 1000 fails validation too. If a save fails after validation has passed, such as when another request rewrites the same field at that moment, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code> as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code> (<code>&lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt;</code> for an entry's field). Re-sending the same request is safe.</p>
 <blockquote>
 <p><strong>Twilio Voice: extra response fields.</strong> When any <code>twilio-voice</code> field is touched, <code>CredentialUpsert</code> also auto-configures each Twilio phone number's <code>VoiceUrl</code> and surfaces the result on the response:</p>
 <div class="docs-param-table">
@@ -20672,7 +20672,37 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: its ordinal must be a whole number from 0 to 999</code> (<code>&lt;credentialkey&gt;.&lt;fieldname&gt;</code> on a row without <code>parentfield</code>)</td>
 <td>0</td>
-<td>A row's <code>ordinal</code> is negative, a fraction, <code>1000</code> or more, or a word</td>
+<td>A row's <code>ordinal</code> is negative, a fraction, <code>1000</code> or more, or not a JSON number, such as <code>"7"</code>, <code>true</code> or <code>[7]</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: a row with parentfield takes ordinal, the entry's position in the list from 0</code></td>
+<td>0</td>
+<td>A <code>parentfield</code> row without <code>ordinal</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: ordinal is the position of an entry in a list, so send it only with parentfield</code></td>
+<td>0</td>
+<td>A row without <code>parentfield</code> has an <code>ordinal</code> from <code>1</code> to <code>999</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: &lt;parentfield&gt; is a list of text values, so send the whole list as fieldname "&lt;parentfield&gt;", without parentfield</code></td>
+<td>0</td>
+<td><code>parentfield</code> names a list of text values, such as <code>phonenumbers</code> or <code>allowedusers</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: &lt;credentialkey&gt; has no list of entries named "&lt;parentfield&gt;"; its lists of entries: &lt;keys&gt;</code></td>
+<td>0</td>
+<td><code>parentfield</code> names a list the credential doesn't have. For a credential with no list of entries, the message ends with <code>it has no list of entries</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: an entry of &lt;parentfield&gt; has no field "&lt;fieldname&gt;"; its fields: &lt;keys&gt;</code></td>
+<td>0</td>
+<td><code>fieldname</code> isn't a field of the list's entries</td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code></td>
+<td>0</td>
+<td>A list of entries sent whole holds more than 1000</td>
 </tr>
 </tbody>
 </table>
@@ -24081,6 +24111,10 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>Unknown credential: &lt;key&gt;. Connect a connector after the deploy with UserAgent/ConnectorConnect.</code></td>
 <td><code>Deploy</code> with a <code>credentials</code> key that isn't a credential, such as a connector's slug. Nothing is created or charged</td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code></td>
+<td><code>Deploy</code> with a list of entries in <code>credentials</code>, such as Telegram <code>groups</code>, longer than 1000. Nothing is created or charged</td>
 </tr>
 <tr>
 <td><code>Unknown credential: &lt;key&gt;. Connectors are connected with UserAgent/ConnectorConnect.</code></td>
@@ -34828,7 +34862,7 @@ Completing the required fields again reactivates it automatically.</p>
     ]
   }'
 </code></pre>
-<p>Response: <code>{ "result": true, "applied": 2, "errors": [] }</code>. <code>applied</code> is the count of fields saved without an error (a field sent with its current value still counts; a secret sent back as the mask isn't counted, see below). All fields are validated before any is written: if one fails validation (for example a reserved fieldname prefixed with <code>_</code>), the whole request is rejected and nothing is saved; <code>result</code> is <code>false</code> and <code>errors</code> lists every invalid field. If a save fails after validation has passed, the other fields are still saved and each failed field is listed in <code>errors</code> with <code>result: false</code>. A starting or running agent restarts to apply the new values when the call changes a saved value.</p>
+<p>Response: <code>{ "result": true, "applied": 2, "errors": [] }</code>. <code>applied</code> is the count of fields saved without an error (a field sent with its current value still counts; a secret sent back as the mask isn't counted, see below). All fields are validated before any is written: if one fails validation (for example a reserved fieldname prefixed with <code>_</code>), the whole request is rejected and nothing is saved; <code>result</code> is <code>false</code> and <code>errors</code> lists every invalid field. If a save fails after validation has passed, the other fields are still saved and each failed field is listed in <code>errors</code> with <code>result: false</code>, as <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; was not saved: &lt;reason&gt;. Send it again</code>. A starting or running agent restarts to apply the new values when the call changes a saved value.</p>
 <p>Settings are saved the same way. Each email setting has one field, <code>value</code>. The Website setting's <code>urls</code> is a list of <code>{ websitename, url }</code> entries, both required, and the list you send replaces the saved one:</p>
 <pre><code class="language-json">{
   &quot;useragentguid&quot;: &quot;your-useragent-guid&quot;,
@@ -34854,7 +34888,7 @@ Completing the required fields again reactivates it automatically.</p>
 <li><strong>A secret sent back as the mask keeps its saved value.</strong> <code>UserAgent/Detail</code> shows a saved secret (a <code>password</code> field) as <code>"••••••••"</code>. A row whose <code>fieldvalue</code> is that mask, with or without spaces around it, keeps what is saved: it isn't written, isn't counted in <code>applied</code> and restarts nothing. So a card sent back as Detail showed it changes only the fields you edited. To change a secret, send its new value. The mask with other text beside it is refused, with <code>&lt;Field label&gt; holds "••••••••", which stands for a saved value. Clear it and enter the full value</code>.</li>
 <li><strong>Whitespace around a value is trimmed.</strong> Text, password, email, URL and number values, and each entry of a list of strings, are saved without the spaces, tabs or line breaks around them and are validated after trimming, so a token pasted with a trailing newline is accepted. Spaces inside a value are kept, and multi-line text, selections, booleans, files and nested rows are saved as sent. The same applies to inline Deploy credentials.</li>
 <li>Any credential that <a href="#post-credentialslist"><code>POST /Credentials/List</code></a> lists can be saved on any agent, whether or not its template uses it, with <code>CredentialUpsert</code> or inline Deploy credentials. Its Wiro-managed fields are still refused, and a key that isn't a credential, such as a connector's slug, is refused too (see above).</li>
-<li><strong>Lists</strong> (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Twilio <code>phonenumbers[]</code>, Website <code>urls[]</code>) are sent as JSON arrays. An array <code>fieldvalue</code> (with no <code>parentfield</code>) replaces the whole stored list, so send the complete desired list. In a list of entries (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Website <code>urls[]</code>), per-row writes (a sub-field sent with <code>parentfield</code>, the list field's key, and <code>ordinal</code>, the array index from <code>0</code> to <code>999</code>) change only that entry; indices you don't send are kept. A list of text values, such as Twilio <code>phonenumbers[]</code> or an <code>allowedusers</code> list, is always sent whole. A list of entries holds at most 1000. With <code>CredentialUpsert</code>, a longer one fails when it is saved, with <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code>: the list already saved stays as it was, and the request's other fields are still saved (<code>result: false</code>, and <code>applied</code> counts them). To clear an optional list, send <code>[]</code> as that field's <code>fieldvalue</code> with no <code>parentfield</code>.</li>
+<li><strong>Lists</strong> (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Twilio <code>phonenumbers[]</code>, Website <code>urls[]</code>) are sent as JSON arrays. An array <code>fieldvalue</code> (with no <code>parentfield</code>) replaces the whole stored list, so send the complete desired list. In a list of entries (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Website <code>urls[]</code>), a per-row write changes only one entry: one of the entry's fields as <code>fieldname</code>, the list field's key as <code>parentfield</code> and the entry's index as <code>ordinal</code>, from <code>0</code> to <code>999</code>, which every such row needs. Indices you don't send are kept. A <code>parentfield</code> row without <code>ordinal</code>, or one that names a list of text values, a list the credential doesn't have or a field the entries don't have, is refused, and nothing in the request is saved. A list of text values, such as Twilio <code>phonenumbers[]</code> or an <code>allowedusers</code> list, is always sent whole. A list of entries holds at most 1000: a longer one is refused with <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code>, and nothing in the request is saved. To clear an optional list, send <code>[]</code> as that field's <code>fieldvalue</code> with no <code>parentfield</code>.</li>
 <li>Use <code>POST /UserAgent/Detail</code> to inspect which fields each credential exposes, and the <code>_connected</code> / <code>optional</code> / <code>extra</code> flags that describe its readiness state.</li>
 </ul>
 <h3 id="prepaid-deploy-inline-setup-supported-with-limitations">Prepaid deploy: inline setup supported (with limitations)</h3>
@@ -34869,6 +34903,7 @@ Completing the required fields again reactivates it automatically.</p>
 <li>A secret sent as the mask, <code>"••••••••"</code>, isn't saved: a new agent has no saved value for it to keep. In a communication-channel group (Telegram, Slack, Discord), the mask is refused with <code>&lt;Field label&gt; holds "••••••••", which stands for a saved value. Clear it and enter the full value</code>, and Deploy fails before the agent is created. <code>UserAgent/Detail</code> never returns a saved secret, so to copy one agent's setup to another, send each secret's value.</li>
 <li>If <code>credentials</code> includes a communication-channel group, all of that channel's <code>required_fields</code> must be present. A missing or invalid activation credential fails Deploy instead of creating a partially configured channel.</li>
 <li>A connector's slug as a key of <code>credentials</code> fails Deploy before anything is created or charged, with <code>Unknown credential: &lt;key&gt;. Connect a connector after the deploy with UserAgent/ConnectorConnect.</code></li>
+<li>A list of entries longer than 1000, such as Telegram <code>groups</code>, fails Deploy before anything is created or charged, with <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code>.</li>
 </ul>
 <p><strong>Deploy body <code>skills</code> rules:</strong></p>
 <ul>
