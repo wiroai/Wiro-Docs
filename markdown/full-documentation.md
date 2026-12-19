@@ -2479,7 +2479,7 @@ The same prompt, run on an image model at each level. The model draws what it go
 | This Browser Only | ![A birthday card that reads Happy Birthday [PERSON_6639]](https://wiro.ai/docs/assets/pii-protection/client.jpg) Wiro and the model got `[PERSON_6639]`. Only this browser shows the name. |
 | Live Only | ![A birthday card that reads Happy Birthday PERSON_5015](https://wiro.ai/docs/assets/pii-protection/live.jpg) The model got `[PERSON_5015]`. After a reload the prompt shows the placeholder too. |
 
-An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows. A placeholder the model writes without its brackets, such as `PERSON_1`, stays as the model wrote it.
+An image, video or audio model may draw or say the placeholder, as here: it never saw the name, so it cannot put it in. A text model answers with the placeholder, and the name is filled back in where your level allows.
 
 ## What each level keeps
 
@@ -5682,8 +5682,7 @@ event that carries it, and Messages on the message and on `message_start`. At
 
 - At `"ai"` the model reads placeholders such as `[PERSON_1]`, and the text you
   get back carries the values again, in tool-call arguments too, streamed or
-  not. A placeholder the model writes without its brackets, such as
-  `PERSON_1`, comes back as the model wrote it.
+  not.
 - At `"client"` and `"live"` Wiro keeps no value. Mask the text in your own
   client and list your placeholders in `piinew`. The answer holds
   placeholders, `piinames` gives each of yours its final name, and `piiadded`

@@ -555,8 +555,7 @@ PII Protection:
   object, in every streamed event that carries it; Messages: the message and
   `message_start`. None at "off".
 - "ai": the model reads placeholders; the text you get back, tool-call
-  arguments included, carries the values, streamed or not; a placeholder the
-  model writes without its brackets comes back as written. "client" and
+  arguments included, carries the values, streamed or not. "client" and
   "live": Wiro keeps no value; the answer holds placeholders, `piinames` gives
   each of your `piinew` placeholders its final name, and `piiadded` lists once
   the values Wiro masked in transit (keep them).
