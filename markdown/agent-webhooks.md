@@ -141,6 +141,7 @@ Wiro attempts to deliver each webhook up to **3 times**:
 - Each attempt waits at most **30 seconds** for your answer
 - 2-second delay between retries
 - Any **2xx** answer within those 30 seconds counts as delivered
+- Wiro reads only your status code and then closes the connection, so do the processing outside the request: work tied to the request, such as its context or cancellation signal, stops when Wiro disconnects
 - Any other answer, a redirect (3xx) included, a later answer, or no answer, is tried again
 - After 3 failed attempts, the webhook is abandoned and the failure is logged server-side
 
