@@ -12574,15 +12574,15 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>deploy_agent</code></td>
-                          <td>Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging</td>
+                          <td>Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging; can also choose connectors for the agent, to connect after the deploy</td>
                         </tr>
                         <tr>
                           <td><code>list_my_agents</code></td>
-                          <td>List your agents with their status, plan, AI usage and this month's spending</td>
+                          <td>List your agents with their status, plan, AI usage, this month's spending and the connectors chosen when they were built</td>
                         </tr>
                         <tr>
                           <td><code>get_my_agent</code></td>
-                          <td>Read one agent's setup, plan, AI usage and the balance it runs on; can wait until it is running</td>
+                          <td>Read one agent's setup, plan, AI usage and the balance it runs on, and the connectors chosen when it was built; can wait until it is running</td>
                         </tr>
                         <tr>
                           <td><code>control_agent</code></td>
@@ -12858,7 +12858,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <p>The assistant checks the balance with <code>get_account</code>, tells you what a Studio turn costs, sends the brief with <code>send_agent_message</code> (<code>agent: "studio"</code>) and shows the images from the reply.</p>
                     <h3>Deploy an agent</h3>
                     <div class="info-callout"><p>"Deploy an agent that posts to our Instagram account and tell me what it still needs"</p></div>
-                    <p>The assistant compares templates with <code>list_agent_templates</code> and <code>get_agent_template</code>, gets the price from <code>deploy_agent</code>, and deploys only after you confirm the amount. Then it lists the missing setup with <code>get_my_agent</code> and connects the Instagram connector with <code>connect_agent_connector</code>. If the agent should run Wiro models itself, it connects the Wiro AI Models connector (<code>wiro</code>) with <code>connect_agent_connector</code> once you agree to the project it shows; that also sets the project the agent's video and voice skills use.</p>
+                    <p>The assistant compares templates with <code>list_agent_templates</code> and <code>get_agent_template</code>, gets the price from <code>deploy_agent</code> with Instagram among the chosen <code>connectors</code>, and deploys only after you confirm the amount. Then it lists the missing setup with <code>get_my_agent</code> and connects the Instagram connector with <code>connect_agent_connector</code>. If the agent should run Wiro models itself, it connects the Wiro AI Models connector (<code>wiro</code>) with <code>connect_agent_connector</code> once you agree to the project it shows; that also sets the project the agent's video and voice skills use.</p>
                     <h3>Talk to your agent</h3>
                     <div class="info-callout"><p>"Tell my support agent to summarise today's tickets"</p></div>
                     <p>The assistant finds the agent with <code>list_my_agents</code>, checks that it is running with <code>get_my_agent</code>, and sends the message with <code>send_agent_message</code>. The message uses the agent's AI usage. If the reply proposes a setup change, the assistant shows it and sends your yes only after you agree.</p>
@@ -13399,7 +13399,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>deploy_agent</code></td>
-                          <td><code>template</code>, or <code>custom: true</code> with <code>skills</code>; <code>tier</code> (<code>starter</code>, <code>pro</code> or <code>max</code>), <code>title</code>, <code>credentials</code>, <code>chat_setup</code> (<code>all</code>, <code>webchat</code> or <code>off</code>), <code>confirm</code>, <code>confirm_charge_usd</code></td>
+                          <td><code>template</code>, or <code>custom: true</code> with <code>skills</code>; <code>tier</code> (<code>starter</code>, <code>pro</code> or <code>max</code>), <code>title</code>, <code>credentials</code>, <code>connectors</code> (slugs from <code>list_agent_connectors</code>, at most 50), <code>chat_setup</code> (<code>all</code>, <code>webchat</code> or <code>off</code>), <code>confirm</code>, <code>confirm_charge_usd</code></td>
                         </tr>
                         <tr>
                           <td><code>list_my_agents</code></td>
@@ -13471,6 +13471,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                       </tbody>
                     </table>
+                    <p><code>connectors</code> on <code>deploy_agent</code> chooses connectors for the agent, as the Connectors step of the <a href="https://wiro.ai/agents/build">agent builder</a> does. They are checked against the connector catalog before the quote: a slug the catalog doesn't offer is refused with nothing quoted or charged, and a chat channel such as <code>telegram</code> is not a connector (<code>credentials</code> sets it). The quote names them in <code>connectorsChosen</code>. Choosing connects nothing and asks for no key: the agent keeps them, its Connectors tab on wiro.ai lists them first among the ones not connected, and you connect each one after the deploy with <code>connect_agent_connector</code>. The deploy's result, <code>list_my_agents</code> and <code>get_my_agent</code> return them as <code>chosenConnectors</code> (an empty list when none were chosen), and <code>get_my_agent</code> also names the ones that aren't connected yet, which is not a fault in the setup. See <a href="/docs/agent-overview#chosen-connectors">Chosen connectors</a> for the API behind it.</p>
                     <p><code>list_projects</code> lists the projects of the connected project's workspace by id and name. It marks the connection's own project, the projects this connection can connect to an agent (the ones you created, or any project of a team you are an admin of) and the projects with an IP whitelist, and it shows no keys. <code>bind_agent_project</code> sets the Wiro project an agent's video and voice skills run models with. It does not connect the Wiro AI Models connector (<code>wiro</code>), which gives the agent Wiro's model tools and always runs with this same project. Called without <code>confirm</code>, it changes nothing: it shows the project, the one it replaces, whether a running agent restarts and which wallet pays for the agent's model runs (the wallet of the workspace that owns the project). After you agree, the assistant repeats the call with <code>confirm: true</code>, as its <code>nextAction</code> shows. Connecting the project an agent already has changes nothing and restarts nothing. On a team agent, a team admin can connect any project of the team, and the person who deployed the agent the projects they created. The API behind it is <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>POST /UserAgent/CredentialProjectBind</code></a>.</p>
 
                     <h3>Controls tools</h3>
@@ -13921,17 +13922,17 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>deploy_agent</code></td>
                           <td><code>POST /UserAgent/PricingPreview</code>, <code>/UserAgent/Deploy</code></td>
-                          <td>Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging.</td>
+                          <td>Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging; can also choose connectors for the agent, to connect after the deploy.</td>
                         </tr>
                         <tr>
                           <td><code>list_my_agents</code></td>
                           <td><code>POST /UserAgent/MyAgents</code></td>
-                          <td>List your agents with their status, plan, AI usage and this month's spending.</td>
+                          <td>List your agents with their status, plan, AI usage, this month's spending and the connectors chosen when they were built.</td>
                         </tr>
                         <tr>
                           <td><code>get_my_agent</code></td>
                           <td><code>POST /UserAgent/Detail</code></td>
-                          <td>Read one agent's setup, plan, AI usage and the balance it runs on; can wait until it is running.</td>
+                          <td>Read one agent's setup, plan, AI usage and the balance it runs on, and the connectors chosen when it was built; can wait until it is running.</td>
                         </tr>
                         <tr>
                           <td><code>control_agent</code></td>

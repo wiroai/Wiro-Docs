@@ -742,9 +742,9 @@ active plan does not run, whatever the balance holds (see
 | `get_agent_template` | Read a template's skills, plans, the connectors it suggests and the keys it needs |
 | `list_agent_connectors` | Browse the connectors an agent can connect (ad accounts, stores, social accounts, mailboxes, data sources), what each one needs and the tools it gives the agent; with an agent, its connections |
 | `list_agent_skills` | Browse the skills an agent can have, and what each one needs to work |
-| `deploy_agent` | Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging |
-| `list_my_agents` | List your agents with their status, plan, AI usage and this month's spending |
-| `get_my_agent` | Read one agent's setup, plan, AI usage and the balance it runs on; can wait until it is running |
+| `deploy_agent` | Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging; can also choose connectors for the agent, to connect after the deploy |
+| `list_my_agents` | List your agents with their status, plan, AI usage, this month's spending and the connectors chosen when they were built |
+| `get_my_agent` | Read one agent's setup, plan, AI usage and the balance it runs on, and the connectors chosen when it was built; can wait until it is running |
 | `control_agent` | Start, stop or restart an agent |
 | `update_agent` | Change an agent's name, description, time zone, models, chat commands and setup from chat |
 | `apply_agent_skills` | Turn skills on or off; every plan includes every skill, so a change costs nothing |
@@ -1062,8 +1062,9 @@ shows the images from the reply.
 > "Deploy an agent that posts to our Instagram account and tell me what it still needs"
 
 The assistant compares templates with `list_agent_templates` and
-`get_agent_template`, gets the price from `deploy_agent`, and deploys only
-after you confirm the amount. Then it lists the missing setup with
+`get_agent_template`, gets the price from `deploy_agent` with Instagram among
+the chosen `connectors`, and deploys only after you confirm the amount. Then
+it lists the missing setup with
 `get_my_agent` and connects the Instagram connector with
 `connect_agent_connector`. If the agent should run Wiro models itself, it
 connects the Wiro AI Models connector (`wiro`) with `connect_agent_connector`
@@ -1400,7 +1401,7 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `get_agent_template` | `template`, `include_tasks` |
 | `list_agent_connectors` | `name`, `search`, `category`, `agent_guid` (its connections too) |
 | `list_agent_skills` | `name`, `capability` |
-| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `chat_setup` (`all`, `webchat` or `off`), `confirm`, `confirm_charge_usd` |
+| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `connectors` (slugs from `list_agent_connectors`, at most 50), `chat_setup` (`all`, `webchat` or `off`), `confirm`, `confirm_charge_usd` |
 | `list_my_agents` | `sort`, `start`, `limit` |
 | `get_my_agent` | `agent_guid`, `wait_seconds` (wait until it is running) |
 | `control_agent` | `agent_guid`, `action` (`start`, `stop` or `restart`) |
@@ -1418,6 +1419,21 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `manage_agent_billing` | `agent_guid`, `action` (`subscribe`, `change_plan`, `cancel` or `renew`; `buy_credits` is retired and charges nothing), `plan` (`starter`, `pro` or `max`, for `subscribe` and `change_plan`), `confirm`, `confirm_charge_usd` |
 | `get_agent_activity` | `agent_guid`, `kind` (`usage`, `logs` or `log_dates`), `entries` (for `usage`: `all`, `ai-usage`, `model-run`, `plan` or `funds`), `date` |
 | `delete_agent` | `agent_guid`, `confirm` |
+
+`connectors` on `deploy_agent` chooses connectors for the agent, as the
+Connectors step of the [agent builder](https://wiro.ai/agents/build) does. They
+are checked against the connector catalog before the quote: a slug the catalog
+doesn't offer is refused with nothing quoted or charged, and a chat channel such
+as `telegram` is not a connector (`credentials` sets it). The quote names them
+in `connectorsChosen`. Choosing connects nothing and asks for no key: the agent
+keeps them, its Connectors tab on wiro.ai lists them first among the ones not
+connected, and you connect each one after the deploy with
+`connect_agent_connector`. The deploy's result,
+`list_my_agents` and `get_my_agent` return them as `chosenConnectors` (an empty
+list when none were chosen), and `get_my_agent` also names the ones that aren't
+connected yet, which is not a fault in the setup. See
+[Chosen connectors](/docs/agent-overview#chosen-connectors) for the API behind
+it.
 
 `list_projects` lists the projects of the connected project's workspace by id
 and name. It marks the connection's own project, the projects this connection
