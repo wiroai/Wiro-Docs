@@ -14549,7 +14549,7 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `get_agent_template` | `template`, `include_tasks` |
 | `list_agent_connectors` | `name`, `search`, `category`, `agent_guid` (its connections too) |
 | `list_agent_skills` | `name`, `capability` |
-| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `connectors` (slugs from `list_agent_connectors`, at most 50), `chat_setup` (`all`, `webchat` or `off`), `confirm`, `confirm_charge_usd` |
+| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `connectors` (slugs from `list_agent_connectors`, at most 50 different ones), `chat_setup` (`all`, `webchat` or `off`), `confirm`, `confirm_charge_usd` |
 | `list_my_agents` | `sort`, `start`, `limit` |
 | `get_my_agent` | `agent_guid`, `wait_seconds` (wait until it is running) |
 | `control_agent` | `agent_guid`, `action` (`start`, `stop` or `restart`) |
@@ -14569,19 +14569,23 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `delete_agent` | `agent_guid`, `confirm` |
 
 `connectors` on `deploy_agent` chooses connectors for the agent, as the
-Connectors step of the [agent builder](https://wiro.ai/agents/build) does. They
-are checked against the connector catalog before the quote: a slug the catalog
-doesn't offer is refused with nothing quoted or charged, and a chat channel such
-as `telegram` is not a connector (`credentials` sets it). The quote names them
-in `connectorsChosen`. Choosing connects nothing and asks for no key: the agent
-keeps them, its Connectors tab on wiro.ai lists them first among the ones not
-connected, and you connect each one after the deploy with
-`connect_agent_connector`. The deploy's result,
-`list_my_agents` and `get_my_agent` return them as `chosenConnectors` (an empty
-list when none were chosen), and `get_my_agent` also names the ones that aren't
-connected yet, which is not a fault in the setup. See
-[Chosen connectors](/docs/agent-overview#chosen-connectors) for the API behind
-it.
+Connectors step of the [agent builder](https://wiro.ai/agents/build) does: at
+most 50 different ones, a repeated slug counting once. They are checked against
+the connector catalog before the quote: a slug the catalog doesn't offer is
+refused with nothing quoted or charged, and a chat channel such as `telegram` is
+not a connector (`credentials` sets it). The quote names them in
+`connectorsChosen`. If they are refused at the confirmed deploy, because the
+catalog stopped offering one after the quote or couldn't be read, nothing is
+created or charged, and for a connector the catalog no longer offers the result
+asks for a new quote without it. Choosing connects nothing and asks for no key:
+the agent keeps them, its Connectors tab on wiro.ai lists them first among the
+ones not connected, and you connect each one after the deploy with
+`connect_agent_connector`. The deploy's result, `list_my_agents` and
+`get_my_agent` return them as `chosenConnectors` (an empty list when none were
+chosen). `get_my_agent` also names the ones that aren't connected yet, which is
+not a fault in the setup, and any the catalog no longer offers, which can't be
+connected. See [Chosen connectors](/docs/agent-overview#chosen-connectors) for
+the API behind it.
 
 `list_projects` lists the projects of the connected project's workspace by id
 and name. It marks the connection's own project, the projects this connection
