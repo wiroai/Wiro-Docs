@@ -192,7 +192,7 @@ Deploying and running an agent follows this flow:
 
 1. **Browse**: call `POST /Agent/List` to discover available agents in the catalog
 2. **Deploy**: call `POST /UserAgent/Deploy` with `useprepaid: true` and `tier` (`"starter"`, `"pro"` or `"max"`). The plan's price is taken from your Wiro balance immediately and a 30-day subscription row is created.
-3. **Configure**: connect the services the agent works with through [Agent Connectors](/docs/agent-connectors) (`POST /UserAgent/ConnectorConnect`; a template's `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail) lists the ones it works with), set optional Telegram, Slack, or Discord credentials with `POST /UserAgent/CredentialUpsert`, connect the Wiro project the agent runs models with using `POST /UserAgent/CredentialProjectBind`, and set preferences with `POST /UserAgent/CustomSkillUpsert`. An agent admin can also approve the setup cards the agent proposes in its chat (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)). See [Agent Credentials](/docs/agent-credentials) for details
+3. **Configure**: connect the services the agent works with through [Agent Connectors](/docs/agent-connectors) (`POST /UserAgent/ConnectorConnect`; a template's `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail) lists the ones it works with, and the agent's own `suggestedconnectors` the ones chosen at Deploy), set optional Telegram, Slack, or Discord credentials with `POST /UserAgent/CredentialUpsert`, connect the Wiro project the agent runs models with using `POST /UserAgent/CredentialProjectBind`, and set preferences with `POST /UserAgent/CustomSkillUpsert`. An agent admin can also approve the setup cards the agent proposes in its chat (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)). See [Agent Credentials](/docs/agent-credentials) for details
 4. **Start**: the prepaid Deploy already queued the agent, and Wiro starts it. Call `POST /UserAgent/Start` only for a stopped (status `0`) or errored (status `5`) agent
 5. **Running**: the agent starts and becomes available for conversation
 6. **Chat**: send messages via `POST /UserAgent/Message/Send`. See [Agent Messaging](/docs/agent-messaging) for the full messaging API
@@ -663,6 +663,7 @@ for the channel contract.
 | `credentials` | object | No | Inline credential groups for the channels, `twilio-voice`, `wiro` and the settings (the keys [`POST /Credentials/List`](/docs/agent-credentials#post-credentialslist) lists). If a communication-channel group is included, its matching `credentials[credential_key]` object must contain all channel `required_fields`; completeness activates that channel automatically. Any other key, a connector's slug included, fails Deploy before anything is created or charged, with `Unknown credential: <key>. Connect a connector after the deploy with UserAgent/ConnectorConnect.` |
 | `skills` | object | No | Inline skill toggles `{ "skillname": true \| false }`. For custom builds this seeds the initial skill set; for template deploys it overlays the template defaults. Deploy turns on the Skills a Skill you turn on depends on (`depends_on`) by itself. Every name, on or off, must be a Skill that [`POST /Skills/List`](/docs/agent-skills#post-skillslist) lists: any other name fails Deploy before anything is created or charged, with `Unknown skill: <name>.`, and a name that starts with `int-` with `Unknown skill: <name>. Connectors are connected with UserAgent/ConnectorConnect, not turned on as skills.` |
 | `customskills` | array | No | Inline custom skill rows. Each entry: `{ key, value?, interval?, enabled?, description?, _user_created? }`. A scheduled task's `interval` must be a schedule the agent can run, as in [`CustomSkillUpsert`](#post-useragentcustomskillupsert), and `"manual"` means no schedule. Otherwise Deploy fails before anything is created or charged, and the error starts with the skill's key. On a template deploy, a scheduled task the template brings with a text of its own runs the template's text: a different `value` for it fails Deploy before anything is created or charged, with `<key>: This scheduled task comes with the agent's template, so its instructions cannot be changed. You can still turn it on or off and change its schedule.`, and the template's own text sent back saves no text of the agent's own; its `interval` and `enabled` are yours to set. Up to 50 entries; add more with [`CustomSkillUpsert`](#post-useragentcustomskillupsert) once the agent is deployed. |
+| `connectors` | string[] | No | The connectors chosen for this agent, by their catalog slugs, such as `["apollo", "serper"]`: at most 50, each one that [`POST /AgentConnector/List`](/docs/agent-connectors#post-agentconnectorlist) lists. A form body can send the same list as JSON text. Deploy connects none of them and asks for no key: the agent keeps the list, sorted and without repeats, as `suggestedconnectors`, and you connect each one after the deploy with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect). Template deploys and custom builds take it alike. Omit it, or send `null`, `""` or `[]`, to choose none. A list Deploy can't take fails before anything is created or charged: see [Chosen connectors](#chosen-connectors). |
 | `wiroapiallowedpaths` | string[] | No | The Wiro API endpoints this agent may call with its own Wiro project key, as rules in the format described under [`UpdateSettings`](#post-useragentupdatesettings). The list is saved before the agent first starts, so it applies from the first turn. An invalid list is rejected with `invalid-wiro-api-path-rule` and no agent is created. If the list can't be saved, no agent is created either and the call returns `Failed to save wiroapiallowedpaths`; deploy again. Omit it, or send `null`, for the default list described under [`UpdateSettings`](#post-useragentupdatesettings). |
 | `chatsetup` | string | No | Setup From Chat: where people can change this agent's setup by approving setup cards in chat. `"all"` (the default) allows the Wiro web chat and messages sent with a project API key, `"webchat"` only the Wiro web chat, and `"off"` neither. Omit it, or send `null`, for `"all"`. Deploying an agent that people who must not change it will talk to, such as your customers' own users? Send `"webchat"` or `"off"`. Keep `"all"` when the people in your chats may change the agent, and decide in your own product who may approve: see [Agent Chat Integration](/docs/agent-chat-integration#who-may-apply-a-card). See [Setup From Chat](/docs/agent-messaging#setup-from-chat). |
 
@@ -709,13 +710,14 @@ for the channel contract.
     "util-chat-markdown-reporting": true,
     "util-anti-ai-human-copy":      true
   },
+  "connectors": ["apollo", "serper"],
   "credentials": {
     "telegram": { "bottoken": "123456:ABC-DEF...", "allowedusers": ["123456789"] }
   }
 }
 ```
 
-> **Custom builds use the same plans.** There is no marketplace template behind a custom agent, and the skills you pick don't change the price. Connectors are connected after Deploy with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect): a custom build pays the plan you pass in `tier`, like a template deploy. [`POST /UserAgent/PricingPreview`](#post-useragentpricingpreview) with `draft: true` resolves the skill set (with `depends_on`) and lists the plans before you call Deploy. Full walkthrough: [Agent Builder](/docs/agent-builder).
+> **Custom builds use the same plans.** There is no marketplace template behind a custom agent, and neither the skills nor the connectors you pick change the price. Connectors are connected after Deploy with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect): a custom build pays the plan you pass in `tier`, like a template deploy. [`POST /UserAgent/PricingPreview`](#post-useragentpricingpreview) with `draft: true` resolves the skill set (with `depends_on`) and lists the plans before you call Deploy. Full walkthrough: [Agent Builder](/docs/agent-builder).
 
 ##### Template deploy vs custom build: what differs server-side
 
@@ -764,6 +766,7 @@ Both paths hit the same endpoint, but a few server-side behaviours diverge:
       ],
       "customskills": [],
       "scheduledskills": [],
+      "suggestedconnectors": [],
       "monthlypriceusd": 5,
       "creditperiod": "2026-05",
       "creditsyncat": null,
@@ -830,10 +833,68 @@ The Deploy response reflects the same composed shape you get from `UserAgent/Det
 Next steps for the API integration flow:
 
 1. Inspect `credentials` in the Deploy response (or call `POST /UserAgent/Detail`) to see each credential's fields, the `optional` / `extra` flags and the registry-driven `_schema`.
-2. Connect the services the agent works with through [Agent Connectors](/docs/agent-connectors): `POST /UserAgent/ConnectorConnect` with a connector's fields, or its vendor's sign-in. A template's `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail) lists the ones it works with. Call `POST /UserAgent/CredentialUpsert` for channels and settings (bot tokens, the support email), and `POST /UserAgent/CredentialProjectBind` to connect the Wiro project the agent runs models with.
+2. Connect the services the agent works with through [Agent Connectors](/docs/agent-connectors): `POST /UserAgent/ConnectorConnect` with a connector's fields, or its vendor's sign-in. A template's `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail) lists the ones it works with, and the agent's own `suggestedconnectors` the ones chosen with `connectors` (see [Chosen connectors](#chosen-connectors)). Call `POST /UserAgent/CredentialUpsert` for channels and settings (bot tokens, the support email), and `POST /UserAgent/CredentialProjectBind` to connect the Wiro project the agent runs models with.
 3. Call `POST /UserAgent/CustomSkillUpsert` per skill to customize strategy text or Scheduled Task intervals, if the template exposes any.
 4. Once every non-optional credential is set up, `setuprequired` reads `false`. The start doesn't wait for it: the prepaid Deploy already queued the agent, Wiro starts it from the queue (`2` → `3` (Starting) → `4` (Running)), and a running agent gets each connector you connect from its next message, with no restart.
 5. If you want to re-launch a stopped agent (status `0`) or recover an errored one (status `5`), call `POST /UserAgent/Start` explicitly.
+
+##### Chosen connectors
+
+Your own agent builder can let people pick the connectors an agent will use before it is deployed, as Wiro's [agent builder](https://wiro.ai/agents/build) does. Send the picks in `connectors`: Deploy checks them against the connector catalog, keeps them on the agent and connects none of them. No key or sign-in is asked for, and the plan's price doesn't change. Each one is connected after the deploy with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect), as every connector is.
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/UserAgent/Deploy" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -d '{
+    "custom": true,
+    "title": "My Custom Sales Agent",
+    "useprepaid": true,
+    "tier": "pro",
+    "connectors": ["serper", "apollo"]
+  }'
+```
+
+The agent keeps the list sorted and without repeats, and Deploy, [`Detail`](#post-useragentdetail), [`MyAgents`](#post-useragentmyagents), [`PinnedAgents`](#post-useragentpinnedagents) and [`Update`](#post-useragentupdate) answer it as `suggestedconnectors`. The Deploy response (excerpt):
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "useragents": [
+    {
+      "guid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+      "title": "My Custom Sales Agent",
+      "tier": "pro",
+      "status": 2,
+      "suggestedconnectors": ["apollo", "serper"]
+    }
+  ]
+}
+```
+
+An agent deployed without `connectors` reads `"suggestedconnectors": []`. Choosing connects nothing, and the list doesn't change when one of them is connected or disconnected later. Read the connections from [`ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist): the chosen connectors still to connect are the slugs in `suggestedconnectors` that it doesn't read as `connected`. A person may never connect one they chose, so a connectors screen can list those first among the connectors that aren't connected, below the connected ones, without showing them as something to fix.
+
+A template's own suggestions are a separate list: `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail).
+
+Deploy refuses a `connectors` it can't take with `result: false` and one error, before anything is created or charged:
+
+| Message | When |
+|---------|------|
+| `connectors must be a list of connector slugs.` | `connectors` isn't a list or the JSON text of one, or an entry isn't a slug: lowercase letters, digits and hyphens, starting with a letter, 2 to 30 characters. |
+| `connectors takes at most 50 connectors, and this one sent <n>.` | More than 50 slugs once repeats are dropped; `<n>` is how many. |
+| `Unknown connector: <slugs>. Choose from the connectors AgentConnector/List lists.` | A slug that [`AgentConnector/List`](/docs/agent-connectors#post-agentconnectorlist) doesn't list, such as a typo or a connector the catalog no longer offers. The message names each one, separated by commas. |
+| `The connector catalog could not be read. Try again in a moment.` | The catalog couldn't be read. Send the same Deploy again. |
+
+```json
+{
+  "result": false,
+  "errors": [
+    { "code": 0, "message": "Unknown connector: no-such-connector. Choose from the connectors AgentConnector/List lists." }
+  ],
+  "useragents": []
+}
+```
 
 ##### Idempotency: duplicate Deploy guard
 
@@ -968,6 +1029,7 @@ Lists all agent instances deployed under your account.
         { "slug": "calendarific", "title": "Calendarific" },
         { "slug": "instagram", "title": "Instagram" }
       ],
+      "suggestedconnectors": [],
       "skilltitles": ["Anti-AI Human Copy", "Chat Markdown Reporting", "Content Sources", "Content Tone", "Social Posting Common Rules"],
       "lastactivityat": 1714698000,
       "createdat": 1714608000,
@@ -983,11 +1045,11 @@ Lists all agent instances deployed under your account.
 }
 ```
 
-> **`MyAgents` returns one row per useragent with its scalar fields, the trimmed `agent` template summary, `subscription`, `setuprequired` (status-based check only), `usage` (the agent's AI usage and balance, see [Usage object](#usage-object)), `spend` (what it cost this month, see [Spend object](#spend-object)), `lastactivityat`, the resolved `enabledSkills` (template defaults ∪ user overrides, including transitive `depends_on` closure), `tokenRates` (per-model token rates, the same map as `UserAgent/Detail.tokenRates`), `agentModel` (the resolved chat / cron / voice-prep / voice-postcall model slugs), `enabledCommands` (the slash-command allowlist, `null` when uncustomized), `connectors` (the agent's connectors, by `slug` and `title`), and `skilltitles` (the names of its skills that are on).** Heavier composed children (`credentials`, `customskills`, `scheduledskills`, `skills`, `skillsmeta`, `communicationChannels`, `enabledChannels`) are **not** included. Call `UserAgent/Detail` on a single guid for the full composed shape.
+> **`MyAgents` returns one row per useragent with its scalar fields, the trimmed `agent` template summary, `subscription`, `setuprequired` (status-based check only), `usage` (the agent's AI usage and balance, see [Usage object](#usage-object)), `spend` (what it cost this month, see [Spend object](#spend-object)), `lastactivityat`, the resolved `enabledSkills` (template defaults ∪ user overrides, including transitive `depends_on` closure), `tokenRates` (per-model token rates, the same map as `UserAgent/Detail.tokenRates`), `agentModel` (the resolved chat / cron / voice-prep / voice-postcall model slugs), `enabledCommands` (the slash-command allowlist, `null` when uncustomized), `connectors` (the agent's connectors, by `slug` and `title`), `suggestedconnectors` (the connectors chosen at Deploy, by slug), and `skilltitles` (the names of its skills that are on).** Heavier composed children (`credentials`, `customskills`, `scheduledskills`, `skills`, `skillsmeta`, `communicationChannels`, `enabledChannels`) are **not** included. Call `UserAgent/Detail` on a single guid for the full composed shape.
 
 > **`enabledSkills`, `tokenRates`, and `agentModel`** ride on each list row so a chat or pinned-agents UI can decide whether to show the realtime voice-call button (`enabledSkills` includes Web Voice Channel, `util-web-channel`) and render the model picker + live token-rate card without round-tripping `UserAgent/Detail` per row.
 
-> **`connectors` and `skilltitles`** let a search of your agents list match more than an agent's title and description: searching for `calendarific` can find every agent that has a Calendarific connection. `connectors` is `[{ slug, title }]`: each connector the agent has a connection to, whatever the connection's `status` on [`ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist), listed once with its catalog `title` and sorted by title. A connector you disconnected isn't listed, nor is one whose `catalogstatus` is `retired`; a `hidden` one stays. `skilltitles` holds the names of the agent's skills that are on, sorted: the `title` of each Skill in `enabledSkills`, as [`Skills/List`](/docs/agent-skills#post-skillslist) gives it, and the name of each of its `customskills` (see [`Detail`](#post-useragentdetail)) that is on, made from its key: `cs-content-tone` reads `Content Tone`. Scheduled Tasks aren't skills and aren't listed. Each list is `[]` when the agent has none, and also when it couldn't be read: `MyAgents` answers all the same. `PinnedAgents` rows don't carry them.
+> **`connectors` and `skilltitles`** let a search of your agents list match more than an agent's title and description: searching for `calendarific` can find every agent that has a Calendarific connection. `connectors` is `[{ slug, title }]`: each connector the agent has a connection to, whatever the connection's `status` on [`ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist), listed once with its catalog `title` and sorted by title. A connector you disconnected isn't listed, nor is one whose `catalogstatus` is `retired`; a `hidden` one stays. `skilltitles` holds the names of the agent's skills that are on, sorted: the `title` of each Skill in `enabledSkills`, as [`Skills/List`](/docs/agent-skills#post-skillslist) gives it, and the name of each of its `customskills` (see [`Detail`](#post-useragentdetail)) that is on, made from its key: `cs-content-tone` reads `Content Tone`. Scheduled Tasks aren't skills and aren't listed. Each list is `[]` when the agent has none, and also when it couldn't be read: `MyAgents` answers all the same. `PinnedAgents` rows don't carry them. `suggestedconnectors` is another list: the connectors chosen at Deploy, by slug, connected or not, and `PinnedAgents` rows carry it too (see [Chosen connectors](#chosen-connectors)).
 
 #### **POST** /UserAgent/Detail
 
@@ -1195,6 +1257,7 @@ Retrieves full details for a single deployed agent instance, including subscript
           "description": "Structured markdown report format for the chat channel (Telegram / web chat / API chat): tables, code blocks for readability, character limits, split logic. Channel-agnostic."
         }
       },
+      "suggestedconnectors": [],
       "monthlypriceusd": 30,
       "creditperiod": "2026-05",
       "creditsyncat": 1777680610,
@@ -1348,6 +1411,7 @@ Retrieves full details for a single deployed agent instance, including subscript
 | `scheduledskills` | `array` | Composed list of Scheduled Tasks (`cs-cron-*`). Same shape as `customskills` plus `interval` (cron expression). A task whose `requires_connectors` isn't empty runs only while one of those Connectors is connected. `_source` ∈ `"skill-bundle"` (a Scheduled Task the template or a skill brings) \| `"user-created"`. `_editable` is `false` on a Scheduled Task the agent's template brings with a text of its own: `value` is the template's text, the one the agent runs, and [`CustomSkillUpsert`](#post-useragentcustomskillupsert) refuses another; its `enabled` and `interval` are still yours. A scheduled task that skills bring also carries the fields in [Scheduled task skill fields](#scheduled-task-skill-fields). |
 | `skills` | `array<object>` | Currently-enabled Skills (`util-*`). Each entry: `{ name, enabled: true, _edited, _user_created }`. Toggle via `SkillsApply` (single-skill or batch). Note: object array (not string array). |
 | `skillsmeta` | `object` | Inline registry snapshot keyed by skill name: `title`, `icon`, `brand_color`, `category`, `docs_url`, `credential_key`, `requires_credentials`, `user_invocable`, `description`. Lets the panel render skill chips without a `Skills/List` round-trip. |
+| `suggestedconnectors` | `array<string>` | The connectors chosen for the agent with `connectors` at [`Deploy`](#post-useragentdeploy), by catalog slug, sorted; `[]` when none were chosen. Choosing connects nothing, and the list doesn't change when one of them is connected later: [`ConnectorList`](/docs/agent-connectors#post-useragentconnectorlist) gives the connections. Not the template's list, which is `suggestedconnectors` on [`Agent/Detail`](#post-agentdetail). Also on the `Deploy` and `Update` responses and on `MyAgents` and `PinnedAgents` rows. See [Chosen connectors](#chosen-connectors). |
 | `communicationChannels` | `array` | Every external channel with this agent's state: `id`, `title`, `credentialkey`, `required_fields`, `capabilities`, `schema`, `enabled`, `configured` and `missingfields`. Also on the `Deploy` and `Update` responses; not on `MyAgents` / `PinnedAgents` rows. |
 | `enabledChannels` | `array<string>` | The ids of the channels in `communicationChannels` that are enabled. Same endpoints. |
 | `teamsessionmode` | `string` | The unified Chat Mode: `"collaborative"` or `"private"` for every agent. For team agents it drives `Message/History`, `Sessions`, and native web-chat memory scope; for all agents it also drives Telegram, Slack, and Discord DM scope. Team deployments/transfers default collaborative; personal deployments/team detachments default private. Write with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) (team admins / owner only). On a team agent, `"private"` also keeps the agent's Screen closed to the team (see [Who Can Watch](#who-can-watch)). |
@@ -3789,6 +3853,10 @@ Agent-specific errors you may encounter:
 | `tier must be starter, pro or max` | `Deploy` or `CreateSubscriptionCheckout` with a `tier` that names no plan. Nothing is created or charged. |
 | `Unknown skill: <name>.`, or for a name that starts with `int-`, `Unknown skill: <name>. Connectors are connected with UserAgent/ConnectorConnect, not turned on as skills.` | `Deploy` with a `skills` name that `Skills/List` doesn't list. Nothing is created or charged |
 | `Unknown credential: <key>. Connect a connector after the deploy with UserAgent/ConnectorConnect.` | `Deploy` with a `credentials` key that isn't a credential, such as a connector's slug. Nothing is created or charged |
+| `connectors must be a list of connector slugs.` | `Deploy` with a `connectors` that isn't a list of connector slugs. Nothing is created or charged |
+| `connectors takes at most 50 connectors, and this one sent <n>.` | `Deploy` with more than 50 `connectors` once repeats are dropped. Nothing is created or charged |
+| `Unknown connector: <slugs>. Choose from the connectors AgentConnector/List lists.` | `Deploy` with a `connectors` slug that `AgentConnector/List` doesn't list. Nothing is created or charged |
+| `The connector catalog could not be read. Try again in a moment.` | `Deploy` with `connectors` while the connector catalog can't be read. Nothing is created or charged; send it again |
 | `Credential field <credentialkey>.<fieldname> is refused: a list holds at most 1000 entries` | `Deploy` with a list of entries in `credentials`, such as Telegram `groups`, longer than 1000. Nothing is created or charged |
 | `Unknown credential: <key>. Connectors are connected with UserAgent/ConnectorConnect.` | `CredentialUpsert` with a `credentialkey` that isn't a credential, such as a connector's slug. Nothing is saved |
 | `Unknown skill: <names>` (code `0`) | `SkillsApply` with a name that `Skills/List` doesn't list. Nothing is changed |

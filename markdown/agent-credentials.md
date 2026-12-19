@@ -436,7 +436,7 @@ Response: `{ "result": true, "applied": 3, "errors": [] }`. Each of these is ref
 
 ### Prepaid deploy: inline setup supported (with limitations)
 
-If you call `POST /UserAgent/Deploy` with `useprepaid: true`, you may pass `credentials`, `customskills`, and `skills` at the **top level of the Deploy body**. The server saves them on the new agent in the same call (one-shot deploy + initial setup). Connectors aren't part of Deploy: connect them once the agent exists, with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect).
+If you call `POST /UserAgent/Deploy` with `useprepaid: true`, you may pass `credentials`, `customskills`, and `skills` at the **top level of the Deploy body**. The server saves them on the new agent in the same call (one-shot deploy + initial setup). Deploy connects no connector: its `connectors` only names the ones chosen for the agent (see [Chosen connectors](/docs/agent-overview#chosen-connectors)), and you connect each once the agent exists, with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect).
 
 **Deploy body `credentials` rules:**
 
