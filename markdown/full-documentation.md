@@ -5692,10 +5692,8 @@ event that carries it, and Messages on the message and on `message_start`. At
   [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
 - Each request asks for protection itself: send the level on every turn, or
   that turn's text reaches the model as it is.
-- Send the same `session_id` on every turn of a Chat or Messages conversation,
-  and on every step of a tool loop: at `"ai"` a value then keeps its
-  placeholder from turn to turn. Without it, the text that follows a tool call
-  can come back with placeholders.
+- Send the same `session_id` on every turn of a Chat or Messages conversation:
+  at `"ai"` a value then keeps its placeholder from turn to turn.
 - A protected Responses turn is never stored: `store` left out reads as
   `false`, and `store: true` gets HTTP `400` on `store`. Continue the
   conversation by sending it again in `input`.
