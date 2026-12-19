@@ -138,20 +138,23 @@ After receiving the webhook, call `POST /UserAgent/Message/Detail` with `message
 Wiro attempts to deliver each webhook up to **3 times**:
 
 - First attempt is immediate when the agent finishes
+- Each attempt waits at most **30 seconds** for your answer
 - 2-second delay between retries
-- Any **2xx** answer counts as delivered
-- Any other answer, a redirect (3xx) included, or no answer, is tried again
+- Any **2xx** answer within those 30 seconds counts as delivered
+- Any other answer, a redirect (3xx) included, a later answer, or no answer, is tried again
 - After 3 failed attempts, the webhook is abandoned and the failure is logged server-side
+
+Every attempt sends the same body, so an endpoint that took the webhook but answered late, or with an error, receives it again. Use `messageguid` to handle each message once.
 
 The message result is always persisted in the database regardless of webhook delivery. You can retrieve it at any time via `POST /UserAgent/Message/Detail`.
 
 ## Security Considerations
 
-- Webhook calls do not include authentication headers: verify incoming requests by checking the `messageguid` against your own records
+- Webhook calls carry no authentication header from Wiro: verify incoming requests by checking the `messageguid` against your own records
 - Always use **HTTPS** endpoints in production
-- Use a public address. Wiro doesn't call a `callbackurl` whose host is, or resolves to, a private, loopback or link-local address; that message gets no webhook, and its result stays readable with `Message/Detail`
+- Use a public address. Wiro doesn't call a `callbackurl` whose host is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends; that message gets no webhook, and its result stays readable with `Message/Detail`
 - Validate the payload structure before processing
-- Consider answering with a 2xx at once and processing the payload asynchronously to avoid timeouts
+- Answer with a 2xx at once and process the payload afterwards: an answer that takes longer than 30 seconds counts as not delivered
 
 ## Code Examples
 

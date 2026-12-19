@@ -1534,7 +1534,7 @@
                               <td><code class="param-name">callbackUrl</code></td>
                               <td><span class="param-type">string</span></td>
                               <td><span class="param-required">No</span></td>
-                              <td class="param-desc">URL to receive a POST webhook when the task completes. It must be a public <code>http(s)</code> address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and <code>Task/Detail</code> returns its result. Any 2xx answer counts as delivered; see <a href="/docs/model-parameters#callback-url" class="docs-link">Webhook Callback</a> for retries and redirects.</td>
+                              <td class="param-desc">URL to receive a POST webhook when the task completes. It must be a public <code>http(s)</code> address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and <code>Task/Detail</code> returns its result. A 2xx answer within 30 seconds counts as delivered; see <a href="/docs/model-parameters#callback-url" class="docs-link">Webhook Callback</a> for retries, repeats and redirects.</td>
                             </tr>
                             <tr>
                               <td><code class="param-name">projectid</code></td>
@@ -4770,14 +4770,15 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
   "prompt": "A sunset over mountains",
   "callbackUrl": "https://your-server.com/webhook/wiro"
 }</code></pre>
-                    <p>Wiro sends a <code>POST</code> request with a JSON body (<code>Content-Type: application/json</code>) once the task has finished, whether it succeeded or failed: check <code>pexit</code> in the body. The body is the task as <a href="/docs/tasks#task-detail" class="docs-link"><code>Task/Detail</code></a> returns it to you, with its parameters and outputs. Like <code>Task/Detail</code>, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in <code>debugoutput</code> comes without the paths of Wiro's storage. One difference: for a run that failed (<code>pexit</code> other than <code>"0"</code>), the body's <code>totalcost</code> still shows the run's price, while nothing was charged and <code>Task/Detail</code> shows <code>"0"</code>.</p>
+                    <p>Wiro sends a <code>POST</code> request with a JSON body (<code>Content-Type: application/json</code>) once the task has finished, whether it succeeded or failed: check <code>pexit</code> in the body. The body is the task as <a href="/docs/tasks#task-detail" class="docs-link"><code>Task/Detail</code></a> returns it to you, with its parameters and outputs. Like <code>Task/Detail</code>, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in <code>debugoutput</code> comes without the paths of Wiro's storage. One difference: for a run that failed (<code>pexit</code> other than <code>"0"</code>), the body's <code>totalcost</code> still shows the run's price, while nothing was charged and <code>Task/Detail</code> shows <code>"0"</code>; a copy of that webhook sent again later can show <code>"0"</code> too.</p>
                     <ul>
-                      <li><strong>Any 2xx answer counts as delivered.</strong> Answer with a 2xx as soon as the request arrives, and do slower work after that.</li>
-                      <li><strong>Up to 3 tries.</strong> When your endpoint answers with anything other than a 2xx, or cannot be reached, Wiro tries again 2 seconds later, up to 3 tries in all.</li>
+                      <li><strong>A 2xx answer within 30 seconds counts as delivered.</strong> Each try waits at most 30 seconds for your endpoint's answer. Answer with a 2xx as soon as the request arrives, and do slower work after that.</li>
+                      <li><strong>Up to 3 tries.</strong> When your endpoint answers with anything other than a 2xx, does not answer within 30 seconds, or the connection to it fails, Wiro tries again 2 seconds later, up to 3 tries in all.</li>
+                      <li><strong>The same webhook can arrive more than once.</strong> An endpoint that took the request but answered late, or with an error, receives it again on the next try, with the same body. Use the task ID (<code>id</code> in the body, <code>taskid</code> in the Run answer) together with <code>endtime</code> to handle each result once: a repeat carries the same <code>endtime</code>. If Wiro runs a task again, such as one that failed, more than one webhook can come for the same task ID, each with its own <code>endtime</code>: the one with the latest <code>endtime</code> carries the task's current result, the one <code>Task/Detail</code> returns.</li>
                       <li><strong>Redirects are not followed.</strong> A 3xx answer counts as not delivered, so pass the final address.</li>
-                      <li><strong>No authorization header.</strong> To check that a webhook comes from your own run, match its task ID with your records.</li>
+                      <li><strong>No authorization header from Wiro.</strong> To check that a webhook comes from your own run, match its task ID with your records.</li>
                     </ul>
-                    <p>The <code>callbackUrl</code> must be a public <code>http(s)</code> address. A host that is, or resolves to, a private, loopback or link-local address gets no webhook; the task still runs. When a webhook does not arrive, poll <a href="/docs/tasks#task-detail" class="docs-link"><code>Task/Detail</code></a> with the task ID to get the result.</p>
+                    <p>The <code>callbackUrl</code> must be a public <code>http(s)</code> address. A host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook; the task still runs. When a webhook does not arrive, poll <a href="/docs/tasks#task-detail" class="docs-link"><code>Task/Detail</code></a> with the task ID to get the result.</p>
                   </section>
                 </article>
 
@@ -20524,12 +20525,12 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>parentfield</code></td>
 <td>string</td>
-<td>Optional. The key of a list field (e.g. <code>"groups"</code> for Telegram's <code>groups[]</code>) when the row sets one field of a single entry in that list.</td>
+<td>Optional. The key of a list of entries (<code>"groups"</code>, <code>"channels"</code>, <code>"guilds"</code> or <code>"urls"</code>) when the row sets one field of a single entry in that list. A list of text values, such as <code>phonenumbers</code> or <code>allowedusers</code>, is sent whole instead.</td>
 </tr>
 <tr>
 <td><code>ordinal</code></td>
 <td>number</td>
-<td>Optional. Array index inside <code>parentfield</code>. Defaults to <code>0</code>.</td>
+<td>Optional. Array index inside <code>parentfield</code>: a whole number from <code>0</code> to <code>999</code>, sent as a JSON number. Send it with every <code>parentfield</code> row. Left out, it means entry <code>0</code> only while no saved entry has this field; otherwise the row changes the entry that got this field last (after a whole-list save, the last entry in the list that has it). A negative number, a fraction, <code>1000</code> or more, or a word refuses the whole request, naming the field, and nothing is saved.</td>
 </tr>
 </tbody>
 </table>
@@ -20550,7 +20551,7 @@ channel-enable endpoint or persisted switch.</p>
 <h5 id="response_7">Response</h5>
 <pre><code class="language-json">{ &quot;result&quot;: true, &quot;applied&quot;: 2, &quot;errors&quot;: [] }
 </code></pre>
-<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. If a save fails after validation has passed, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code>. Re-sending the same request is safe.</p>
+<p><code>applied</code> is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as <code>"••••••••"</code>, the mask <code>UserAgent/Detail</code> shows for a saved one, keeps the saved value and isn't counted (see <a href="/docs/agent-credentials#field-level-write-rules">Field-level write rules</a>). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has <code>result: false</code>, one <code>errors</code> entry per invalid row, and no <code>applied</code>. If a save fails after validation has passed, such as a list of entries longer than 1000, the other rows are still saved and the response has <code>result: false</code>, the <code>applied</code> count, and each failed row in <code>errors</code>. Re-sending the same request is safe.</p>
 <blockquote>
 <p><strong>Twilio Voice: extra response fields.</strong> When any <code>twilio-voice</code> field is touched, <code>CredentialUpsert</code> also auto-configures each Twilio phone number's <code>VoiceUrl</code> and surfaces the result on the response:</p>
 <div class="docs-param-table">
@@ -20673,6 +20674,11 @@ channel-enable endpoint or persisted switch.</p>
 <td><code>agent-fieldname-reserved</code></td>
 <td>0</td>
 <td>A <code>fieldname</code> starting with <code>_</code></td>
+</tr>
+<tr>
+<td><code>Credential field &lt;credentialkey&gt;.&lt;parentfield&gt;.&lt;fieldname&gt; is refused: its ordinal must be a whole number from 0 to 999</code> (<code>&lt;credentialkey&gt;.&lt;fieldname&gt;</code> on a row without <code>parentfield</code>)</td>
+<td>0</td>
+<td>A row's <code>ordinal</code> is negative, a fraction, <code>1000</code> or more, or a word</td>
 </tr>
 </tbody>
 </table>
@@ -24973,7 +24979,7 @@ print(response.body);
 <td><code>callbackurl</code></td>
 <td>string</td>
 <td>No</td>
-<td>Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public <code>http(s)</code> address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook.</td>
+<td>Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public <code>http(s)</code> address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends, gets no webhook.</td>
 </tr>
 <tr>
 <td><code>model</code></td>
@@ -27386,7 +27392,7 @@ call 1 / content 1: answer     → Final answer text
 → If &quot;agent_error&quot;/&quot;agent_cancel&quot;: handle accordingly
 </code></pre>
 <h3 id="3-webhook-callback">3. Webhook Callback</h3>
-<p>Pass a <code>callbackurl</code> when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; any 2xx answer counts as delivered; see <a href="/docs/agent-webhooks">Agent Webhooks</a>):</p>
+<p>Pass a <code>callbackurl</code> when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; a 2xx answer within 30 seconds counts as delivered; see <a href="/docs/agent-webhooks">Agent Webhooks</a>):</p>
 <pre><code class="language-json">{
   &quot;messageguid&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-345678901234&quot;,
   &quot;status&quot;: &quot;agent_end&quot;,
@@ -30144,19 +30150,21 @@ function connect(agenttoken, onStreamingChunk, onFinal, onFailure) {
 <p>Wiro attempts to deliver each webhook up to <strong>3 times</strong>:</p>
 <ul>
 <li>First attempt is immediate when the agent finishes</li>
+<li>Each attempt waits at most <strong>30 seconds</strong> for your answer</li>
 <li>2-second delay between retries</li>
-<li>Any <strong>2xx</strong> answer counts as delivered</li>
-<li>Any other answer, a redirect (3xx) included, or no answer, is tried again</li>
+<li>Any <strong>2xx</strong> answer within those 30 seconds counts as delivered</li>
+<li>Any other answer, a redirect (3xx) included, a later answer, or no answer, is tried again</li>
 <li>After 3 failed attempts, the webhook is abandoned and the failure is logged server-side</li>
 </ul>
+<p>Every attempt sends the same body, so an endpoint that took the webhook but answered late, or with an error, receives it again. Use <code>messageguid</code> to handle each message once.</p>
 <p>The message result is always persisted in the database regardless of webhook delivery. You can retrieve it at any time via <code>POST /UserAgent/Message/Detail</code>.</p>
 <h2 id="security-considerations">Security Considerations</h2>
 <ul>
-<li>Webhook calls do not include authentication headers: verify incoming requests by checking the <code>messageguid</code> against your own records</li>
+<li>Webhook calls carry no authentication header from Wiro: verify incoming requests by checking the <code>messageguid</code> against your own records</li>
 <li>Always use <strong>HTTPS</strong> endpoints in production</li>
-<li>Use a public address. Wiro doesn't call a <code>callbackurl</code> whose host is, or resolves to, a private, loopback or link-local address; that message gets no webhook, and its result stays readable with <code>Message/Detail</code></li>
+<li>Use a public address. Wiro doesn't call a <code>callbackurl</code> whose host is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends; that message gets no webhook, and its result stays readable with <code>Message/Detail</code></li>
 <li>Validate the payload structure before processing</li>
-<li>Consider answering with a 2xx at once and processing the payload asynchronously to avoid timeouts</li>
+<li>Answer with a 2xx at once and process the payload afterwards: an answer that takes longer than 30 seconds counts as not delivered</li>
 </ul>
 <h2 id="code-examples">Code Examples</h2>
 <h3 id="webhook-receiver-nodejs-express">Webhook Receiver: Node.js (Express)</h3>
@@ -34355,7 +34363,7 @@ Completing the required fields again reactivates it automatically.</p>
     "fields": [
       { "credentialkey": "twilio-voice", "fieldname": "accountsid",      "fieldvalue": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
       { "credentialkey": "twilio-voice", "fieldname": "authtoken",       "fieldvalue": "your-32-character-auth-token" },
-      { "credentialkey": "twilio-voice", "parentfield": "phonenumbers", "ordinal": 0, "fieldname": "value", "fieldvalue": "+14155551234" },
+      { "credentialkey": "twilio-voice", "fieldname": "phonenumbers",    "fieldvalue": ["+14155551234"] },
       { "credentialkey": "twilio-voice", "fieldname": "maxcallseconds",  "fieldvalue": "600" },
       { "credentialkey": "twilio-voice", "fieldname": "holdstrategy",    "fieldvalue": "text_then_music" },
       { "credentialkey": "twilio-voice", "fieldname": "holdtext",        "fieldvalue": "Please hold while we connect you to our assistant." },
@@ -34846,7 +34854,7 @@ Completing the required fields again reactivates it automatically.</p>
 <li><strong>A secret sent back as the mask keeps its saved value.</strong> <code>UserAgent/Detail</code> shows a saved secret (a <code>password</code> field) as <code>"••••••••"</code>. A row whose <code>fieldvalue</code> is that mask, with or without spaces around it, keeps what is saved: it isn't written, isn't counted in <code>applied</code> and restarts nothing. So a card sent back as Detail showed it changes only the fields you edited. To change a secret, send its new value. The mask with other text beside it is refused, with <code>&lt;Field label&gt; holds "••••••••", which stands for a saved value. Clear it and enter the full value</code>.</li>
 <li><strong>Whitespace around a value is trimmed.</strong> Text, password, email, URL and number values, and each entry of a list of strings, are saved without the spaces, tabs or line breaks around them and are validated after trimming, so a token pasted with a trailing newline is accepted. Spaces inside a value are kept, and multi-line text, selections, booleans, files and nested rows are saved as sent. The same applies to inline Deploy credentials.</li>
 <li>Any credential that <a href="#post-credentialslist"><code>POST /Credentials/List</code></a> lists can be saved on any agent, whether or not its template uses it, with <code>CredentialUpsert</code> or inline Deploy credentials. Its Wiro-managed fields are still refused, and a key that isn't a credential, such as a connector's slug, is refused too (see above).</li>
-<li><strong>Lists</strong> (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Twilio <code>phonenumbers[]</code>, Website <code>urls[]</code>) are sent as JSON arrays. An array <code>fieldvalue</code> (with no <code>parentfield</code>) replaces the whole stored list, so send the complete desired list. Per-row writes (a sub-field sent with <code>parentfield</code>, the list field's key, and <code>ordinal</code>, the array index) change only that entry; indices you don't send are kept. To clear an optional list, send <code>[]</code> as that field's <code>fieldvalue</code> with no <code>parentfield</code>.</li>
+<li><strong>Lists</strong> (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Twilio <code>phonenumbers[]</code>, Website <code>urls[]</code>) are sent as JSON arrays. An array <code>fieldvalue</code> (with no <code>parentfield</code>) replaces the whole stored list, so send the complete desired list. In a list of entries (Telegram <code>groups[]</code>, Slack <code>channels[]</code>, Discord <code>guilds[]</code>, Website <code>urls[]</code>), per-row writes (a sub-field sent with <code>parentfield</code>, the list field's key, and <code>ordinal</code>, the array index from <code>0</code> to <code>999</code>) change only that entry; indices you don't send are kept. A list of text values, such as Twilio <code>phonenumbers[]</code> or an <code>allowedusers</code> list, is always sent whole. A list of entries holds at most 1000. With <code>CredentialUpsert</code>, a longer one fails when it is saved, with <code>Credential field &lt;credentialkey&gt;.&lt;fieldname&gt; is refused: a list holds at most 1000 entries</code>: the list already saved stays as it was, and the request's other fields are still saved (<code>result: false</code>, and <code>applied</code> counts them). To clear an optional list, send <code>[]</code> as that field's <code>fieldvalue</code> with no <code>parentfield</code>.</li>
 <li>Use <code>POST /UserAgent/Detail</code> to inspect which fields each credential exposes, and the <code>_connected</code> / <code>optional</code> / <code>extra</code> flags that describe its readiness state.</li>
 </ul>
 <h3 id="prepaid-deploy-inline-setup-supported-with-limitations">Prepaid deploy: inline setup supported (with limitations)</h3>

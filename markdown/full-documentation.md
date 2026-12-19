@@ -1680,7 +1680,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. The task still runs, and `Task/Detail` returns its result. Any 2xx answer counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries and redirects. |
+| `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and `Task/Detail` returns its result. A 2xx answer within 30 seconds counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries, repeats and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
 | `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
@@ -6057,14 +6057,15 @@ All models support an optional `callbackUrl` parameter. When provided, Wiro will
 }
 ```
 
-Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task as [`Task/Detail`](/docs/tasks#task-detail) returns it to you, with its parameters and outputs. Like `Task/Detail`, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in `debugoutput` comes without the paths of Wiro's storage. One difference: for a run that failed (`pexit` other than `"0"`), the body's `totalcost` still shows the run's price, while nothing was charged and `Task/Detail` shows `"0"`.
+Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) once the task has finished, whether it succeeded or failed: check `pexit` in the body. The body is the task as [`Task/Detail`](/docs/tasks#task-detail) returns it to you, with its parameters and outputs. Like `Task/Detail`, it never says where or how Wiro ran the task (no worker, process or command), and a model's log in `debugoutput` comes without the paths of Wiro's storage. One difference: for a run that failed (`pexit` other than `"0"`), the body's `totalcost` still shows the run's price, while nothing was charged and `Task/Detail` shows `"0"`; a copy of that webhook sent again later can show `"0"` too.
 
-- **Any 2xx answer counts as delivered.** Answer with a 2xx as soon as the request arrives, and do slower work after that.
-- **Up to 3 tries.** When your endpoint answers with anything other than a 2xx, or cannot be reached, Wiro tries again 2 seconds later, up to 3 tries in all.
+- **A 2xx answer within 30 seconds counts as delivered.** Each try waits at most 30 seconds for your endpoint's answer. Answer with a 2xx as soon as the request arrives, and do slower work after that.
+- **Up to 3 tries.** When your endpoint answers with anything other than a 2xx, does not answer within 30 seconds, or the connection to it fails, Wiro tries again 2 seconds later, up to 3 tries in all.
+- **The same webhook can arrive more than once.** An endpoint that took the request but answered late, or with an error, receives it again on the next try, with the same body. Use the task ID (`id` in the body, `taskid` in the Run answer) together with `endtime` to handle each result once: a repeat carries the same `endtime`. If Wiro runs a task again, such as one that failed, more than one webhook can come for the same task ID, each with its own `endtime`: the one with the latest `endtime` carries the task's current result, the one `Task/Detail` returns.
 - **Redirects are not followed.** A 3xx answer counts as not delivered, so pass the final address.
-- **No authorization header.** To check that a webhook comes from your own run, match its task ID with your records.
+- **No authorization header from Wiro.** To check that a webhook comes from your own run, match its task ID with your records.
 
-The `callbackUrl` must be a public `http(s)` address. A host that is, or resolves to, a private, loopback or link-local address gets no webhook; the task still runs. When a webhook does not arrive, poll [`Task/Detail`](/docs/tasks#task-detail) with the task ID to get the result.
+The `callbackUrl` must be a public `http(s)` address. A host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook; the task still runs. When a webhook does not arrive, poll [`Task/Detail`](/docs/tasks#task-detail) with the task ID to get the result.
 
 ---
 
@@ -19307,8 +19308,8 @@ Each field row:
 | `fieldname` | string | Field inside that credential: e.g. `"bottoken"`, `"allowedusers"`, `"accountsid"`. Must not start with `_` (reserved for internal sentinels such as `_isoptional`, `_isextra`). |
 | `fieldvalue` | string \| number \| array | The value to write. An empty string clears an optional single-value field; send `[]` to clear a list field. Clearing a required field fails validation, except on Telegram, Slack and Discord, where it disables the channel. |
 | `fieldstatus` | string | **Server-managed: ignored from the request body for API callers.** The server derives it from the registry (`user` for the values you save). Do not set this field. It is stripped before any write. |
-| `parentfield` | string | Optional. The key of a list field (e.g. `"groups"` for Telegram's `groups[]`) when the row sets one field of a single entry in that list. |
-| `ordinal` | number | Optional. Array index inside `parentfield`. Defaults to `0`. |
+| `parentfield` | string | Optional. The key of a list of entries (`"groups"`, `"channels"`, `"guilds"` or `"urls"`) when the row sets one field of a single entry in that list. A list of text values, such as `phonenumbers` or `allowedusers`, is sent whole instead. |
+| `ordinal` | number | Optional. Array index inside `parentfield`: a whole number from `0` to `999`, sent as a JSON number. Send it with every `parentfield` row. Left out, it means entry `0` only while no saved entry has this field; otherwise the row changes the entry that got this field last (after a whole-list save, the last entry in the list that has it). A negative number, a fraction, `1000` or more, or a word refuses the whole request, naming the field, and nothing is saved. |
 
 ##### Request
 
@@ -19331,7 +19332,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/CredentialUpsert" \
 { "result": true, "applied": 2, "errors": [] }
 ```
 
-`applied` is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as `"••••••••"`, the mask `UserAgent/Detail` shows for a saved one, keeps the saved value and isn't counted (see [Field-level write rules](/docs/agent-credentials#field-level-write-rules)). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has `result: false`, one `errors` entry per invalid row, and no `applied`. If a save fails after validation has passed, the other rows are still saved and the response has `result: false`, the `applied` count, and each failed row in `errors`. Re-sending the same request is safe.
+`applied` is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as `"••••••••"`, the mask `UserAgent/Detail` shows for a saved one, keeps the saved value and isn't counted (see [Field-level write rules](/docs/agent-credentials#field-level-write-rules)). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has `result: false`, one `errors` entry per invalid row, and no `applied`. If a save fails after validation has passed, such as a list of entries longer than 1000, the other rows are still saved and the response has `result: false`, the `applied` count, and each failed row in `errors`. Re-sending the same request is safe.
 
 > **Twilio Voice: extra response fields.** When any `twilio-voice` field is touched, `CredentialUpsert` also auto-configures each Twilio phone number's `VoiceUrl` and surfaces the result on the response:
 >
@@ -19377,6 +19378,7 @@ Each of these comes back with `result: false` and no `applied`, and nothing is s
 | `<Field label> must be an array` | 0 | A list field sent as a single value |
 | `<Field label> has an invalid value` | 0 | An object sent for a single-value field |
 | `agent-fieldname-reserved` | 0 | A `fieldname` starting with `_` |
+| `Credential field <credentialkey>.<parentfield>.<fieldname> is refused: its ordinal must be a whole number from 0 to 999` (`<credentialkey>.<fieldname>` on a row without `parentfield`) | 0 | A row's `ordinal` is negative, a fraction, `1000` or more, or a word |
 
 #### **POST** /UserAgent/CredentialProjectBind
 
@@ -22396,7 +22398,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `useragentguid` | string | Yes | The agent instance GUID (from Deploy or MyAgents). |
 | `message` | string | Conditional | The user message text. Required unless sending files via multipart. A value that isn't a string, such as a JSON array or object or a number, is refused (see [Failure responses](#failure-responses)). |
 | `sessionkey` | string | No | Session identifier for conversation continuity. Defaults to `"default"`. |
-| `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. |
+| `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends, gets no webhook. |
 | `model` | string | No | Canonical model slug to run **this turn** on (e.g. `"openai/gpt-5.6-sol"`), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in `errors[]` and the turn is **not** sent. So is a model that a [Model Access](/docs/model-access) rule for the agent blocks (code `92`): its own rule, the account's or team's rule, or the `agent` surface's rule. Omit to use the agent's configured chat model. |
 | `piiprotection` | string | No | How much of this message stays away from the agent's AI model: `"off"`, `"ai"`, `"client"` or `"live"`, as JSON or as the same word in a form. Left out, the agent's `pii.default` decides. A level below the agent's `pii.minimum` is raised to it, and the answer says the level applied. `true` and `false` are refused with code `108` (`piiprotection must be off, ai, client or live`), and so is any other value. `null` and `""` count as left out. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data, at `"ai"`: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only at `"ai"`: sent at `"off"` it is refused with code `108` (`piimap is invalid: PII Protection is off for this message`), and sent at `"client"` or `"live"` too (`piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew`). Leave it out to let Wiro find the personal data in `message` itself. |
@@ -23896,7 +23898,7 @@ POST /UserAgent/Message/Detail { "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb" 
 
 ### 3. Webhook Callback
 
-Pass a `callbackurl` when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; any 2xx answer counts as delivered; see [Agent Webhooks](/docs/agent-webhooks)):
+Pass a `callbackurl` when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; a 2xx answer within 30 seconds counts as delivered; see [Agent Webhooks](/docs/agent-webhooks)):
 
 ```json
 {
@@ -26209,20 +26211,23 @@ After receiving the webhook, call `POST /UserAgent/Message/Detail` with `message
 Wiro attempts to deliver each webhook up to **3 times**:
 
 - First attempt is immediate when the agent finishes
+- Each attempt waits at most **30 seconds** for your answer
 - 2-second delay between retries
-- Any **2xx** answer counts as delivered
-- Any other answer, a redirect (3xx) included, or no answer, is tried again
+- Any **2xx** answer within those 30 seconds counts as delivered
+- Any other answer, a redirect (3xx) included, a later answer, or no answer, is tried again
 - After 3 failed attempts, the webhook is abandoned and the failure is logged server-side
+
+Every attempt sends the same body, so an endpoint that took the webhook but answered late, or with an error, receives it again. Use `messageguid` to handle each message once.
 
 The message result is always persisted in the database regardless of webhook delivery. You can retrieve it at any time via `POST /UserAgent/Message/Detail`.
 
 ## Security Considerations
 
-- Webhook calls do not include authentication headers: verify incoming requests by checking the `messageguid` against your own records
+- Webhook calls carry no authentication header from Wiro: verify incoming requests by checking the `messageguid` against your own records
 - Always use **HTTPS** endpoints in production
-- Use a public address. Wiro doesn't call a `callbackurl` whose host is, or resolves to, a private, loopback or link-local address; that message gets no webhook, and its result stays readable with `Message/Detail`
+- Use a public address. Wiro doesn't call a `callbackurl` whose host is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends; that message gets no webhook, and its result stays readable with `Message/Detail`
 - Validate the payload structure before processing
-- Consider answering with a 2xx at once and processing the payload asynchronously to avoid timeouts
+- Answer with a 2xx at once and process the payload afterwards: an answer that takes longer than 30 seconds counts as not delivered
 
 ## Code Examples
 
@@ -28875,7 +28880,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/CredentialUpsert" \
     "fields": [
       { "credentialkey": "twilio-voice", "fieldname": "accountsid",      "fieldvalue": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
       { "credentialkey": "twilio-voice", "fieldname": "authtoken",       "fieldvalue": "your-32-character-auth-token" },
-      { "credentialkey": "twilio-voice", "parentfield": "phonenumbers", "ordinal": 0, "fieldname": "value", "fieldvalue": "+14155551234" },
+      { "credentialkey": "twilio-voice", "fieldname": "phonenumbers",    "fieldvalue": ["+14155551234"] },
       { "credentialkey": "twilio-voice", "fieldname": "maxcallseconds",  "fieldvalue": "600" },
       { "credentialkey": "twilio-voice", "fieldname": "holdstrategy",    "fieldvalue": "text_then_music" },
       { "credentialkey": "twilio-voice", "fieldname": "holdtext",        "fieldvalue": "Please hold while we connect you to our assistant." },
@@ -29171,7 +29176,7 @@ Response: `{ "result": true, "applied": 3, "errors": [] }`. Each of these is ref
 - **A secret sent back as the mask keeps its saved value.** `UserAgent/Detail` shows a saved secret (a `password` field) as `"••••••••"`. A row whose `fieldvalue` is that mask, with or without spaces around it, keeps what is saved: it isn't written, isn't counted in `applied` and restarts nothing. So a card sent back as Detail showed it changes only the fields you edited. To change a secret, send its new value. The mask with other text beside it is refused, with `<Field label> holds "••••••••", which stands for a saved value. Clear it and enter the full value`.
 - **Whitespace around a value is trimmed.** Text, password, email, URL and number values, and each entry of a list of strings, are saved without the spaces, tabs or line breaks around them and are validated after trimming, so a token pasted with a trailing newline is accepted. Spaces inside a value are kept, and multi-line text, selections, booleans, files and nested rows are saved as sent. The same applies to inline Deploy credentials.
 - Any credential that [`POST /Credentials/List`](#post-credentialslist) lists can be saved on any agent, whether or not its template uses it, with `CredentialUpsert` or inline Deploy credentials. Its Wiro-managed fields are still refused, and a key that isn't a credential, such as a connector's slug, is refused too (see above).
-- **Lists** (Telegram `groups[]`, Slack `channels[]`, Discord `guilds[]`, Twilio `phonenumbers[]`, Website `urls[]`) are sent as JSON arrays. An array `fieldvalue` (with no `parentfield`) replaces the whole stored list, so send the complete desired list. Per-row writes (a sub-field sent with `parentfield`, the list field's key, and `ordinal`, the array index) change only that entry; indices you don't send are kept. To clear an optional list, send `[]` as that field's `fieldvalue` with no `parentfield`.
+- **Lists** (Telegram `groups[]`, Slack `channels[]`, Discord `guilds[]`, Twilio `phonenumbers[]`, Website `urls[]`) are sent as JSON arrays. An array `fieldvalue` (with no `parentfield`) replaces the whole stored list, so send the complete desired list. In a list of entries (Telegram `groups[]`, Slack `channels[]`, Discord `guilds[]`, Website `urls[]`), per-row writes (a sub-field sent with `parentfield`, the list field's key, and `ordinal`, the array index from `0` to `999`) change only that entry; indices you don't send are kept. A list of text values, such as Twilio `phonenumbers[]` or an `allowedusers` list, is always sent whole. A list of entries holds at most 1000. With `CredentialUpsert`, a longer one fails when it is saved, with `Credential field <credentialkey>.<fieldname> is refused: a list holds at most 1000 entries`: the list already saved stays as it was, and the request's other fields are still saved (`result: false`, and `applied` counts them). To clear an optional list, send `[]` as that field's `fieldvalue` with no `parentfield`.
 - Use `POST /UserAgent/Detail` to inspect which fields each credential exposes, and the `_connected` / `optional` / `extra` flags that describe its readiness state.
 
 ### Prepaid deploy: inline setup supported (with limitations)

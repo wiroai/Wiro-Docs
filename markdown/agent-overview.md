@@ -1872,8 +1872,8 @@ Each field row:
 | `fieldname` | string | Field inside that credential: e.g. `"bottoken"`, `"allowedusers"`, `"accountsid"`. Must not start with `_` (reserved for internal sentinels such as `_isoptional`, `_isextra`). |
 | `fieldvalue` | string \| number \| array | The value to write. An empty string clears an optional single-value field; send `[]` to clear a list field. Clearing a required field fails validation, except on Telegram, Slack and Discord, where it disables the channel. |
 | `fieldstatus` | string | **Server-managed: ignored from the request body for API callers.** The server derives it from the registry (`user` for the values you save). Do not set this field. It is stripped before any write. |
-| `parentfield` | string | Optional. The key of a list field (e.g. `"groups"` for Telegram's `groups[]`) when the row sets one field of a single entry in that list. |
-| `ordinal` | number | Optional. Array index inside `parentfield`. Defaults to `0`. |
+| `parentfield` | string | Optional. The key of a list of entries (`"groups"`, `"channels"`, `"guilds"` or `"urls"`) when the row sets one field of a single entry in that list. A list of text values, such as `phonenumbers` or `allowedusers`, is sent whole instead. |
+| `ordinal` | number | Optional. Array index inside `parentfield`: a whole number from `0` to `999`, sent as a JSON number. Send it with every `parentfield` row. Left out, it means entry `0` only while no saved entry has this field; otherwise the row changes the entry that got this field last (after a whole-list save, the last entry in the list that has it). A negative number, a fraction, `1000` or more, or a word refuses the whole request, naming the field, and nothing is saved. |
 
 ##### Request
 
@@ -1896,7 +1896,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/CredentialUpsert" \
 { "result": true, "applied": 2, "errors": [] }
 ```
 
-`applied` is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as `"••••••••"`, the mask `UserAgent/Detail` shows for a saved one, keeps the saved value and isn't counted (see [Field-level write rules](/docs/agent-credentials#field-level-write-rules)). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has `result: false`, one `errors` entry per invalid row, and no `applied`. If a save fails after validation has passed, the other rows are still saved and the response has `result: false`, the `applied` count, and each failed row in `errors`. Re-sending the same request is safe.
+`applied` is the number of rows saved without an error; a row sent with its current value still counts. A secret sent as `"••••••••"`, the mask `UserAgent/Detail` shows for a saved one, keeps the saved value and isn't counted (see [Field-level write rules](/docs/agent-credentials#field-level-write-rules)). Every row is validated before anything is written. If any row fails validation (for example a reserved fieldname or a Wiro-managed field), the whole request is rejected and nothing is saved: the response has `result: false`, one `errors` entry per invalid row, and no `applied`. If a save fails after validation has passed, such as a list of entries longer than 1000, the other rows are still saved and the response has `result: false`, the `applied` count, and each failed row in `errors`. Re-sending the same request is safe.
 
 > **Twilio Voice: extra response fields.** When any `twilio-voice` field is touched, `CredentialUpsert` also auto-configures each Twilio phone number's `VoiceUrl` and surfaces the result on the response:
 >
@@ -1942,6 +1942,7 @@ Each of these comes back with `result: false` and no `applied`, and nothing is s
 | `<Field label> must be an array` | 0 | A list field sent as a single value |
 | `<Field label> has an invalid value` | 0 | An object sent for a single-value field |
 | `agent-fieldname-reserved` | 0 | A `fieldname` starting with `_` |
+| `Credential field <credentialkey>.<parentfield>.<fieldname> is refused: its ordinal must be a whole number from 0 to 999` (`<credentialkey>.<fieldname>` on a row without `parentfield`) | 0 | A row's `ordinal` is negative, a fraction, `1000` or more, or a word |
 
 #### **POST** /UserAgent/CredentialProjectBind
 

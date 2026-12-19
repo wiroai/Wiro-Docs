@@ -94,7 +94,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `useragentguid` | string | Yes | The agent instance GUID (from Deploy or MyAgents). |
 | `message` | string | Conditional | The user message text. Required unless sending files via multipart. A value that isn't a string, such as a JSON array or object or a number, is refused (see [Failure responses](#failure-responses)). |
 | `sessionkey` | string | No | Session identifier for conversation continuity. Defaults to `"default"`. |
-| `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address gets no webhook. |
+| `callbackurl` | string | No | Webhook URL: the system will POST the final response to this URL when the agent finishes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the turn ends, gets no webhook. |
 | `model` | string | No | Canonical model slug to run **this turn** on (e.g. `"openai/gpt-5.6-sol"`), chosen from the agent's selectable set. Validated server-side: an unknown or non-selectable slug is rejected in `errors[]` and the turn is **not** sent. So is a model that a [Model Access](/docs/model-access) rule for the agent blocks (code `92`): its own rule, the account's or team's rule, or the `agent` surface's rule. Omit to use the agent's configured chat model. |
 | `piiprotection` | string | No | How much of this message stays away from the agent's AI model: `"off"`, `"ai"`, `"client"` or `"live"`, as JSON or as the same word in a form. Left out, the agent's `pii.default` decides. A level below the agent's `pii.minimum` is raised to it, and the answer says the level applied. `true` and `false` are refused with code `108` (`piiprotection must be off, ai, client or live`), and so is any other value. `null` and `""` count as left out. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data, at `"ai"`: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only at `"ai"`: sent at `"off"` it is refused with code `108` (`piimap is invalid: PII Protection is off for this message`), and sent at `"client"` or `"live"` too (`piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew`). Leave it out to let Wiro find the personal data in `message` itself. |
@@ -1594,7 +1594,7 @@ POST /UserAgent/Message/Detail { "agenttoken": "aB3xK9mR2pLqWzVn7tYhCd5sFgJkNb" 
 
 ### 3. Webhook Callback
 
-Pass a `callbackurl` when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; any 2xx answer counts as delivered; see [Agent Webhooks](/docs/agent-webhooks)):
+Pass a `callbackurl` when sending the message. The system will POST the final result to your URL when the agent finishes (up to 3 tries in all, 2 seconds apart; a 2xx answer within 30 seconds counts as delivered; see [Agent Webhooks](/docs/agent-webhooks)):
 
 ```json
 {
