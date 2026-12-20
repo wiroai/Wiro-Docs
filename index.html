@@ -1484,7 +1484,7 @@
                           <tr>
                             <td><code>pricechanges[].percent</code></td>
                             <td><code>number or null</code></td>
-                            <td>The change in percent, such as <code>20</code> or <code>-10</code>, when each price that changes moved by it, give or take half a percentage point; <code>null</code> when the prices were set one by one, or when rounding moved a price further from the percent than that. New per-run prices are rounded to whole cents, at least $0.01; other prices are rounded to 4 significant digits.</td>
+                            <td>The change in percent, such as <code>20</code> or <code>-10</code>, when each price that changes moved by it, give or take a tenth of the percent and at least half a percentage point (2.5 points for 25%); <code>null</code> when the prices were set one by one, or when rounding moved a price further from the percent than that. A new price keeps 5 significant digits. A new per-run price is at least $0.01, and is rounded to whole cents when that keeps it within the same margin.</td>
                           </tr>
                           <tr>
                             <td><code>pricechanges[].direction</code></td>

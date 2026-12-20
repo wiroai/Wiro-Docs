@@ -1379,7 +1379,7 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 | `pricechanges[].id` | string | The change's id. |
 | `pricechanges[].effectivetime` | number | Unix seconds (UTC) from which runs pay the new prices. |
 | `pricechanges[].status` | string | `scheduled` (ahead) or `applied` (made). |
-| `pricechanges[].percent` | number or null | The change in percent, such as `20` or `-10`, when each price that changes moved by it, give or take half a percentage point; `null` when the prices were set one by one, or when rounding moved a price further from the percent than that. New per-run prices are rounded to whole cents, at least $0.01; other prices are rounded to 4 significant digits. |
+| `pricechanges[].percent` | number or null | The change in percent, such as `20` or `-10`, when each price that changes moved by it, give or take a tenth of the percent and at least half a percentage point (2.5 points for 25%); `null` when the prices were set one by one, or when rounding moved a price further from the percent than that. A new price keeps 5 significant digits. A new per-run price is at least $0.01, and is rounded to whole cents when that keeps it within the same margin. |
 | `pricechanges[].direction` | string | `increase`, `decrease` or `mixed`. |
 | `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
 
