@@ -5978,6 +5978,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <div class="info-callout">
                       <p><code>session_id</code> is optional on a first turn but required when continuing with <code>previousTaskToken</code>. Reuse the same <code>session_id</code> value on continuation. The value may contain up to 256 UTF-8 bytes; a UUID is allowed but not required.</p>
                     </div>
+                    <p>Wiro keeps a session's history for 90 days. Messages older than that are deleted, so a conversation continued after 90 days builds only on its newer messages.</p>
                   </section>
 
                   <section id="llm-thinking-answer">
