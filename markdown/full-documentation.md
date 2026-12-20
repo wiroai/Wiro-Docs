@@ -3335,7 +3335,7 @@ extension required.
         "name": "(Wiro) Muse Glimmer 1.5 30B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 409600,
         "maxInputTokens": 344064,
         "maxOutputTokens": 65536
@@ -3785,7 +3785,7 @@ extension required.
         "name": "(Wiro) SenseNova Loop 9B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 524288,
         "maxInputTokens": 507904,
         "maxOutputTokens": 16384
@@ -3795,7 +3795,7 @@ extension required.
         "name": "(Wiro) Inkling 2 Mini",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 368640,
         "maxInputTokens": 335872,
         "maxOutputTokens": 32768
@@ -4116,7 +4116,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct", "contextWindow": 53248, "contextTokens": 51200, "maxTokens": 2048, "input": ["text"] },
-          { "id": "(Wiro) meta/muse-glimmer-1-5-30b", "name": "(Wiro) Muse Glimmer 1.5 30B", "contextWindow": 409600, "contextTokens": 344064, "maxTokens": 65536, "input": ["text"] },
+          { "id": "(Wiro) meta/muse-glimmer-1-5-30b", "name": "(Wiro) Muse Glimmer 1.5 30B", "contextWindow": 409600, "contextTokens": 344064, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct", "contextWindow": 37888, "contextTokens": 35840, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) moonshot/kimi-k3-1-pro", "name": "(Wiro) Kimi K3.1 Pro", "contextWindow": 1048576, "maxTokens": 1048576, "input": ["text", "image"] },
@@ -4161,8 +4161,8 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) qwen/qwen4-35b-a3b-obliterated", "name": "(Wiro) Qwen4 35B-A3B Obliterated", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen4-35b-a3b-uncensored", "name": "(Wiro) Qwen4 35B-A3B Uncensored", "contextWindow": 1048576, "contextTokens": 983040, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 470272, "contextTokens": 453888, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) sensenova/sensenova-loop-9b", "name": "(Wiro) SenseNova Loop 9B", "contextWindow": 524288, "contextTokens": 507904, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) thinkingmachines/inkling-2-mini", "name": "(Wiro) Inkling 2 Mini", "contextWindow": 368640, "contextTokens": 335872, "maxTokens": 32768, "input": ["text"] },
+          { "id": "(Wiro) sensenova/sensenova-loop-9b", "name": "(Wiro) SenseNova Loop 9B", "contextWindow": 524288, "contextTokens": 507904, "maxTokens": 16384, "input": ["text", "image"] },
+          { "id": "(Wiro) thinkingmachines/inkling-2-mini", "name": "(Wiro) Inkling 2 Mini", "contextWindow": 368640, "contextTokens": 335872, "maxTokens": 32768, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5", "contextWindow": 500000, "maxTokens": 65536, "input": ["text", "image"] }
@@ -4954,9 +4954,14 @@ Before each request:
 2. Use `supported_parameters` to gate optional public request controls.
    Required protocol fields such as `model`, `input`, `messages`, or Anthropic
    `max_tokens` are not repeated there.
-3. Check `capabilities.input_modalities` for canonical `text`, `image`, or
-   `document`. OpenRouter-style `architecture.input_modalities` represents
-   documents as `file`.
+3. Check `capabilities.input_modalities` for canonical `text`, `image`,
+   `video`, or `document`. OpenRouter-style `architecture.input_modalities`
+   represents documents as `file`. A Wiro-hosted model lists the kinds of file
+   it reads, and its limits hold for the whole request, earlier turns
+   included: Muse Glimmer 1.5 30B, Inkling 2 Mini and SenseNova Loop 9B read up
+   to 10 pictures, Muse Glimmer 1.5 30B also one video, and one that lists
+   `document` reads PDF, DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files, up to
+   50 files in all.
 4. Check `capabilities.output`, `function_tools`, `custom_tools`,
    `structured_outputs`, `structured_output_modes`, `strict_json_schema`, and
    `generation_controls`.
@@ -5173,12 +5178,20 @@ client-history: send the required conversation history in `messages`. Calls do
 not create a saved Wiro Chat session.
 
 Text is always available. OpenAI-style image and document content parts are
-accepted only when the selected model advertises those input modalities.
-Gateway output is text; this route is not an image, audio, or video generation
-API. Remote media must use a public HTTPS URL or a validated data/base64
-source; supported Wiro gateway file IDs may also be used. Private-network and
-non-HTTP fetch targets are rejected. Provider-native file IDs are not accepted
-as Wiro file IDs.
+accepted only when the selected model advertises those input modalities. On
+this route a model that lists `video` also takes a `video_url` part,
+`{"type": "video_url", "video_url": {"url": "https://..."}}`, with an MP4,
+QuickTime or WebM file by public HTTPS URL or as a `data:video/mp4;base64,...`
+URL. A Wiro-hosted model sees each picture, video and document where it stands
+in the conversation, earlier turns included. The files of the latest user
+message always go in; earlier ones follow, newest first, while the model's
+limits allow, and one left out reaches the model as a short placeholder,
+counted in the `x-wiro-omitted-media` response header (for example
+`image=2`). Gateway output is text; this route is not an image, audio, or
+video generation API. Remote media must use a public HTTPS URL or a validated
+data/base64 source; supported Wiro gateway file IDs may also be used.
+Private-network and non-HTTP fetch targets are rejected. Provider-native file
+IDs are not accepted as Wiro file IDs.
 
 Generation fields such as `temperature`, `top_p`, `max_tokens`,
 `max_completion_tokens`, penalties, `seed`, `stop`, `reasoning`, and
@@ -5854,8 +5867,9 @@ The Direct LLM Gateway does not currently provide:
 - the legacy `/v1/completions` endpoint
 
 Use Wiro's normal [Run or /sync APIs](/docs/run-a-model) for supported finite
-media-generation models. Image and document **input** to an LLM is distinct from
-media generation and remains available when the selected model advertises it.
+media-generation models. Image, video and document **input** to an LLM is
+distinct from media generation and remains available when the selected model
+advertises it.
 Remote media fetches must use public HTTPS; validated data/base64 sources and
 Wiro gateway file IDs are accepted only where the selected protocol/model
 supports them. Provider-native file IDs are not interchangeable.
@@ -5954,12 +5968,12 @@ submitted.
 Common codes include `invalid_model`, `model_not_found`,
 `unsupported_model_type`, `unsupported_parameter`, `response_not_found`,
 `response_chain_too_deep`, `invalid_generation_id`, `generation_not_found`,
-`completion_timeout`, `model_execution_failed`, `task_cancelled`, and
-`unsupported_capability`. Files routes can also return `file_not_found`,
-`file_too_large`, `invalid_multipart`, `missing_file`, `invalid_filename`,
-`invalid_media_type`, `invalid_pagination`, `invalid_query`,
-`file_catalog_too_large`, `file_content_unavailable`, `file_api_unavailable`,
-and `invalid_file_response`.
+`completion_timeout`, `model_execution_failed`, `task_cancelled`,
+`unsupported_capability`, and `media_limit_exceeded`. Files routes can also
+return `file_not_found`, `file_too_large`, `invalid_multipart`, `missing_file`,
+`invalid_filename`, `invalid_media_type`, `invalid_pagination`,
+`invalid_query`, `file_catalog_too_large`, `file_content_unavailable`,
+`file_api_unavailable`, and `invalid_file_response`.
 
 `completion_timeout` means the model was still running when the gateway's
 40-minute limit ran out; the limit applies to streamed requests too. A streamed
@@ -6004,6 +6018,16 @@ model that declares neither `function_tools` nor `custom_tools` carry
 `param: "tool_choice"`. The request is refused during validation, so no task is
 created and nothing is billed. Anthropic routes report the same refusal in the
 Anthropic error shape, which carries only `type` and `message`.
+
+A picture, video or document in the latest message that the model does not read
+gets the same code with `does not support image input`,
+`does not support video input` or `does not support document input`; one in an
+earlier turn reaches the model as a short placeholder instead.
+`media_limit_exceeded` (HTTP `400`) means the latest message carries more
+pictures, videos or files than a Wiro-hosted model reads in one request, and
+the message names the limit, as in
+`reads at most 1 video in one request, and this turn has 2`. Both are refused
+before any run, so nothing is billed.
 
 Gateway-origin and upstream execution failures use HTTP `500` with their
 specific error code; the public protocol does not return HTTP `502`. Other
