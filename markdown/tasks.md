@@ -111,7 +111,7 @@ waiting until `task_postprocess_end` or `task_cancel`:
 
 ## Billing & Cost
 
-The `totalcost` field in the Task Detail response shows the actual cost charged for the run. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`.
+The `totalcost` field in the Task Detail response shows the actual cost charged for the run. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`. One exception: a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed for the seconds it ran until the kill, so its `totalcost` shows that charge although its status is `task_cancel` and its `pexit` is non-zero. A task that still finishes its work after a kill (`pexit` `"0"`) is billed as usual.
 
 ```json
 // Successful run — billed
@@ -367,7 +367,7 @@ Cancels a task that is still in the `queue` stage. Use Kill for a running task. 
 
 ## **POST** /Task/Kill
 
-Terminates a task that is currently running (any status after `assign`). The worker will stop processing and the task will move to `cancel` status.
+Terminates a task that is currently running (any status after `assign`). The worker will stop processing and the task will move to `cancel` status. A Wiro-hosted LLM run you stop is billed for the seconds it ran until the kill (see [Billing & Cost](/docs/tasks#task-billing)).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

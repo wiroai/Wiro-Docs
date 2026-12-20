@@ -16,7 +16,7 @@ Yes. Every account has a concurrency limit that controls how many tasks can run 
 
 ## Do I pay for failed tasks?
 
-No. If a task fails (non-zero `pexit`), you are not charged. Only successfully completed tasks are billed.
+No. If a task fails (non-zero `pexit`), you are not charged. Only successfully completed tasks are billed. The one exception is a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill): it is billed for the seconds it ran until the kill.
 
 ## How do I check the cost before running a model?
 

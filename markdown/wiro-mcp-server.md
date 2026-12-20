@@ -1280,7 +1280,7 @@ Get the cost of a completed task. Calls `POST /Task/Detail` on the Wiro API and 
 | `tasktoken` | string (optional) | The task token returned from `run_model` |
 | `taskid` | string (optional) | The task ID (alternative to tasktoken) |
 
-Returns the task's billing status, total cost, and duration. Only successful tasks (`pexit: "0"`) are billed. Failed tasks show `$0` with a clear explanation. Useful for checking costs after a run completes.
+Returns the task's billing status, total cost, and duration. Only successful tasks (`pexit: "0"`) are billed, and a Wiro-hosted LLM run stopped with `kill_task`, for the seconds it ran. Failed tasks show `$0` with a clear explanation. Useful for checking costs after a run completes.
 
 ### cancel_task
 

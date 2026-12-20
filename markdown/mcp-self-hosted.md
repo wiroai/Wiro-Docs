@@ -189,7 +189,7 @@ All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (
 | `wait_for_task` | `POST /Task/Detail` | Continue waiting for an existing task in bounded windows without creating a duplicate model run. |
 | `get_task` | `POST /Task/Detail` | Check task status immediately, or wait up to 45 seconds with `wait_seconds`. Returns `pexit`, outputs, logs, elapsed time, and cost. |
 | `list_tasks` | `POST /Task/List` | Browse authenticated generation history across conversations and continue with `get_task`. |
-| `get_task_price` | `POST /Task/Detail` | Get the cost of a completed task. Shows whether it was billed and the total charge. Only successful tasks (`pexit: "0"`) are billed. |
+| `get_task_price` | `POST /Task/Detail` | Get the cost of a completed task. Shows whether it was billed and the total charge. Only successful tasks (`pexit: "0"`) are billed, and a Wiro-hosted LLM run stopped with `kill_task`, for the seconds it ran. |
 | `cancel_task` | `POST /Task/Cancel` | Cancel a task still in queue (before worker assignment). |
 | `kill_task` | `POST /Task/Kill` | Stop a queued or running task. Task moves to `task_cancel` status. |
 | `upload_file` | `POST /File/Upload` | Upload a file from a public http(s) URL (up to about 100 MB). Most models also take a public URL directly, without uploading first. |
