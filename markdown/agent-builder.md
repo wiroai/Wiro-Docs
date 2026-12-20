@@ -457,7 +457,7 @@ Then connect Serper (`serper`) with its API key.
   "tier": "pro",
   "skills": { "util-anti-ai-human-copy": true },
   "credentials": {
-    "var-website": { "urls": "[{\"websitename\":\"Wired\",\"url\":\"https://www.wired.com/feed/rss\"}]" }
+    "var-website": { "urls": [{ "websitename": "Wired", "url": "https://www.wired.com/feed/rss" }] }
   },
   "customskills": [
     {
