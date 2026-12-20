@@ -160,7 +160,7 @@ Each item in `samples` is one sample run from the model page, in the order the p
 
 Returns the public list of model changes: the models being retired and the price changes scheduled on models or made in the last 90 days. The same list is on [wiro.ai/product/model-changes](https://wiro.ai/product/model-changes). It takes no parameters and needs no API key, and every caller gets the same answer. Only models in the public catalog are listed.
 
-A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, people who ran the model over the API or the LLM gateway in the last 7 days get an email with the old and the new prices; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
+A price change goes by when a run starts: a run that starts before `effectivetime` pays the old price, and a run that starts from then pays the new one. A price can go down as well as up. From `retiretime` a model refuses new runs and leaves the catalog. Before a change takes effect, people who ran the model over the API or the LLM gateway in the last 7 days get an email with the old and the new prices, and with the percent that each price the run works out moves by; when a scheduled change is replaced, everyone who got the email about it also gets one about the new change; when a model is set to retire, everyone who ran it in the last 30 days gets an email with the date and the model to use instead.
 
 ### Response
 
@@ -203,6 +203,24 @@ A price change goes by when a run starts: a run that starts before `effectivetim
       "prices": [
         { "inputs": { "resolution": "720p" }, "priceMethod": "per-run", "from": { "price": 0.3 }, "to": { "price": 0.36 } },
         { "inputs": { "resolution": "1080p" }, "priceMethod": "per-run", "from": { "price": 0.5 }, "to": { "price": 0.6 } }
+      ],
+      "rates": []
+    },
+    {
+      "id": "13",
+      "modelid": "1520",
+      "title": "Chat Model",
+      "slugowner": "acme",
+      "slugproject": "chat-model",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "chat-model",
+      "effectivetime": 1798473600,
+      "status": "scheduled",
+      "percent": 25,
+      "direction": "increase",
+      "prices": [],
+      "rates": [
+        { "inputs": {}, "priceMethod": "reported-price", "percent": 25, "note": "Input: $0.625 per million tokens. Output: $3.125 per million tokens." }
       ]
     }
   ]
@@ -219,6 +237,7 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 | `pricechanges[].percent` | number or null | The change in percent, such as `20` or `-10`, when each price that changes moved by it, give or take a tenth of the percent and at least half a percentage point (2.5 points for 25%); `null` when the prices were set one by one, or when rounding moved a price further from the percent than that. A new price keeps 5 significant digits. A new per-run price is at least $0.01, and is rounded to whole cents when that keeps it within the same margin. |
 | `pricechanges[].direction` | string | `increase`, `decrease` or `mixed`. |
 | `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
+| `pricechanges[].rates` | array | Each price that the run works out and that changes: a price set when the run ends (`priceMethod` `reported-price`) or charged turn by turn in a live session (`per-realtime-turn`). Such a price has no number before a run, so the change gives the percent it moves by: `inputs`, `priceMethod`, `percent` (such as `25`) and `note`, the option's new note with its new rates (`""` when the change clears it), only when the change edits it. Empty when the change moves no such price. |
 
 ## Model Browser
 
