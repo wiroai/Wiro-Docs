@@ -1096,7 +1096,7 @@ Dynamic pricing: `dynamicprice` field contains pricing tiers with `inputs` (para
 
 Fallback: when no dynamicprice, cost = elapsed_seconds × cps. `approximatelycost` field = average run time × cps (pre-run estimate).
 
-Only successful runs billed (pexit "0"). Server errors, queue time, cancelled tasks = free.
+Only successful runs billed (pexit "0"), plus a Wiro-hosted LLM run stopped with Task/Kill, for the seconds it ran until the kill. Server errors, queue time, tasks cancelled in the queue = free.
 Pricing page: https://wiro.ai/product/pricing
 Spend limits: monthly or daily caps on a wallet, an API key, a team member, a surface or an agent (https://wiro.ai/docs/spend-limits; details under Organizations & Teams below); a reached limit refuses new work with code 93.
 
@@ -1151,7 +1151,7 @@ Models:
 - `wait_for_task`: Continue waiting for an existing task without creating a duplicate run (POST /Task/Detail)
 - `get_task`: Check task status immediately or wait up to 45s with `wait_seconds` (POST /Task/Detail)
 - `list_tasks`: Browse authenticated generation history across conversations, then continue with `get_task` (POST /Task/List; no uuid parameter; covers the authenticated project's workspace, personal or team: model tasks from every project in it and from wiro.ai, but not steps of workflow runs, which `list_workflow_runs` has; the model runs Studio starts for you are your own tasks and are listed too)
-- `get_task_price`: Get cost of a completed task. Only successful tasks (pexit "0") are billed (POST /Task/Detail)
+- `get_task_price`: Get cost of a completed task. Only successful tasks (pexit "0") are billed, and a Wiro-hosted LLM run stopped with `kill_task`, for the seconds it ran (POST /Task/Detail)
 - `cancel_task`: Cancel a queued task (POST /Task/Cancel)
 - `kill_task`: Stop a queued or running task (POST /Task/Kill)
 - `upload_file`: Upload a file from a public http(s) URL, up to about 100 MB, for model input (POST /File/Upload)

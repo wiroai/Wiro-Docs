@@ -4,7 +4,7 @@ Understand how billing works for AI model runs on Wiro.
 
 ## Overview
 
-When you run an AI model through Wiro, you are billed based on the type of work performed. Each model has its own pricing, visible on the model's page in the [marketplace](https://wiro.ai/models) and on the [pricing page](https://wiro.ai/product/pricing). You pay only for successful runs. Server errors are never billed.
+When you run an AI model through Wiro, you are billed based on the type of work performed. Each model has its own pricing, visible on the model's page in the [marketplace](https://wiro.ai/models) and on the [pricing page](https://wiro.ai/product/pricing). You pay only for successful runs, and for the seconds a Wiro-hosted LLM ran before you stopped it. Server errors are never billed.
 
 Wiro uses a prepaid credit model. You [add credits](https://wiro.ai/panel/billing) to your account and they are drawn down as you use models. Credits also determine your [concurrency limit](/docs/concurrency-limits). The same balance pays agent plans and the AI usage an agent uses once its plan's included usage is used up (see [Pricing Model](/docs/agent-overview#pricing-model-plans-ai-usage-balance)).
 
@@ -131,7 +131,7 @@ Browse and compare model prices interactively on the [pricing page](https://wiro
 
 ## What You Pay For
 
-You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. The actual cost is recorded in the task's `totalcost` field, which you can retrieve via [Task/Detail](/docs/tasks).
+You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The actual cost is recorded in the task's `totalcost` field, which you can retrieve via [Task/Detail](/docs/tasks).
 
 **Important:** `task_postprocess_end` does **not** always mean success. Both successful and failed runs reach this status. You must check `pexit` to determine the outcome:
 
@@ -143,7 +143,7 @@ You are billed only for **successfully completed** model runs, where the task re
 - **Failed tasks**: if `pexit` is non-zero, no charge is incurred regardless of how long the model ran.
 - **Server errors**: if a run fails due to a server-side error, no charge is incurred.
 - **Queue time**: time spent waiting in the queue before processing starts is free.
-- **Cancelled tasks**: tasks cancelled before processing completes are not billed.
+- **Cancelled tasks**: a task you cancel while it waits in the queue is not billed. A task you stop with [Task/Kill](/docs/tasks#task-kill) while it runs is not billed either, unless it is a Wiro-hosted LLM, billed for the seconds it ran until the kill, or it still finishes its work after the kill, billed as usual.
 
 ## Monitoring Your Spending
 

@@ -5252,7 +5252,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 
                   <section id="task-billing">
                     <h2>Billing &amp; Cost</h2>
-                    <p>The <code>totalcost</code> field in the Task Detail response shows the actual cost charged for the run. <strong>Only successful tasks are billed</strong>. If <code>pexit</code> is non-zero (failure), the task is not charged and <code>totalcost</code> will be <code>"0"</code>.</p>
+                    <p>The <code>totalcost</code> field in the Task Detail response shows the actual cost charged for the run. <strong>Only successful tasks are billed</strong>. If <code>pexit</code> is non-zero (failure), the task is not charged and <code>totalcost</code> will be <code>"0"</code>. One exception: a Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed for the seconds it ran until the kill, so its <code>totalcost</code> shows that charge although its status is <code>task_cancel</code> and its <code>pexit</code> is non-zero. A task that still finishes its work after a kill (<code>pexit</code> <code>"0"</code>) is billed as usual.</p>
                     <p><strong>Successful run (billed):</strong></p>
                     <pre><code class="language-json">{
   "status": "task_postprocess_end",
@@ -5761,6 +5761,8 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <p>
                       Terminates a task that is currently running (any status after
                       <code>assign</code>). The worker will stop processing and the task will move to <code>cancel</code> status.
+                      A Wiro-hosted LLM run you stop is billed for the seconds it ran until the kill (see
+                      <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>).
                     </p>
 
                     <div class="docs-param-table">
@@ -8473,7 +8475,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                   <section id="pricing-overview">
                     <h2>Overview</h2>
-                    <p>When you run an AI model through Wiro, you are billed based on the type of work performed. Each model has its own pricing, visible on the model's page in the <a href="https://wiro.ai/models" target="_blank">marketplace</a> and on the <a href="https://wiro.ai/product/pricing" target="_blank">pricing page</a>. You pay only for successful runs. Server errors are never billed.</p>
+                    <p>When you run an AI model through Wiro, you are billed based on the type of work performed. Each model has its own pricing, visible on the model's page in the <a href="https://wiro.ai/models" target="_blank">marketplace</a> and on the <a href="https://wiro.ai/product/pricing" target="_blank">pricing page</a>. You pay only for successful runs, and for the seconds a Wiro-hosted LLM ran before you stopped it. Server errors are never billed.</p>
                     <p>Wiro uses a prepaid credit model. You <a href="https://wiro.ai/panel/billing" target="_blank">add credits</a> to your account and they are drawn down as you use models. Credits also determine your <a href="/docs/concurrency-limits">concurrency limit</a>. The same balance pays agent plans and the AI usage an agent uses once its plan's included usage is used up (see <a href="/docs/agent-overview#pricing-model-plans-ai-usage-balance">Pricing Model</a>).</p>
                   </section>
 
@@ -8713,7 +8715,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                   <section id="pricing-what-you-pay">
                     <h2>What You Pay For</h2>
-                    <p>You are billed for successfully completed model runs. A run is successful when the task reaches <code>task_postprocess_end</code> status with <code>pexit</code> of <code>"0"</code>. The actual cost is recorded in the task's <code>totalcost</code> field, which you can retrieve via <a href="/docs/tasks">Task/Detail</a>.</p>
+                    <p>You are billed for successfully completed model runs. A run is successful when the task reaches <code>task_postprocess_end</code> status with <code>pexit</code> of <code>"0"</code>. A Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed too, for the seconds it ran until the kill. The actual cost is recorded in the task's <code>totalcost</code> field, which you can retrieve via <a href="/docs/tasks">Task/Detail</a>.</p>
                   </section>
 
                   <section id="pricing-not-charged">
@@ -8721,7 +8723,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <ul>
                       <li><strong>Server errors</strong>: if a run fails due to a server-side error, no charge is incurred.</li>
                       <li><strong>Queue time</strong>: time spent waiting in the queue before processing starts is free.</li>
-                      <li><strong>Cancelled tasks</strong>: tasks cancelled before processing completes are not billed.</li>
+                      <li><strong>Cancelled tasks</strong>: a task you cancel while it waits in the queue is not billed. A task you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> while it runs is not billed either, unless it is a Wiro-hosted LLM, billed for the seconds it ran until the kill, or it still finishes its work after the kill, billed as usual.</li>
                     </ul>
                   </section>
 
@@ -11680,7 +11682,7 @@ if (!data.result) {
                       <button class="faq-question">Do I pay for failed tasks?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
-                          <p>No. If a task fails (non-zero <code>pexit</code>), you are not charged. Only successfully completed tasks are billed.</p>
+                          <p>No. If a task fails (non-zero <code>pexit</code>), you are not charged. Only successfully completed tasks are billed. The one exception is a Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a>: it is billed for the seconds it ran until the kill.</p>
                         </div>
                       </div>
                     </div>
@@ -13289,7 +13291,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                       </tbody>
                     </table>
-                    <p>Returns the task's billing status, total cost, and duration. Only successful tasks (<code>pexit: "0"</code>) are billed. Failed tasks show <code>$0</code> with a clear explanation that they were not charged.</p>
+                    <p>Returns the task's billing status, total cost, and duration. Only successful tasks (<code>pexit: "0"</code>) are billed, and a Wiro-hosted LLM run stopped with <code>kill_task</code>, for the seconds it ran. Failed tasks show <code>$0</code> with a clear explanation that they were not charged.</p>
 
                     <h3>cancel_task</h3>
                     <p>Cancel a task that is still queued (before worker assignment). Calls <code>POST /Task/Cancel</code> on the Wiro API.</p>
@@ -13885,7 +13887,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>get_task_price</code></td>
                           <td><code>POST /Task/Detail</code></td>
-                          <td>Get the cost of a completed task. Shows whether it was billed and the total charge. Only successful tasks (<code>pexit: "0"</code>) are billed.</td>
+                          <td>Get the cost of a completed task. Shows whether it was billed and the total charge. Only successful tasks (<code>pexit: "0"</code>) are billed, and a Wiro-hosted LLM run stopped with <code>kill_task</code>, for the seconds it ran.</td>
                         </tr>
                         <tr>
                           <td><code>cancel_task</code></td>
