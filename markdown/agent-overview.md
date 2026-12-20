@@ -3858,6 +3858,12 @@ Agent-specific errors you may encounter:
 | `Unknown connector: <slugs>. Choose from the connectors AgentConnector/List lists.` | `Deploy` with a `connectors` slug that `AgentConnector/List` doesn't list. Nothing is created or charged |
 | `The connector catalog could not be read. Try again in a moment.` | `Deploy` with `connectors` while the connector catalog can't be read. Nothing is created or charged; send it again |
 | `Credential field <credentialkey>.<fieldname> is refused: a list holds at most 1000 entries` | `Deploy` with a list of entries in `credentials`, such as Telegram `groups`, longer than 1000. Nothing is created or charged |
+| `<Field label> is managed by the platform` | `Deploy` with a Wiro-managed field in `credentials`, such as the chat model. Nothing is created or charged |
+| `<credentialkey>.<fieldname> holds "••••••••", which stands for a saved value, and a new agent has none. Send the value itself, or leave the field out` (or `holds "[present]"`) | `Deploy` with a secret sent as the mask, or a value that contains `[present]`, in `credentials`. Nothing is created or charged |
+| `<credentialkey>.<fieldname> takes a file uploaded with UserAgent/CredentialFileUpload, which needs the agent: upload it after the deploy` | `Deploy` with a value in a file field, such as Twilio Voice `holdaudio`. Nothing is created or charged; upload the file with `CredentialFileUpload` once the agent is deployed |
+| `credentials.<key> must be an object of fields` | `Deploy` with a `credentials` group that isn't an object. Nothing is created or charged |
+| `<field> is not valid JSON` | `Deploy` with `credentials`, `skills` or `customskills` sent as text that doesn't parse. Nothing is created or charged |
+| `Credential field <credentialkey>.<fieldname> could not be saved, so the agent was not deployed. Deploy again` | `Deploy` whose credential write failed after the agent was created. The agent is removed and nothing is charged; send the deploy again |
 | `Unknown credential: <key>. Connectors are connected with UserAgent/ConnectorConnect.` | `CredentialUpsert` with a `credentialkey` that isn't a credential, such as a connector's slug. Nothing is saved |
 | `Unknown skill: <names>` (code `0`) | `SkillsApply` with a name that `Skills/List` doesn't list. Nothing is changed |
 | `targetTier must be starter, pro or max` | `UpgradeTier` with a `targetTier` outside the closed enum (typos, missing parameter name, etc.) |

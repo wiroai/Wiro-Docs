@@ -21528,6 +21528,12 @@ Agent-specific errors you may encounter:
 | `Unknown connector: <slugs>. Choose from the connectors AgentConnector/List lists.` | `Deploy` with a `connectors` slug that `AgentConnector/List` doesn't list. Nothing is created or charged |
 | `The connector catalog could not be read. Try again in a moment.` | `Deploy` with `connectors` while the connector catalog can't be read. Nothing is created or charged; send it again |
 | `Credential field <credentialkey>.<fieldname> is refused: a list holds at most 1000 entries` | `Deploy` with a list of entries in `credentials`, such as Telegram `groups`, longer than 1000. Nothing is created or charged |
+| `<Field label> is managed by the platform` | `Deploy` with a Wiro-managed field in `credentials`, such as the chat model. Nothing is created or charged |
+| `<credentialkey>.<fieldname> holds "••••••••", which stands for a saved value, and a new agent has none. Send the value itself, or leave the field out` (or `holds "[present]"`) | `Deploy` with a secret sent as the mask, or a value that contains `[present]`, in `credentials`. Nothing is created or charged |
+| `<credentialkey>.<fieldname> takes a file uploaded with UserAgent/CredentialFileUpload, which needs the agent: upload it after the deploy` | `Deploy` with a value in a file field, such as Twilio Voice `holdaudio`. Nothing is created or charged; upload the file with `CredentialFileUpload` once the agent is deployed |
+| `credentials.<key> must be an object of fields` | `Deploy` with a `credentials` group that isn't an object. Nothing is created or charged |
+| `<field> is not valid JSON` | `Deploy` with `credentials`, `skills` or `customskills` sent as text that doesn't parse. Nothing is created or charged |
+| `Credential field <credentialkey>.<fieldname> could not be saved, so the agent was not deployed. Deploy again` | `Deploy` whose credential write failed after the agent was created. The agent is removed and nothing is charged; send the deploy again |
 | `Unknown credential: <key>. Connectors are connected with UserAgent/ConnectorConnect.` | `CredentialUpsert` with a `credentialkey` that isn't a credential, such as a connector's slug. Nothing is saved |
 | `Unknown skill: <names>` (code `0`) | `SkillsApply` with a name that `Skills/List` doesn't list. Nothing is changed |
 | `targetTier must be starter, pro or max` | `UpgradeTier` with a `targetTier` outside the closed enum (typos, missing parameter name, etc.) |
@@ -29427,7 +29433,7 @@ Some credential fields are **managed by Wiro**. You don't provide them, and they
 
 - The chat model your agent runs on is set up by Wiro. Pick the model with `UserAgent/UpdateSettings`; there is no key to supply.
 
-`CredentialUpsert` rejects writes to these fields with `<Field label> is managed by the platform`, and Deploy drops them from `credentials`.
+`CredentialUpsert` rejects writes to these fields with `<Field label> is managed by the platform`. Deploy refuses them in `credentials` with the same error, before the agent is created or anything is charged.
 
 
 ## Auditing Credential Changes: `CredentialFieldHistory`
@@ -29552,8 +29558,10 @@ If you call `POST /UserAgent/Deploy` with `useprepaid: true`, you may pass `cred
 - Registry-declared `string-array` and `object-array` fields are accepted as native JSON arrays. This includes channel allowlists (`allowedusers`, Telegram `groups`, Slack `channels`, Discord `guilds`).
 - Fieldnames starting with `_` are reserved and ignored.
 - Each field's `fieldstatus` is assigned by the server, exactly as for `CredentialUpsert`.
-- Deploy never saves a `platform` field sent in `credentials`. In a communication-channel group (Telegram, Slack, Discord), such a field fails Deploy before the agent is created. In any other group, the field is dropped and Deploy continues.
-- A secret sent as the mask, `"••••••••"`, isn't saved: a new agent has no saved value for it to keep. In a communication-channel group (Telegram, Slack, Discord), the mask is refused with `<Field label> holds "••••••••", which stands for a saved value. Clear it and enter the full value`, and Deploy fails before the agent is created. `UserAgent/Detail` never returns a saved secret, so to copy one agent's setup to another, send each secret's value.
+- Every field in `credentials` is checked before the agent is created or anything is charged, in every group. A field Deploy can't save fails Deploy, and the error names the field: a `platform` field (`<Field label> is managed by the platform`), a value `CredentialUpsert` would refuse, a secret sent as the mask and a file field's value (both below). A group that isn't an object fails with `credentials.<key> must be an object of fields`. A group or a field sent as `null` is left out.
+- A secret sent as the mask, `"••••••••"`, fails Deploy in every group, because a new agent has no saved value for it to keep: `<credentialkey>.<fieldname> holds "••••••••", which stands for a saved value, and a new agent has none. Send the value itself, or leave the field out`. So does a value that contains `[present]`, which a plain member of the agent's team sees in place of a saved value. `UserAgent/Detail` never returns a saved secret, so to copy one agent's setup to another, send each secret's value.
+- A file field, such as Twilio Voice `holdaudio` or `holdmusic`, takes a file uploaded with `CredentialFileUpload`, which needs the agent. A value in one fails Deploy with `<credentialkey>.<fieldname> takes a file uploaded with UserAgent/CredentialFileUpload, which needs the agent: upload it after the deploy`. `UserAgent/Detail` returns a file field as its URL, so leave it out when you copy a setup and upload the file to the new agent.
+- If a credential can't be written once the agent exists, the agent is removed and nothing is charged: `Credential field <credentialkey>.<fieldname> could not be saved, so the agent was not deployed. Deploy again`.
 - If `credentials` includes a communication-channel group, all of that channel's `required_fields` must be present. A missing or invalid activation credential fails Deploy instead of creating a partially configured channel.
 - A connector's slug as a key of `credentials` fails Deploy before anything is created or charged, with `Unknown credential: <key>. Connect a connector after the deploy with UserAgent/ConnectorConnect.`
 - A list of entries longer than 1000, such as Telegram `groups`, fails Deploy before anything is created or charged, with `Credential field <credentialkey>.<fieldname> is refused: a list holds at most 1000 entries`.
