@@ -166,6 +166,14 @@ metadata and can be absent from earlier `task_output` snapshots:
 Inspect `finishreason` after completion so truncation and content filtering are
 not mistaken for a normal stop.
 
+`message.warnings` is present only when an input was changed so the model could
+read it: an array with one sentence per change, such as a long recording cut to
+its first minutes. It can arrive before the first text; when present, its
+sentences are not part of the answer. On a run sent with only `prompt` (no
+`messages`, `tools` or `response_format`), some models then send the same
+sentence as the first line of the answer text, and later `task_output` messages
+have no `message.warnings`.
+
 ### Error Events
 
 `task_error` is an interim diagnostic event, not a failure. It arrives while

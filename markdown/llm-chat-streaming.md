@@ -120,6 +120,7 @@ When streaming via WebSocket, `task_output` messages for LLM models contain a st
 | `message.segments` | `array` | Full ordered text/tool-call snapshot. Replace the prior array rather than appending it. |
 | `message.finishreason` | `string` | Final reason: `stop`, `tool_calls`, `length`, `content_filter`, or `error`. Usually absent until the turn finishes. |
 | `message.usage` | `object` | Final normalized token/server-tool counters. Detail counters are already included in input/output totals. |
+| `message.warnings` | `array` | One sentence for each change made to an input so the model could read it. Absent when nothing was changed. It can arrive before the first text; when present, its sentences are not part of the answer. On a run sent with only `prompt` (no `messages`, `tools` or `response_format`), some models then send the same sentence as the first line of the answer, and later messages have no `warnings`. |
 | `message.isThinking` | `boolean` | `true` while the model is in the thinking phase, `false` during the answer phase. |
 | `message.speed` | `string` | Generation speed (e.g. "12.4"). |
 | `message.speedType` | `string` | Unit for speed, typically `"words/s"`. |

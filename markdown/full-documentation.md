@@ -1941,6 +1941,9 @@ Inside that content:
   context, not previously generated output.
   `usage` is informational and is used by protocol-compatible LLM responses;
   use the task-level `totalcost` for the actual billed amount.
+- `warnings` is present only when an input was changed so the model could read
+  it: an array with one sentence per change, such as a long recording cut to
+  its first minutes. It is never part of the answer.
 
 For a final `llm-tool-call` result, rely on `pexit: "0"` and require
 `finishreason`. Structured-output validation failures set a non-zero `pexit`.
@@ -6489,6 +6492,7 @@ Task Detail returns these fields under
 | `segments` | All structured/tool integrations | Authoritative cumulative ordered timeline. Text entries are `thinking` or `answer`; tool entries are `function_call` or `custom_tool_call`. |
 | `finishreason` | Completion and tool handling | `stop`, `tool_calls`, `length`, `content_filter`, or `error`. Execute completed tool entries only when this is `tool_calls`. |
 | `usage` | Token reporting | Normalized token and server-tool counters. It may be omitted when the provider does not report usage. It is not the billed amount. |
+| `warnings` | Showing what changed in the inputs | One sentence for each change made to an input so the model could read it, such as a long recording cut to its first minutes; each entry starts with `Warning: `. Present only when something was changed, and then not repeated in the answer. On a run sent with only `prompt` (no `messages`, `tools` or `response_format`), some models give the same sentence as the first line of the answer instead, and `warnings` is then absent. |
 
 Within `usage`, `input_tokens` already includes cache-read and cache-write
 tokens, `output_tokens` already includes reasoning tokens, and `total_tokens`
@@ -7133,6 +7137,7 @@ When streaming via WebSocket, `task_output` messages for LLM models contain a st
 | `message.segments` | `array` | Full ordered text/tool-call snapshot. Replace the prior array rather than appending it. |
 | `message.finishreason` | `string` | Final reason: `stop`, `tool_calls`, `length`, `content_filter`, or `error`. Usually absent until the turn finishes. |
 | `message.usage` | `object` | Final normalized token/server-tool counters. Detail counters are already included in input/output totals. |
+| `message.warnings` | `array` | One sentence for each change made to an input so the model could read it. Absent when nothing was changed. It can arrive before the first text; when present, its sentences are not part of the answer. On a run sent with only `prompt` (no `messages`, `tools` or `response_format`), some models then send the same sentence as the first line of the answer, and later messages have no `warnings`. |
 | `message.isThinking` | `boolean` | `true` while the model is in the thinking phase, `false` during the answer phase. |
 | `message.speed` | `string` | Generation speed (e.g. "12.4"). |
 | `message.speedType` | `string` | Unit for speed, typically `"words/s"`. |
@@ -7375,6 +7380,14 @@ metadata and can be absent from earlier `task_output` snapshots:
 
 Inspect `finishreason` after completion so truncation and content filtering are
 not mistaken for a normal stop.
+
+`message.warnings` is present only when an input was changed so the model could
+read it: an array with one sentence per change, such as a long recording cut to
+its first minutes. It can arrive before the first text; when present, its
+sentences are not part of the answer. On a run sent with only `prompt` (no
+`messages`, `tools` or `response_format`), some models then send the same
+sentence as the first line of the answer text, and later `task_output` messages
+have no `message.warnings`.
 
 ### Error Events
 

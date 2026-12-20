@@ -197,6 +197,7 @@ Task Detail returns these fields under
 | `segments` | All structured/tool integrations | Authoritative cumulative ordered timeline. Text entries are `thinking` or `answer`; tool entries are `function_call` or `custom_tool_call`. |
 | `finishreason` | Completion and tool handling | `stop`, `tool_calls`, `length`, `content_filter`, or `error`. Execute completed tool entries only when this is `tool_calls`. |
 | `usage` | Token reporting | Normalized token and server-tool counters. It may be omitted when the provider does not report usage. It is not the billed amount. |
+| `warnings` | Showing what changed in the inputs | One sentence for each change made to an input so the model could read it, such as a long recording cut to its first minutes; each entry starts with `Warning: `. Present only when something was changed, and then not repeated in the answer. On a run sent with only `prompt` (no `messages`, `tools` or `response_format`), some models give the same sentence as the first line of the answer instead, and `warnings` is then absent. |
 
 Within `usage`, `input_tokens` already includes cache-read and cache-write
 tokens, `output_tokens` already includes reasoning tokens, and `total_tokens`
