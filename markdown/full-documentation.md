@@ -2710,7 +2710,6 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) google/gemini-3-8-flash
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
-(Wiro) google/gemini-4-argon
 (Wiro) google/gemini-4-carbon
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
@@ -2724,6 +2723,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
+(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
@@ -2732,6 +2732,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
 (Wiro) openai/gpt-6-2-sol
+(Wiro) openai/gpt-6-3-astra
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -2911,7 +2912,6 @@ Model ID                                     Context
 (Wiro) google/gemini-3-8-flash               1048576
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
-(Wiro) google/gemini-4-argon                 1048576
 (Wiro) google/gemini-4-carbon                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
@@ -2925,6 +2925,7 @@ Model ID                                     Context
 (Wiro) openai/gpt-5-2                         272000
 (Wiro) openai/gpt-5-4                        1050000
 (Wiro) openai/gpt-5-4-mini                    272000
+(Wiro) openai/gpt-5-4-nano                    272000
 (Wiro) openai/gpt-5-5                        1050000
 (Wiro) openai/gpt-5-6-luna                   1050000
 (Wiro) openai/gpt-5-6-sol                    1050000
@@ -2933,6 +2934,7 @@ Model ID                                     Context
 (Wiro) openai/gpt-6-1-terra                  1050000
 (Wiro) openai/gpt-6-2-astra                   922000
 (Wiro) openai/gpt-6-2-sol                     922000
+(Wiro) openai/gpt-6-3-astra                   922000
 (Wiro) openai/gpt-6-astra                    1050000
 (Wiro) openai/gpt-6-luna                     1050000
 (Wiro) openai/gpt-6-sol                      1050000
@@ -3257,16 +3259,6 @@ extension required.
         "maxOutputTokens": 65536
       },
       {
-        "id": "google/gemini-4-argon",
-        "name": "(Wiro) Gemini 4 Argon",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 1048576,
-        "maxInputTokens": 983040,
-        "maxOutputTokens": 65536
-      },
-      {
         "id": "google/gemini-4-carbon",
         "name": "(Wiro) Gemini 4 Carbon",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -3397,6 +3389,16 @@ extension required.
         "maxOutputTokens": 65536
       },
       {
+        "id": "openai/gpt-5-4-nano",
+        "name": "(Wiro) GPT-5.4 Nano",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 400000,
+        "maxInputTokens": 272000,
+        "maxOutputTokens": 65536
+      },
+      {
         "id": "openai/gpt-5-5",
         "name": "(Wiro) GPT-5.5",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -3469,6 +3471,16 @@ extension required.
       {
         "id": "openai/gpt-6-2-sol",
         "name": "(Wiro) GPT-6.2 Sol",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1050000,
+        "maxInputTokens": 922000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "openai/gpt-6-3-astra",
+        "name": "(Wiro) GPT-6.3 Astra",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -3935,7 +3947,6 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-3-8-flash               1048576       65536
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
-(Wiro) google/gemini-4-argon                 1048576       65536
 (Wiro) google/gemini-4-carbon                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
@@ -3949,6 +3960,7 @@ Model ID                                     Context  Max Output
 (Wiro) openai/gpt-5-2                         272000       65536
 (Wiro) openai/gpt-5-4                        1050000       65536
 (Wiro) openai/gpt-5-4-mini                    272000       65536
+(Wiro) openai/gpt-5-4-nano                    272000       65536
 (Wiro) openai/gpt-5-5                        1050000       65536
 (Wiro) openai/gpt-5-6-luna                   1050000       65536
 (Wiro) openai/gpt-5-6-sol                    1050000       65536
@@ -3957,6 +3969,7 @@ Model ID                                     Context  Max Output
 (Wiro) openai/gpt-6-1-terra                  1050000      128000
 (Wiro) openai/gpt-6-2-astra                   922000      128000
 (Wiro) openai/gpt-6-2-sol                     922000      128000
+(Wiro) openai/gpt-6-3-astra                   922000      128000
 (Wiro) openai/gpt-6-astra                    1050000      128000
 (Wiro) openai/gpt-6-luna                     1050000      128000
 (Wiro) openai/gpt-6-sol                      1050000      128000
@@ -4076,7 +4089,6 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-3-8-flash", "name": "(Wiro) Gemini 3.8 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
-          { "id": "(Wiro) google/gemini-4-argon", "name": "(Wiro) Gemini 4 Argon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
@@ -4090,6 +4102,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) openai/gpt-5-2", "name": "(Wiro) GPT-5.2", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4", "name": "(Wiro) GPT-5.4", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-4-mini", "name": "(Wiro) GPT-5.4 Mini", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-5-4-nano", "name": "(Wiro) GPT-5.4 Nano", "contextWindow": 400000, "contextTokens": 272000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-5", "name": "(Wiro) GPT-5.5", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-luna", "name": "(Wiro) GPT-5.6 Luna", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-5-6-sol", "name": "(Wiro) GPT-5.6 Sol", "contextWindow": 1050000, "maxTokens": 65536, "input": ["text", "image"] },
@@ -4098,6 +4111,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) openai/gpt-6-1-terra", "name": "(Wiro) GPT-6.1 Terra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-2-astra", "name": "(Wiro) GPT-6.2 Astra", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-2-sol", "name": "(Wiro) GPT-6.2 Sol", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) openai/gpt-6-3-astra", "name": "(Wiro) GPT-6.3 Astra", "contextWindow": 1050000, "contextTokens": 922000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-astra", "name": "(Wiro) GPT-6 Astra", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-luna", "name": "(Wiro) GPT-6 Luna", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) openai/gpt-6-sol", "name": "(Wiro) GPT-6 Sol", "contextWindow": 1050000, "maxTokens": 128000, "input": ["text", "image"] },
@@ -4229,7 +4243,6 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-8-flash
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
-(Wiro) google/gemini-4-argon
 (Wiro) google/gemini-4-carbon
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
@@ -4243,6 +4256,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
+(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
@@ -4251,6 +4265,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
 (Wiro) openai/gpt-6-2-sol
+(Wiro) openai/gpt-6-3-astra
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
@@ -4329,7 +4344,7 @@ That path is for macOS and Linux. On Windows the folder is
     { "name": "claude/fable-5-2", "context_limit": 1000000 },
     { "name": "openai/gpt-6-1-sol", "context_limit": 1050000 },
     { "name": "openai/gpt-5-5", "context_limit": 1050000 },
-    { "name": "google/gemini-4-argon", "context_limit": 1048576 },
+    { "name": "google/gemini-4-carbon", "context_limit": 1048576 },
     { "name": "google/gemini-3-8-flash", "context_limit": 1048576 },
     { "name": "xai/grok-4-5", "context_limit": 500000 },
     { "name": "xai/grok-4-1-fast", "context_limit": 2000000 },
@@ -4454,7 +4469,6 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-8-flash
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
-(Wiro) google/gemini-4-argon
 (Wiro) google/gemini-4-carbon
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
@@ -4468,6 +4482,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-5-2
 (Wiro) openai/gpt-5-4
 (Wiro) openai/gpt-5-4-mini
+(Wiro) openai/gpt-5-4-nano
 (Wiro) openai/gpt-5-5
 (Wiro) openai/gpt-5-6-luna
 (Wiro) openai/gpt-5-6-sol
@@ -4476,6 +4491,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) openai/gpt-6-1-terra
 (Wiro) openai/gpt-6-2-astra
 (Wiro) openai/gpt-6-2-sol
+(Wiro) openai/gpt-6-3-astra
 (Wiro) openai/gpt-6-astra
 (Wiro) openai/gpt-6-luna
 (Wiro) openai/gpt-6-sol
