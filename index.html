@@ -1800,6 +1800,7 @@ const response = await fetch(
                       <li><code>segments</code> is the authoritative ordered text/tool-call timeline.</li>
                       <li><code>finishreason</code> explains why generation stopped: <code>stop</code>, <code>tool_calls</code>, <code>length</code>, <code>content_filter</code>, or <code>error</code>. Handle <code>length</code>, <code>content_filter</code>, and <code>error</code> as non-normal model completion.</li>
                       <li><code>usage</code> contains normalized token and server-tool counters. <code>input_tokens</code> includes cache reads and cache writes; <code>output_tokens</code> includes reasoning; and <code>total_tokens</code> is exactly <code>input_tokens + output_tokens</code>. Therefore, do not add detail counters to the total. Optional <code>input_tokens_details</code> can include <code>cached_tokens</code>, <code>cache_write_tokens</code>, five-minute and one-hour cache-write subsets, and text/audio/image/video counters. Optional <code>output_tokens_details</code> can include reasoning, text/audio/image/video, and accepted/rejected prediction counters. Optional <code>server_tool_use</code> contains request counts rather than tokens. Providers omit unsupported counters. There is no cached-output counter because prompt caching applies to input context, not previously generated output. <code>usage</code> is informational and is used by protocol-compatible LLM responses; use the task-level <code>totalcost</code> for the actual billed amount.</li>
+                      <li><code>warnings</code> is present only when an input was changed so the model could read it: an array with one sentence per change, such as a long recording cut to its first minutes. It is never part of the answer.</li>
                     </ul>
                     <p>For a final <code>llm-tool-call</code> result, rely on <code>pexit: "0"</code> and require <code>finishreason</code>. Structured-output validation failures set a non-zero <code>pexit</code>.</p>
                     <pre><code>{
@@ -5398,6 +5399,11 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                             <td>Token reporting</td>
                             <td>Normalized token and server-tool counters. It may be omitted when the provider does not report usage. It is not the billed amount.</td>
                           </tr>
+                          <tr>
+                            <td><code>warnings</code></td>
+                            <td>Showing what changed in the inputs</td>
+                            <td>One sentence for each change made to an input so the model could read it, such as a long recording cut to its first minutes; each entry starts with <code>Warning: </code>. Present only when something was changed, and then not repeated in the answer. On a run sent with only <code>prompt</code> (no <code>messages</code>, <code>tools</code> or <code>response_format</code>), some models give the same sentence as the first line of the answer instead, and <code>warnings</code> is then absent.</td>
+                          </tr>
                         </tbody>
                       </table>
                     </div>
@@ -6093,6 +6099,11 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                             <td>Final normalized token/server-tool counters. Detail counters are already included in input/output totals.</td>
                           </tr>
                           <tr>
+                            <td><code>message.warnings</code></td>
+                            <td><code>array</code></td>
+                            <td>One sentence for each change made to an input so the model could read it. Absent when nothing was changed. It can arrive before the first text; when present, its sentences are not part of the answer. On a run sent with only <code>prompt</code> (no <code>messages</code>, <code>tools</code> or <code>response_format</code>), some models then send the same sentence as the first line of the answer, and later messages have no <code>warnings</code>.</td>
+                          </tr>
+                          <tr>
                             <td><code>message.isThinking</code></td>
                             <td><code>boolean</code></td>
                             <td>Whether the model is currently in a thinking phase.</td>
@@ -6397,6 +6408,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <li><code>usage</code> contains normalized token and server-tool counters. Input totals already include cache reads/writes; output totals already include reasoning. Do not add details to <code>total_tokens</code>, and use Task Detail <code>totalcost</code> for the billed amount.</li>
                     </ul>
                     <p>Inspect <code>finishreason</code> after completion so truncation and content filtering are not mistaken for a normal stop.</p>
+                    <p><code>message.warnings</code> is present only when an input was changed so the model could read it: an array with one sentence per change, such as a long recording cut to its first minutes. It can arrive before the first text; when present, its sentences are not part of the answer. On a run sent with only <code>prompt</code> (no <code>messages</code>, <code>tools</code> or <code>response_format</code>), some models then send the same sentence as the first line of the answer text, and later <code>task_output</code> messages have no <code>message.warnings</code>.</p>
 
                     <h3>Error Events</h3>
                     <p><code>task_error</code> is an interim diagnostic event, not a failure. It arrives while the task keeps running, usually because the model wrote to stderr. The stderr text is never exposed: <code>message</code> is an empty string, <code>success</code> stays <code>null</code>, and there is no <code>error</code> field. <code>task_error_full</code> has the same shape. Only <code>task_postprocess_end</code> reports the outcome:</p>

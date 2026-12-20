@@ -215,6 +215,9 @@ Inside that content:
   context, not previously generated output.
   `usage` is informational and is used by protocol-compatible LLM responses;
   use the task-level `totalcost` for the actual billed amount.
+- `warnings` is present only when an input was changed so the model could read
+  it: an array with one sentence per change, such as a long recording cut to
+  its first minutes. It is never part of the answer.
 
 For a final `llm-tool-call` result, rely on `pexit: "0"` and require
 `finishreason`. Structured-output validation failures set a non-zero `pexit`.

@@ -215,6 +215,9 @@ Direct Run LLM turns and tool calls:
   text/audio/image/video/reasoning/prediction details, and optional server-tool
   request counts. Detail counters must not be added to totals; `totalcost` is
   the billed amount.
+- `warnings` is present only when an input was changed so the model could read
+  it: one sentence per change, such as a long recording cut to its first
+  minutes. It is never part of the answer.
 - There is no `cached_output_tokens`: provider prompt caching applies to input
   context, not previously generated output.
 - Final structured validation failures use non-zero `pexit`.
