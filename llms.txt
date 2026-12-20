@@ -680,8 +680,11 @@ Errors:
   (same code).
 - Gateway-origin and upstream execution failures use HTTP 500, never 502.
   `completion_timeout` is 504: a completion still running after 40 minutes
-  (streamed requests too) is stopped and not billed. `provider_overloaded` is
-  503 (529 on Anthropic routes); `provider_unavailable`,
+  (streamed requests too). A non-streamed request, or a streamed one with no
+  output sent yet, is stopped and not billed; once a streamed answer has
+  started, the run finishes and is billed as usual, though the stream has
+  ended. `provider_overloaded` is 503 (529 on Anthropic routes);
+  `provider_unavailable`,
   `authentication_service_unavailable`, `pii_protection_unavailable` and
   `gateway_shutting_down` are 503.
   `gateway_shutting_down` means the gateway was restarting: a request that
