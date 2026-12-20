@@ -2716,6 +2716,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
+(Wiro) meta/muse-glimmer-1-5-30b
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
@@ -2916,6 +2917,7 @@ Model ID                                     Context
 (Wiro) google/gemini-4-neon                  1048576
 (Wiro) google/gemma-4-31b-it                  261120
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200
+(Wiro) meta/muse-glimmer-1-5-30b              408576
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840
 (Wiro) moonshot/kimi-k3-1-pro                1048576
@@ -3313,6 +3315,16 @@ extension required.
         "contextWindow": 53248,
         "maxInputTokens": 51200,
         "maxOutputTokens": 2048
+      },
+      {
+        "id": "meta/muse-glimmer-1-5-30b",
+        "name": "(Wiro) Muse Glimmer 1.5 30B",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "contextWindow": 409600,
+        "maxInputTokens": 344064,
+        "maxOutputTokens": 65536
       },
       {
         "id": "mistralai/mistral-7b-instruct-v0-3",
@@ -3803,11 +3815,12 @@ extension required.
   admits, and its answer comes on top: its `contextWindow` is `context_length`
   plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
   may answer with its whole window, so its two entries reserve 131,072 tokens
-  for the answer instead. Seven rows answer inside their window: the two Qwen4
+  for the answer instead. Eight rows answer inside their window: the two Qwen4
   35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
-  (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288) and
-  Inkling 2 Mini (368,640). Their `contextWindow` is that window, and their
-  `maxInputTokens` keeps `max_tokens` of it for the answer.
+  (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288),
+  Inkling 2 Mini (368,640) and Muse Glimmer 1.5 30B (409,600). Their
+  `contextWindow` is that window, and their `maxInputTokens` keeps `max_tokens`
+  of it for the answer.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
   model omits it, before any request reaches the gateway. Work it out from
@@ -3832,12 +3845,13 @@ extension required.
   dropped with it. Both count toward the limit. If even the question would be
   cut away entirely, the request is rejected with `context_length_exceeded` and
   nothing is charged. In a long prompt, put the question at the start, so a cut
-  takes the material after it rather than the question itself. Seven rows are
+  takes the material after it rather than the question itself. Eight rows are
   the exception: Gemma 4 31B (`google/gemma-4-31b-it`), Qwen3.8 27B Uncensored
   (`qwen/qwen3-8-27b-uncensored`), Ripple-65B Preview
   (`ricursiveai/ripple-65b-preview`), SenseNova Loop 9B
   (`sensenova/sensenova-loop-9b`), Inkling 2 Mini
-  (`thinkingmachines/inkling-2-mini`) and the two Qwen4 35B-A3B rows
+  (`thinkingmachines/inkling-2-mini`), Muse Glimmer 1.5 30B
+  (`meta/muse-glimmer-1-5-30b`) and the two Qwen4 35B-A3B rows
   (`qwen/qwen4-35b-a3b-uncensored`, `qwen/qwen4-35b-a3b-obliterated`). They
   still drop the oldest history messages, but they never cut the latest user
   message. A request that still does not fit is rejected with
@@ -3927,6 +3941,7 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-4-neon                  1048576       65536
 (Wiro) google/gemma-4-31b-it                  261120       16384
 (Wiro) meta-llama/llama-3-2-3b-instruct        51200        2048
+(Wiro) meta/muse-glimmer-1-5-30b              408576       65536
 (Wiro) mistralai/mistral-7b-instruct-v0-3      17408        2048
 (Wiro) mistralai/mistral-nemo-instruct-2407    35840        2048
 (Wiro) moonshot/kimi-k3-1-pro                1048576     1048576
@@ -4012,12 +4027,13 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
    its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
    `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
    `context_length` plus `max_tokens`, since its answer comes on top of the
-   input it admits. Seven rows answer inside their window instead: the two Qwen4
+   input it admits. Eight rows answer inside their window instead: the two Qwen4
    35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
-   (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288) and
-   Inkling 2 Mini (368,640). Their `contextWindow` is that window, and their
-   `contextTokens` keeps `max_tokens` of it for the answer. Leave them out and
-   OpenClaw assumes a 200,000-token window, 32,768 output tokens and text only.
+   (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288),
+   Inkling 2 Mini (368,640) and Muse Glimmer 1.5 30B (409,600). Their
+   `contextWindow` is that window, and their `contextTokens` keeps `max_tokens`
+   of it for the answer. Leave them out and OpenClaw assumes a 200,000-token
+   window, 32,768 output tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -4066,6 +4082,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) meta-llama/llama-3-2-3b-instruct", "name": "(Wiro) Llama 3.2 3B Instruct", "contextWindow": 53248, "contextTokens": 51200, "maxTokens": 2048, "input": ["text"] },
+          { "id": "(Wiro) meta/muse-glimmer-1-5-30b", "name": "(Wiro) Muse Glimmer 1.5 30B", "contextWindow": 409600, "contextTokens": 344064, "maxTokens": 65536, "input": ["text"] },
           { "id": "(Wiro) mistralai/mistral-7b-instruct-v0-3", "name": "(Wiro) Mistral 7B Instruct v0.3", "contextWindow": 19456, "contextTokens": 17408, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) mistralai/mistral-nemo-instruct-2407", "name": "(Wiro) Mistral Nemo Instruct", "contextWindow": 37888, "contextTokens": 35840, "maxTokens": 2048, "input": ["text"] },
           { "id": "(Wiro) moonshot/kimi-k3-1-pro", "name": "(Wiro) Kimi K3.1 Pro", "contextWindow": 1048576, "maxTokens": 1048576, "input": ["text", "image"] },
@@ -4218,6 +4235,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
+(Wiro) meta/muse-glimmer-1-5-30b
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
@@ -4442,6 +4460,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
 (Wiro) meta-llama/llama-3-2-3b-instruct
+(Wiro) meta/muse-glimmer-1-5-30b
 (Wiro) mistralai/mistral-7b-instruct-v0-3
 (Wiro) mistralai/mistral-nemo-instruct-2407
 (Wiro) moonshot/kimi-k3-1-pro
