@@ -43,7 +43,7 @@ Every model has its own set of input parameters. Use the `/Tool/Detail` endpoint
 | `range` | Numeric value (slider) | `width`, `height`, `scale`, `strength` |
 | `fileinput` | Single file upload (1 file or 1 URL) | `inputImage`, `inputAudio` |
 | `multifileinput` | Multiple files (up to N files/URLs) | `inputDocumentMultiple` |
-| `combinefileinput` | Up to N entries (files, URLs, or mixed) | `inputImageClothes` |
+| `combinefileinput` | Up to N entries (files, URLs, or mixed) | `inputImageClothes`, `inputAll` |
 
 ## JSON vs Multipart
 
