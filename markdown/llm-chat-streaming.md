@@ -53,6 +53,44 @@ Wiro keeps a session's history for 30 days. Messages older than that are
 deleted, so a conversation continued after 30 days builds only on its newer
 messages.
 
+## Files
+
+An LLM takes its files in one field, `inputAll`, shown as Input Files on the
+model's page: documents (PDF, Word, PowerPoint, Excel, Jupyter notebooks, plain
+text, Markdown and CSV) and, on the models that read them, pictures, video and
+audio. The model's page lists the file types it reads and how many files one run
+takes. RAG Chat and its website, YouTube and GitHub versions are the exception:
+each takes its source in its own field, shown on its page.
+
+`inputAll` is a `combinefileinput`: links go straight in the field, as an array
+in a JSON request, and files in a multipart request, where one field can mix
+files and links (see [Model Parameters](/docs/model-parameters)).
+
+```json
+// JSON: links to the files
+{
+  "prompt": "Summarize the report and describe the chart in the picture.",
+  "inputAll": [
+    "https://example.com/q4-report.pdf",
+    "https://example.com/chart.png"
+  ]
+}
+```
+
+```bash
+# Multipart: files from disk
+curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -F "prompt=Summarize the report and describe the chart in the picture." \
+  -F "inputAll=@q4-report.pdf" \
+  -F "inputAll=@chart.png"
+```
+
+> Requests built on a model's earlier file fields, such as `inputImage`,
+> `inputVideo` or `inputDocument`, keep working: those fields are still
+> accepted, they are just no longer shown on the model's page. New integrations
+> should send `inputAll`.
+
 ## Ordered Output Segments
 
 LLM output is an ordered timeline with up to four segment types:
