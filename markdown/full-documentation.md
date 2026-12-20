@@ -5940,13 +5940,17 @@ Common codes include `invalid_model`, `model_not_found`,
 and `invalid_file_response`.
 
 `completion_timeout` means the model was still running when the gateway's
-40-minute limit ran out; the limit applies to streamed requests too. The run is
-stopped and is not billed. A streamed request ends with the error event above,
-and Anthropic routes report type `timeout_error`. When an answer can take
-longer, ask for a shorter one with a lower `max_tokens`, `max_completion_tokens`
-or `max_output_tokens`, or split the work across requests. A Wiro-hosted
-model does not run into this limit: it stops writing a few minutes before it
-and returns what it has written with finish reason `length`, billed as usual.
+40-minute limit ran out; the limit applies to streamed requests too. A streamed
+request ends with the error event above, and Anthropic routes report type
+`timeout_error`. A non-streamed request, or a streamed one that had not sent any
+output yet, is stopped and is not billed. Once a streamed request has sent part
+of its answer (text, reasoning or a tool call), the run is billed as usual: the
+model finishes it, but the stream has ended and the rest is not sent. When an
+answer can take longer, ask for a shorter one with a lower `max_tokens`,
+`max_completion_tokens` or `max_output_tokens`, or split the work across
+requests. A Wiro-hosted model does not run into this limit: it stops writing a
+few minutes before it and returns what it has written with finish reason
+`length`, billed as usual.
 
 A non-streamed request that is still running after 60 seconds gets its HTTP
 `200` headers early, then a newline every 15 seconds, so proxies do not close
