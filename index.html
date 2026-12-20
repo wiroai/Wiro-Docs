@@ -1844,7 +1844,7 @@ const response = await fetch(
   "session_id": "weather-session-1"
 }</code></pre>
                     <h3>Stateful turn continuation</h3>
-                    <p>A chat continues through its <code>session_id</code>. After a turn that ended with an answer, run the same model again with the same <code>session_id</code> and the next <code>prompt</code>. Wiro keeps the earlier turns of the session; some chat models also need the same <code>user_id</code> on every turn (see <a href="/docs/llm-chat-streaming" class="docs-link">LLM &amp; Chat Streaming</a>). Send the same <code>session_id</code> on every turn, the first one included, and leave <code>previousTaskToken</code> out.</p>
+                    <p>A chat continues through its <code>session_id</code>. After a turn that ended with an answer, run the same model again with the same <code>session_id</code> and the next <code>prompt</code>. Wiro keeps the earlier turns of the session for 30 days; some chat models also need the same <code>user_id</code> on every turn (see <a href="/docs/llm-chat-streaming" class="docs-link">LLM &amp; Chat Streaming</a>). Send the same <code>session_id</code> on every turn, the first one included, and leave <code>previousTaskToken</code> out.</p>
                     <pre><code>{
   "prompt": "Give me one concrete example.",
   "session_id": "weather-session-1"
@@ -5978,7 +5978,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <div class="info-callout">
                       <p><code>session_id</code> is optional on a first turn but required when continuing with <code>previousTaskToken</code>. Reuse the same <code>session_id</code> value on continuation. The value may contain up to 256 UTF-8 bytes; a UUID is allowed but not required.</p>
                     </div>
-                    <p>Wiro keeps a session's history for 90 days. Messages older than that are deleted, so a conversation continued after 90 days builds only on its newer messages.</p>
+                    <p>Wiro keeps a session's history for 30 days. Messages older than that are deleted, so a conversation continued after 30 days builds only on its newer messages.</p>
                   </section>
 
                   <section id="llm-thinking-answer">

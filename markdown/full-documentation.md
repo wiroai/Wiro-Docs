@@ -2006,8 +2006,8 @@ JSON contract set on the first turn still holds after the tool round-trip.
 
 A chat continues through its `session_id`. After a turn that ended with an
 answer, run the same model again with the same `session_id` and the next
-`prompt`. Wiro keeps the earlier turns of the session; some chat models also
-need the same `user_id` on every turn (see
+`prompt`. Wiro keeps the earlier turns of the session for 30 days; some chat
+models also need the same `user_id` on every turn (see
 [LLM & Chat Streaming](/docs/llm-chat-streaming)). Send the same `session_id`
 on every turn, the first one included, and leave `previousTaskToken` out.
 
@@ -7023,8 +7023,8 @@ Wiro maintains conversation history per session. Send the same `session_id` toge
 `previousTaskToken`. Reuse the same `session_id` value on continuation. The
 value may contain up to 256 UTF-8 bytes; a UUID is allowed but not required.
 
-Wiro keeps a session's history for 90 days. Messages older than that are
-deleted, so a conversation continued after 90 days builds only on its newer
+Wiro keeps a session's history for 30 days. Messages older than that are
+deleted, so a conversation continued after 30 days builds only on its newer
 messages.
 
 ## Ordered Output Segments
