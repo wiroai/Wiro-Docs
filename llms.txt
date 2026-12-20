@@ -352,15 +352,7 @@ whose runtime cannot constrain decoding can promise a valid JSON document but
 nothing about the schema, so it declares `json_object` alone.
 `strict_json_schema` is separate again.
 OpenRouter `architecture.input_modalities` represents canonical `document` as
-`file`. Canonical input modalities are `text`, `image`, `video` and
-`document`. Wiro-hosted models list `image` and `video` only where they read
-them: Muse Glimmer 1.5 30B, Inkling 2 Mini and SenseNova Loop 9B take up to 10
-pictures in the latest message, and Muse Glimmer 1.5 30B also one video, sent
-on Chat as a `video_url` part (public HTTPS or a `data:video/mp4;base64,` URL;
-MP4, QuickTime or WebM). More than that is HTTP 400 `media_limit_exceeded`,
-naming the limit, before any run. Such a model reads the pictures of the
-current turn, everything after its last answer; earlier ones reach it as a
-short placeholder.
+`file`.
 Capabilities are model-specific. The authenticated list contains only models
 verified with `llm-tool-call` (it is not filtered by Model Access rules). Other
 LLMs are not advertised there but may still be addressed explicitly through a
