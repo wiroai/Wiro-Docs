@@ -2406,8 +2406,8 @@ Models with tiered rates expose those exact bands in `x_wiro.pricing_tiers`.
 Pricing and context fields can be `null` when the catalog has no value for
 them. `pricing` is `null` for models that are not billed at a fixed token
 rate: Wiro-hosted models are billed by processing time, and models whose
-`x_wiro.pricing_source.basis` is `provider-reported-usd-ticks` are billed at
-the cost the provider reports for each call. Every response still carries
+`x_wiro.pricing_source.basis` is `provider-reported-usd-ticks` are billed
+from the cost the provider reports for each call. Every response still carries
 its billed amount in `usage.cost`.
 
 `top_provider.min_completion_tokens` and `min_tokens` are the smallest output
