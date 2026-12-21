@@ -11678,7 +11678,7 @@ A personal account's limits email the account. A team's limits email the team's 
 - **Personal account**: its owner
 - **Team**: a team admin or the organization owner. The person who created the team is one of its admins
 
-Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
+Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see [`/SpendLimit/Usage`](#spend-limit-usage)). A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
 
 ### Changing Limits With the API
 
@@ -11976,11 +11976,13 @@ Removes a spend limit from the call's workspace. The people who can change limit
 
 ## **POST** /SpendLimit/Usage
 
-Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key.
+Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent, and on request where it went by model, for the whole workspace or one team member. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `period` | string | No | `"month"` or `"day"`. Default: `"month"` |
+| `breakdown` | boolean | No | `true` adds `usage.breakdown`: where the period's spending went, by surface and by model. In a team, the whole team's needs a team admin or the organization owner: anyone else gets `breakdown: null`, and reads their own with `member` |
+| `member` | string | No | A team member's uuid: `usage.breakdown` is that member's (`breakdown` is then not needed). A member can read their own; another member's needs a team admin or the organization owner. On a personal account, only your own uuid, which means the whole account |
 
 ```json
 // Response
@@ -12031,6 +12033,67 @@ Returns what the call's workspace has spent this month or today, in total and by
 | `usage.projects` | Spending per API key, with the project's name as `label` |
 | `usage.agents` | Spending per deployed agent, with the agent's title as `label` |
 | `heldusd` in a row of `usage.surfaces`, `usage.members`, `usage.projects` or `usage.agents` | What work in progress holds for that row, present only when it holds something. A member, API key or agent whose only spending so far is held work is listed with `spentusd` `0` |
+
+### Where the Spending Went
+
+With `breakdown: true` the answer also says where the period's spending went, by surface and by model, and with `member` where one team member's went. A member reads their own. Another member's, and the whole team's, take a team admin or the organization owner: in a team of two, the team's by model would show the other member's. The breakdown can be up to five minutes old, so it can trail the totals by that much.
+
+```json
+// Request: where one member's spending went this month
+{ "period": "month", "member": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61" }
+```
+
+```json
+// Response: usage.breakdown, beside the fields above
+{
+  "useruuid": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61",
+  "label": "Jane Doe",
+  "spentusd": 120.5,
+  "surfaces": [
+    { "surface": "api", "label": "the API", "spentusd": 96.1 },
+    { "surface": "agent", "label": "agents", "spentusd": 20 },
+    { "surface": "web", "label": "the dashboard", "spentusd": 4.4 }
+  ],
+  "models": [
+    {
+      "modelid": "1681",
+      "title": "GPT-5.2 AI Model",
+      "slugowner": "openai",
+      "slugproject": "gpt-5.2",
+      "cleanslugowner": "openai",
+      "cleanslugproject": "gpt-5-2",
+      "spentusd": 61.3
+    },
+    {
+      "modelid": "1562",
+      "title": "Nano Banana API: Create Mobile & Web Apps with Nano Banana",
+      "slugowner": "google",
+      "slugproject": "nano-banana",
+      "cleanslugowner": "google",
+      "cleanslugproject": "nano-banana",
+      "spentusd": 39.2
+    }
+  ],
+  "nomodelusd": 20,
+  "restusd": 0
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `usage.breakdown` | Present when `breakdown` or `member` is sent. `null` when a team member who is not a team admin or the organization owner asks for the whole team's |
+| `usage.breakdown.useruuid`, `usage.breakdown.label` | The member and their name; both `null` for the whole workspace. `label` is also `null` for someone no longer in the team |
+| `usage.breakdown.spentusd` | What was spent in the period, in USD. What work in progress holds is not in the breakdown |
+| `usage.breakdown.surfaces` | The surfaces that spent something, biggest first, with their label |
+| `usage.breakdown.models` | The models that spent something, biggest first: the first 50, with the model's id, title and slugs. The names are `null` when they could not be read |
+| `usage.breakdown.nomodelusd` | What was spent on no model, such as agent plans |
+| `usage.breakdown.restusd` | What the models after the first 50 spent |
+
+| Error | When |
+|-------|------|
+| `member must be a person's uuid.` | `member` is not a uuid |
+| `Only a team admin or the organization owner can see where another member's spending went.` | In a team, `member` names someone else and the caller is not a team admin or the organization owner |
+| `A personal account has no members.` | On a personal account, `member` is not your own uuid |
 
 An agent plan's automatic renewal counts in `totalusd`, in the `agent` row of `usage.surfaces` and, in a team, in the row of the member who bought the plan, but in no row of `usage.projects` or `usage.agents`, so those rows can add up to less than `totalusd`. An agent's row counts what its own limit counts, so it also holds the AI usage its plan covered, which is not in `totalusd`: the plan payment already is.
 
@@ -35673,7 +35736,7 @@ Spend limits are not a team setting: they work the same way for a personal accou
 
 ## Tracking Team Spending
 
-What the team has spent this month or today, by member, API key, surface and agent, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
+What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
 `/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
 
