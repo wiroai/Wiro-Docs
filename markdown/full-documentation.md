@@ -7126,8 +7126,9 @@ each takes its source in its own field, shown on its page.
 in a JSON request, and files in a multipart request, where one field can mix
 files and links (see [Model Parameters](/docs/model-parameters)).
 
+With links, in a JSON request:
+
 ```json
-// JSON: links to the files
 {
   "prompt": "Summarize the report and describe the chart in the picture.",
   "inputAll": [
@@ -7137,8 +7138,9 @@ files and links (see [Model Parameters](/docs/model-parameters)).
 }
 ```
 
+With files from disk, in a multipart request:
+
 ```bash
-# Multipart: files from disk
 curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
   -H "x-api-key: YOUR_API_KEY" \
   -F "prompt=Summarize the report and describe the chart in the picture." \
