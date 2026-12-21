@@ -6049,16 +6049,16 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <h2>Files</h2>
                     <p>An LLM takes its files in one field, <code>inputAll</code>, shown as Input Files on the model's page: documents (PDF, Word, PowerPoint, Excel, Jupyter notebooks, plain text, Markdown and CSV) and, on the models that read them, pictures, video and audio. The model's page lists the file types it reads and how many files one run takes. RAG Chat and its website, YouTube and GitHub versions are the exception: each takes its source in its own field, shown on its page.</p>
                     <p><code>inputAll</code> is a <code>combinefileinput</code>: links go straight in the field, as an array in a JSON request, and files in a multipart request, where one field can mix files and links (see <a href="/docs/model-parameters" class="docs-link">Model Parameters</a>).</p>
-                    <pre><code>// JSON: links to the files
-{
+                    <p>With links, in a JSON request:</p>
+                    <pre><code>{
   "prompt": "Summarize the report and describe the chart in the picture.",
   "inputAll": [
     "https://example.com/q4-report.pdf",
     "https://example.com/chart.png"
   ]
 }</code></pre>
-                    <pre><code># Multipart: files from disk
-curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
+                    <p>With files from disk, in a multipart request:</p>
+                    <pre><code>curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
   -H "x-api-key: YOUR_API_KEY" \
   -F "prompt=Summarize the report and describe the chart in the picture." \
   -F "inputAll=@q4-report.pdf" \
