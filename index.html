@@ -9259,7 +9259,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><strong>Personal account</strong>: its owner</li>
                       <li><strong>Team</strong>: a team admin or the organization owner. The person who created the team is one of its admins</li>
                     </ul>
-                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the <code>/SpendLimit</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
+                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see <a href="#spend-limit-usage"><code>/SpendLimit/Usage</code></a>). A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the <code>/SpendLimit</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 
                     <h3 id="changing-limits-with-the-api">Changing Limits With the API</h3>
                     <p><code>/SpendLimit/Set</code>, <code>/SpendLimit/Remove</code> and <code>/SpendLimit/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:</p>
@@ -9797,7 +9797,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Usage
                     </h2>
-                    <p>Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key.</p>
+                    <p>Returns what the call's workspace has spent this month or today, in total and by surface, member, API key and agent, and on request where it went by model, for the whole workspace or one team member. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected. Any team member can call it, and it works with a Full Access or Run Access API key.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -9816,6 +9816,18 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>string</td>
                               <td>No</td>
                               <td><code>"month"</code> or <code>"day"</code>. Default: <code>"month"</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>breakdown</code></td>
+                              <td>boolean</td>
+                              <td>No</td>
+                              <td><code>true</code> adds <code>usage.breakdown</code>: where the period's spending went, by surface and by model. In a team, the whole team's needs a team admin or the organization owner: anyone else gets <code>breakdown: null</code>, and reads their own with <code>member</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>member</code></td>
+                              <td>string</td>
+                              <td>No</td>
+                              <td>A team member's uuid: <code>usage.breakdown</code> is that member's (<code>breakdown</code> is then not needed). A member can read their own; another member's needs a team admin or the organization owner. On a personal account, only your own uuid, which means the whole account</td>
                             </tr>
                           </tbody>
                         </table>
@@ -9903,6 +9915,113 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>heldusd</code> in a row of <code>usage.surfaces</code>, <code>usage.members</code>, <code>usage.projects</code> or <code>usage.agents</code></td>
                               <td>What work in progress holds for that row, present only when it holds something. A member, API key or agent whose only spending so far is held work is listed with <code>spentusd</code> <code>0</code></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <h3>Where the Spending Went</h3>
+                    <p>With <code>breakdown: true</code> the answer also says where the period's spending went, by surface and by model, and with <code>member</code> where one team member's went. A member reads their own. Another member's, and the whole team's, take a team admin or the organization owner: in a team of two, the team's by model would show the other member's. The breakdown can be up to five minutes old, so it can trail the totals by that much.</p>
+                    <p>For example, where one member's spending went this month:</p>
+                    <pre><code class="language-json">{ "period": "month", "member": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61" }</code></pre>
+                    <p>In the response, <code>usage.breakdown</code> sits beside the fields above:</p>
+                    <pre><code class="language-json">{
+  "useruuid": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61",
+  "label": "Jane Doe",
+  "spentusd": 120.5,
+  "surfaces": [
+    { "surface": "api", "label": "the API", "spentusd": 96.1 },
+    { "surface": "agent", "label": "agents", "spentusd": 20 },
+    { "surface": "web", "label": "the dashboard", "spentusd": 4.4 }
+  ],
+  "models": [
+    {
+      "modelid": "1681",
+      "title": "GPT-5.2 AI Model",
+      "slugowner": "openai",
+      "slugproject": "gpt-5.2",
+      "cleanslugowner": "openai",
+      "cleanslugproject": "gpt-5-2",
+      "spentusd": 61.3
+    },
+    {
+      "modelid": "1562",
+      "title": "Nano Banana API: Create Mobile &amp; Web Apps with Nano Banana",
+      "slugowner": "google",
+      "slugproject": "nano-banana",
+      "cleanslugowner": "google",
+      "cleanslugproject": "nano-banana",
+      "spentusd": 39.2
+    }
+  ],
+  "nomodelusd": 20,
+  "restusd": 0
+}</code></pre>
+
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Field</th>
+                              <th>Description</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>usage.breakdown</code></td>
+                              <td>Present when <code>breakdown</code> or <code>member</code> is sent. <code>null</code> when a team member who is not a team admin or the organization owner asks for the whole team's</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.useruuid</code>, <code>usage.breakdown.label</code></td>
+                              <td>The member and their name; both <code>null</code> for the whole workspace. <code>label</code> is also <code>null</code> for someone no longer in the team</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.spentusd</code></td>
+                              <td>What was spent in the period, in USD. What work in progress holds is not in the breakdown</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.surfaces</code></td>
+                              <td>The surfaces that spent something, biggest first, with their label</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.models</code></td>
+                              <td>The models that spent something, biggest first: the first 50, with the model's id, title and slugs. The names are <code>null</code> when they could not be read</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.nomodelusd</code></td>
+                              <td>What was spent on no model, such as agent plans</td>
+                            </tr>
+                            <tr>
+                              <td><code>usage.breakdown.restusd</code></td>
+                              <td>What the models after the first 50 spent</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Error</th>
+                              <th>When</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>member must be a person's uuid.</code></td>
+                              <td><code>member</code> is not a uuid</td>
+                            </tr>
+                            <tr>
+                              <td><code>Only a team admin or the organization owner can see where another member's spending went.</code></td>
+                              <td>In a team, <code>member</code> names someone else and the caller is not a team admin or the organization owner</td>
+                            </tr>
+                            <tr>
+                              <td><code>A personal account has no members.</code></td>
+                              <td>On a personal account, <code>member</code> is not your own uuid</td>
                             </tr>
                           </tbody>
                         </table>
@@ -44347,7 +44466,7 @@ Organization (created by you)
 
                   <section id="spending-tracking">
                     <h2>Tracking Team Spending</h2>
-                    <p>What the team has spent this month or today, by member, API key, surface and agent, comes from <a href="/docs/spend-limits#spend-limit-usage"><code>/SpendLimit/Usage</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
+                    <p>What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from <a href="/docs/spend-limits#spend-limit-usage"><code>/SpendLimit/Usage</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
                     <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
                   </section>
 
