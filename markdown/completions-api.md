@@ -2490,12 +2490,13 @@ Before each request:
    `max_tokens` are not repeated there.
 3. Check `capabilities.input_modalities` for canonical `text`, `image`,
    `video`, or `document`. OpenRouter-style `architecture.input_modalities`
-   represents documents as `file`. A Wiro-hosted model lists the kinds of file
-   it reads, and its limits hold for the whole request, earlier turns
-   included: Muse Glimmer 1.5 30B, Inkling 2 Mini and SenseNova Loop 9B read up
-   to 10 pictures, Muse Glimmer 1.5 30B also one video, and one that lists
-   `document` reads PDF, DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files, up to
-   50 files in all.
+   represents documents as `file`. A model that lists `document` reads PDF,
+   DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files. A Wiro-hosted model's limits
+   hold for the whole request, earlier turns included: Muse Glimmer 1.5 30B,
+   Inkling 2 Mini and SenseNova Loop 9B read up to 10 pictures, Muse Glimmer
+   1.5 30B also one video, and one that lists `document` up to 50 files in all.
+   Any other model reads as many Word, PowerPoint, Excel and notebook files in
+   one request as the Input Files field on its page takes, from 10 to 50.
 4. Check `capabilities.output`, `function_tools`, `custom_tools`,
    `structured_outputs`, `structured_output_modes`, `strict_json_schema`, and
    `generation_controls`.
@@ -2678,13 +2679,38 @@ For example, OpenAI Responses image input can use
 input uses `{ "type": "file", "file_id": "file-..." }` inside its `source`
 object. Before Run, the gateway verifies project ownership and MIME type, then
 replaces the Wiro file ID with its existing public URL. Image references accept
-GIF, JPEG, PNG, or WebP; document references accept PDF or plain text. Invalid
-MIME combinations return `invalid_media_type` before model execution.
+GIF, JPEG, PNG, or WebP; document references accept PDF, DOCX, PPTX, XLSX,
+IPYNB, TXT, MD and CSV files. Invalid MIME combinations return
+`invalid_media_type` before model execution.
 
 Public HTTPS URLs and validated data/base64 content remain available when the
 model advertises the corresponding modality. A Wiro `file-...` ID is not a
 provider file ID and is never forwarded to OpenAI, Anthropic, xAI, or another
 provider.
+
+A document is a `file` part on Chat Completions, an `input_file` part on
+Responses and a `document` block on Anthropic Messages. Send its name with it
+(`filename`, or `title` on Messages): the name decides the type when the media
+type does not. A Chat Completions message with a Word file:
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "Summarize this report." },
+    {
+      "type": "file",
+      "file": {
+        "filename": "report.docx",
+        "file_data": "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,UEsDBBQ..."
+      }
+    }
+  ]
+}
+```
+
+A Word, PowerPoint, Excel or notebook file goes in a user message: a tool result
+cannot carry one.
 
 ## OpenAI Chat Completions
 
@@ -3558,8 +3584,8 @@ gets the same code with `does not support image input`,
 `does not support video input` or `does not support document input`; one in an
 earlier turn reaches the model as a short placeholder instead.
 `media_limit_exceeded` (HTTP `400`) means the latest message carries more
-pictures, videos or files than a Wiro-hosted model reads in one request, and
-the message names the limit, as in
+pictures, videos or files than the model reads in one request, and the message
+names the limit, as in
 `reads at most 1 video in one request, and this turn has 2`. Both are refused
 before any run, so nothing is billed.
 
