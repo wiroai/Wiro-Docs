@@ -59,8 +59,7 @@ An LLM takes its files in one field, `inputAll`, shown as Input Files on the
 model's page: documents (PDF, Word, PowerPoint, Excel, Jupyter notebooks, plain
 text, Markdown and CSV) and, on the models that read them, pictures, video and
 audio. The model's page lists the file types it reads and how many files one run
-takes. RAG Chat and its website, YouTube and GitHub versions are the exception:
-each takes its source in its own field, shown on its page.
+takes.
 
 `inputAll` is a `combinefileinput`: links go straight in the field, as an array
 in a JSON request, and files in a multipart request, where one field can mix

@@ -7119,8 +7119,7 @@ An LLM takes its files in one field, `inputAll`, shown as Input Files on the
 model's page: documents (PDF, Word, PowerPoint, Excel, Jupyter notebooks, plain
 text, Markdown and CSV) and, on the models that read them, pictures, video and
 audio. The model's page lists the file types it reads and how many files one run
-takes. RAG Chat and its website, YouTube and GitHub versions are the exception:
-each takes its source in its own field, shown on its page.
+takes.
 
 `inputAll` is a `combinefileinput`: links go straight in the field, as an array
 in a JSON request, and files in a multipart request, where one field can mix
@@ -15677,7 +15676,7 @@ Pick a model from a searchable list and its inputs load into the node with their
 | Image Generation | Text-to-image, style transfer | GPT Image 2.6 Sunburst, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
 | Image Editing | Try-on, face swap, background removal | Virtual Try-On, Face Swap, Prompt-based Editing, Style Transfer |
 | Audio & Speech | TTS, STT, voice clone, music | ElevenLabs TTS, Gemini TTS, Whisper STT, Voice Clone |
-| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2, RAG Chat |
+| LLM Chat | Chat completion, document Q&A | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2 |
 | 3D Generation | Image/text to 3D | Trellis 2, Hunyuan3D 2.1 |
 | Translation | Multi-language with image support | Gemma-based (4B, 12B, 27B) |
 | E-Commerce | Product photos, ads, templates | Product Photoshoot, Shopify Templates, UGC Creator |

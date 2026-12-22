@@ -24,7 +24,7 @@ Pick a model from a searchable list and its inputs load into the node with their
 | Image Generation | Text-to-image, style transfer | GPT Image 2.6 Sunburst, Flux 2 Pro, Seedream, Nano Banana, Qwen Image |
 | Image Editing | Try-on, face swap, background removal | Virtual Try-On, Face Swap, Prompt-based Editing, Style Transfer |
 | Audio & Speech | TTS, STT, voice clone, music | ElevenLabs TTS, Gemini TTS, Whisper STT, Voice Clone |
-| LLM Chat | Chat completion, RAG | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2, RAG Chat |
+| LLM Chat | Chat completion, document Q&A | GPT-5.2, GPT-6.1 Terra, Gemini 3, Claude Fable 5.2 |
 | 3D Generation | Image/text to 3D | Trellis 2, Hunyuan3D 2.1 |
 | Translation | Multi-language with image support | Gemma-based (4B, 12B, 27B) |
 | E-Commerce | Product photos, ads, templates | Product Photoshoot, Shopify Templates, UGC Creator |
