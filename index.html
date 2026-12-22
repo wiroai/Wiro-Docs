@@ -1512,7 +1512,7 @@
                           <tr>
                             <td><code>pricechanges[].prices</code></td>
                             <td><code>array</code></td>
-                            <td>Each price that changes: <code>inputs</code> (the settings it is for, as in <code>dynamicprice</code>; <code>{}</code> for a model with one price), <code>priceMethod</code> (see <a href="/docs/pricing" class="docs-link">Pricing</a>), <code>from</code> and <code>to</code> (each with <code>price</code> and, on a price per output megapixel, <code>priceExtra</code> and <code>priceInput</code>), and <code>note</code>, the option's new note (<code>""</code> when the change clears it), only when the change edits it. A model priced by run time has one row with <code>priceMethod</code> <code>per-run-second</code>.</td>
+                            <td>Each price that changes: <code>inputs</code> (the settings it is for, as in <code>dynamicprice</code>; <code>{}</code> for a model with one price), <code>priceMethod</code> (see <a href="/docs/pricing" class="docs-link">Pricing</a>), <code>from</code> and <code>to</code> (each with <code>price</code> and, where the price has them, <code>priceExtra</code> and <code>priceInput</code>), and <code>note</code>, the option's new note (<code>""</code> when the change clears it), only when the change edits it. A model priced by run time has one row with <code>priceMethod</code> <code>per-run-second</code>.</td>
                           </tr>
                           <tr>
                             <td><code>pricechanges[].rates</code></td>
@@ -8630,7 +8630,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><strong>Per Output File</strong></td>
                           <td><code>per-output-file</code></td>
-                          <td>Cost per output file generated. Multiple files = pay per file. No output = base price charged once.</td>
+                          <td>Cost per output file generated. Multiple files = pay per file. No output = pay for one file. Can include per-input-image costs (<code>priceInput</code>), added to the price of every output file.</td>
                         </tr>
                         <tr>
                           <td><strong>Per Input and Output Token</strong></td>
@@ -8753,7 +8753,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>priceInput</code></td>
                           <td>number (optional)</td>
-                          <td>Per-input cost. Used by <code>per-output-megapixel</code>: each input image incurs this cost per 1MP tier.</td>
+                          <td>Per-input cost. Used by <code>per-output-megapixel</code>: each input image incurs this cost per 1MP tier. Used by <code>per-output-file</code>: each input image adds this amount to the price of every output file (see <a href="#pricing-input-images" class="docs-link">the example</a>).</td>
                         </tr>
                         <tr>
                           <td><code>maxSeconds</code></td>
@@ -8813,6 +8813,26 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>An image generation model with a flat rate:</p>
                     <pre><code class="language-json">[{ "inputs": {}, "price": 0.03, "priceMethod": "per-run" }]</code></pre>
                     <p>This means every run costs $0.03, regardless of parameters.</p>
+
+                    <h3 id="pricing-input-images">Example: Per Output File with Input Images</h3>
+                    <p>An image editing model that charges for each output file, with a price for each input image on top:</p>
+                    <pre><code class="language-json">[
+  {
+    "inputs": {},
+    "price": 0.02,
+    "priceInput": 0.01,
+    "priceMethod": "per-output-file"
+  }
+]</code></pre>
+                    <p>Each input image adds $0.01 to every output file. The cost is calculated as:</p>
+                    <pre><code>totalcost = output_files × (price + input_images × priceInput)</code></pre>
+                    <p>A run with 2 input images and 3 output files costs 3 × ($0.02 + 2 × $0.01) = $0.12.</p>
+                    <ul>
+                      <li><strong>Output files</strong>: the files the run makes. A run that makes none is charged for one. To know the price before the run, use the number of files you ask for, such as the model's <code>samples</code> or <code>n</code> parameter. <code>maxImages</code> is an upper limit: the model may make fewer.</li>
+                      <li><strong>Input images</strong>: the images you send in <code>inputImage</code>, <code>inputImageUrl</code>, <code>inputImageMultiple</code> and <code>inputImageUrlMultiple</code>, added up. Each item in an array is one image, and so is each URL in a comma-separated list. The same image sent twice counts twice, and an empty item isn't counted.</li>
+                      <li><strong>Not counted</strong>: a mask (<code>inputImageMask</code>) and a markup (<code>inputImageMarkup</code>).</li>
+                    </ul>
+                    <p>On a price per output file, <code>priceInput</code> needs no <code>QUANTITY</code> value in <code>inputs</code>: the entry is picked as usual, and every input image is then counted.</p>
                   </section>
 
                   <section id="pricing-fallback">
@@ -15573,6 +15593,7 @@ import type {
 <li><code>requiredinputs</code> lists the Start fields a run must be given: the ones used by the End node or by a step leading to it that have no saved value and no default. An empty array means a run needs no input. Read this list to decide what to ask for; a field's <code>required</code> flag in <code>schema.input</code> doesn't decide it. On a protected workflow from another workspace, a run doesn't use the creator's saved values, so only a default takes a field off the list.</li>
 <li>A workflow from your workspace, or one published in the gallery, can be read. A private workflow of another workspace answers <code>This workflow does not belong to your current workspace.</code> or <code>You don't have any permission for this action.</code>, and a clone can only be read by its owner's workspace.</li>
 <li>A protected workflow read from outside its owner's workspace comes back with its steps removed: <code>contents</code> keeps only the Start fields and the End node, and <code>estimatedcost</code> gives an estimate of one run, <code>{ "type": "estimated", "value": 0.42 }</code> (<code>"unavailable"</code> with <code>value: null</code> when it cannot be estimated).</li>
+<li><code>estimatedcost</code> also has <code>details</code>: entries that explain the estimate. A Start field whose input images add to the price of a step has an entry with <code>code</code> <code>start-field</code> and <code>unit</code> <code>input-image</code>. Its <code>startfield</code> is the field's key, <code>rate</code> is what each image adds to that step's price (in US dollars, for all the files the step makes), <code>defaultlength</code> is how many of the field's images the estimate counts, and <code>amount</code> is the step's price in the estimate.</li>
 <li><code>rejectreason</code> is present only for the workflow's own workspace: on a rejected workflow it says why.</li>
 <li>A deleted or unknown workflow answers <code>Workflow not found</code>.</li>
 </ul>
