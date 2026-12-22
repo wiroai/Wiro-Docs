@@ -2314,6 +2314,7 @@ data: {
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -2464,6 +2465,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
 (Wiro) google/gemini-4-carbon                1048576
+(Wiro) google/gemini-4-helium                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
 (Wiro) google/gemma-4-31b-it                  261120
@@ -2823,6 +2825,16 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
       {
         "id": "google/gemini-4-carbon",
         "name": "(Wiro) Gemini 4 Carbon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-helium",
+        "name": "(Wiro) Gemini 4 Helium",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -3449,6 +3461,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
 (Wiro) google/gemini-4-carbon                1048576       65536
+(Wiro) google/gemini-4-helium                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
 (Wiro) google/gemma-4-31b-it                  261120       16384
@@ -3568,6 +3581,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-flash&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3 Flash&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-3-pro&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 3 Pro&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-carbon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Carbon&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) google/gemini-4-helium&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Helium&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-hydrogen&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Hydrogen&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemini-4-neon&quot;, &quot;name&quot;: &quot;(Wiro) Gemini 4 Neon&quot;, &quot;contextWindow&quot;: 1048576, &quot;maxTokens&quot;: 65536, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) google/gemma-4-31b-it&quot;, &quot;name&quot;: &quot;(Wiro) Gemma 4 31B IT&quot;, &quot;contextWindow&quot;: 262144, &quot;contextTokens&quot;: 245760, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
@@ -3695,6 +3709,7 @@ hermes model</code></pre>
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -3895,6 +3910,7 @@ const second = await client.chat.completions.create({
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it

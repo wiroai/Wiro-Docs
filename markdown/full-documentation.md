@@ -2735,6 +2735,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -2939,6 +2940,7 @@ Model ID                                     Context
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
 (Wiro) google/gemini-4-carbon                1048576
+(Wiro) google/gemini-4-helium                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
 (Wiro) google/gemma-4-31b-it                  261120
@@ -3307,6 +3309,16 @@ extension required.
       {
         "id": "google/gemini-4-carbon",
         "name": "(Wiro) Gemini 4 Carbon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-helium",
+        "name": "(Wiro) Gemini 4 Helium",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -3996,6 +4008,7 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
 (Wiro) google/gemini-4-carbon                1048576       65536
+(Wiro) google/gemini-4-helium                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
 (Wiro) google/gemma-4-31b-it                  261120       16384
@@ -4140,6 +4153,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-helium", "name": "(Wiro) Gemini 4 Helium", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
@@ -4296,6 +4310,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -4526,6 +4541,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
