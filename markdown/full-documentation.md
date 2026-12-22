@@ -2717,7 +2717,9 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
@@ -2733,6 +2735,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -2919,7 +2922,9 @@ Model ID                                     Context
 (Wiro) claude/fable-5-2                      1000000
 (Wiro) claude/opus-5                         1000000
 (Wiro) claude/opus-5-5                       1000000
+(Wiro) claude/opus-5-6                       1000000
 (Wiro) claude/sonnet-5                       1000000
+(Wiro) claude/sonnet-5-6                     1000000
 (Wiro) deepseek/v4-1-flash                   1000000
 (Wiro) deepseek/v4-1-flash-economy           1000000
 (Wiro) deepseek/v4-flash                     1048566
@@ -2935,6 +2940,7 @@ Model ID                                     Context
 (Wiro) google/gemini-3-flash                 1048576
 (Wiro) google/gemini-3-pro                   1048576
 (Wiro) google/gemini-4-carbon                1048576
+(Wiro) google/gemini-4-helium                1048576
 (Wiro) google/gemini-4-hydrogen              1048576
 (Wiro) google/gemini-4-neon                  1048576
 (Wiro) google/gemma-4-31b-it                  261120
@@ -3131,8 +3137,28 @@ extension required.
         "maxOutputTokens": 128000
       },
       {
+        "id": "claude/opus-5-6",
+        "name": "(Wiro) Opus 5.6",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
+        "maxOutputTokens": 128000
+      },
+      {
         "id": "claude/sonnet-5",
         "name": "(Wiro) Sonnet 5",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "claude/sonnet-5-6",
+        "name": "(Wiro) Sonnet 5.6",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -3283,6 +3309,16 @@ extension required.
       {
         "id": "google/gemini-4-carbon",
         "name": "(Wiro) Gemini 4 Carbon",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1048576,
+        "maxInputTokens": 983040,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "google/gemini-4-helium",
+        "name": "(Wiro) Gemini 4 Helium",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -3954,7 +3990,9 @@ Model ID                                     Context  Max Output
 (Wiro) claude/fable-5-2                      1000000      128000
 (Wiro) claude/opus-5                         1000000      128000
 (Wiro) claude/opus-5-5                       1000000      128000
+(Wiro) claude/opus-5-6                       1000000      128000
 (Wiro) claude/sonnet-5                       1000000      128000
+(Wiro) claude/sonnet-5-6                     1000000      128000
 (Wiro) deepseek/v4-1-flash                   1000000      384000
 (Wiro) deepseek/v4-1-flash-economy           1000000      384000
 (Wiro) deepseek/v4-flash                     1048566      384000
@@ -3970,6 +4008,7 @@ Model ID                                     Context  Max Output
 (Wiro) google/gemini-3-flash                 1048576       65536
 (Wiro) google/gemini-3-pro                   1048576       65536
 (Wiro) google/gemini-4-carbon                1048576       65536
+(Wiro) google/gemini-4-helium                1048576       65536
 (Wiro) google/gemini-4-hydrogen              1048576       65536
 (Wiro) google/gemini-4-neon                  1048576       65536
 (Wiro) google/gemma-4-31b-it                  261120       16384
@@ -4096,7 +4135,9 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) claude/fable-5-2", "name": "(Wiro) Fable 5.2", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/opus-5", "name": "(Wiro) Opus 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/opus-5-5", "name": "(Wiro) Opus 5.5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/opus-5-6", "name": "(Wiro) Opus 5.6", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/sonnet-5", "name": "(Wiro) Sonnet 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/sonnet-5-6", "name": "(Wiro) Sonnet 5.6", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-1-flash", "name": "(Wiro) DeepSeek V4.1 Flash", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-1-flash-economy", "name": "(Wiro) DeepSeek V4.1 Flash Economy", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-flash", "name": "(Wiro) DeepSeek V4 Flash", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
@@ -4112,6 +4153,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) google/gemini-3-flash", "name": "(Wiro) Gemini 3 Flash", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-3-pro", "name": "(Wiro) Gemini 3 Pro", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-carbon", "name": "(Wiro) Gemini 4 Carbon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
+          { "id": "(Wiro) google/gemini-4-helium", "name": "(Wiro) Gemini 4 Helium", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-hydrogen", "name": "(Wiro) Gemini 4 Hydrogen", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemini-4-neon", "name": "(Wiro) Gemini 4 Neon", "contextWindow": 1048576, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) google/gemma-4-31b-it", "name": "(Wiro) Gemma 4 31B IT", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
@@ -4250,7 +4292,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
@@ -4266,6 +4310,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -4362,7 +4407,9 @@ That path is for macOS and Linux. On Windows the folder is
   "dynamic_models": true,
   "models": [
     { "name": "claude/opus-5-5", "context_limit": 1000000 },
+    { "name": "claude/opus-5-6", "context_limit": 1000000 },
     { "name": "claude/sonnet-5", "context_limit": 1000000 },
+    { "name": "claude/sonnet-5-6", "context_limit": 1000000 },
     { "name": "claude/fable-5-2", "context_limit": 1000000 },
     { "name": "openai/gpt-6-1-sol", "context_limit": 1050000 },
     { "name": "openai/gpt-5-5", "context_limit": 1050000 },
@@ -4476,7 +4523,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
@@ -4492,6 +4541,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) google/gemini-3-flash
 (Wiro) google/gemini-3-pro
 (Wiro) google/gemini-4-carbon
+(Wiro) google/gemini-4-helium
 (Wiro) google/gemini-4-hydrogen
 (Wiro) google/gemini-4-neon
 (Wiro) google/gemma-4-31b-it
@@ -4956,12 +5006,13 @@ Before each request:
    `max_tokens` are not repeated there.
 3. Check `capabilities.input_modalities` for canonical `text`, `image`,
    `video`, or `document`. OpenRouter-style `architecture.input_modalities`
-   represents documents as `file`. A Wiro-hosted model lists the kinds of file
-   it reads, and its limits hold for the whole request, earlier turns
-   included: Muse Glimmer 1.5 30B, Inkling 2 Mini and SenseNova Loop 9B read up
-   to 10 pictures, Muse Glimmer 1.5 30B also one video, and one that lists
-   `document` reads PDF, DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files, up to
-   50 files in all.
+   represents documents as `file`. A model that lists `document` reads PDF,
+   DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files. A Wiro-hosted model's limits
+   hold for the whole request, earlier turns included: Muse Glimmer 1.5 30B,
+   Inkling 2 Mini and SenseNova Loop 9B read up to 10 pictures, Muse Glimmer
+   1.5 30B also one video, and one that lists `document` up to 50 files in all.
+   Any other model reads as many Word, PowerPoint, Excel and notebook files in
+   one request as the Input Files field on its page takes, from 10 to 50.
 4. Check `capabilities.output`, `function_tools`, `custom_tools`,
    `structured_outputs`, `structured_output_modes`, `strict_json_schema`, and
    `generation_controls`.
@@ -5144,13 +5195,38 @@ For example, OpenAI Responses image input can use
 input uses `{ "type": "file", "file_id": "file-..." }` inside its `source`
 object. Before Run, the gateway verifies project ownership and MIME type, then
 replaces the Wiro file ID with its existing public URL. Image references accept
-GIF, JPEG, PNG, or WebP; document references accept PDF or plain text. Invalid
-MIME combinations return `invalid_media_type` before model execution.
+GIF, JPEG, PNG, or WebP; document references accept PDF, DOCX, PPTX, XLSX,
+IPYNB, TXT, MD and CSV files. Invalid MIME combinations return
+`invalid_media_type` before model execution.
 
 Public HTTPS URLs and validated data/base64 content remain available when the
 model advertises the corresponding modality. A Wiro `file-...` ID is not a
 provider file ID and is never forwarded to OpenAI, Anthropic, xAI, or another
 provider.
+
+A document is a `file` part on Chat Completions, an `input_file` part on
+Responses and a `document` block on Anthropic Messages. Send its name with it
+(`filename`, or `title` on Messages): the name decides the type when the media
+type does not. A Chat Completions message with a Word file:
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "Summarize this report." },
+    {
+      "type": "file",
+      "file": {
+        "filename": "report.docx",
+        "file_data": "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,UEsDBBQ..."
+      }
+    }
+  ]
+}
+```
+
+A Word, PowerPoint, Excel or notebook file goes in a user message: a tool result
+cannot carry one.
 
 ## OpenAI Chat Completions
 
@@ -6024,8 +6100,8 @@ gets the same code with `does not support image input`,
 `does not support video input` or `does not support document input`; one in an
 earlier turn reaches the model as a short placeholder instead.
 `media_limit_exceeded` (HTTP `400`) means the latest message carries more
-pictures, videos or files than a Wiro-hosted model reads in one request, and
-the message names the limit, as in
+pictures, videos or files than the model reads in one request, and the message
+names the limit, as in
 `reads at most 1 video in one request, and this turn has 2`. Both are refused
 before any run, so nothing is billed.
 
