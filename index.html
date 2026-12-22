@@ -5218,7 +5218,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     </ul>
 
                     <div class="info-callout">
-                      <p><strong>Note:</strong> For <strong>LLM models</strong>, <code>outputs</code> contains a structured entry with <code>contenttype: "raw"</code> and ordered <code>content.segments</code>. The merged plain text is also available in <code>debugoutput</code>. Always use <code>pexit</code> as the primary success check.</p>
+                      <p><strong>Note:</strong> For <strong>LLM models</strong>, <code>outputs</code> contains a structured entry with <code>contenttype: "raw"</code> and ordered <code>content.segments</code>. The merged plain text is also available in <code>debugoutput</code>. If the model runs code that makes files, such as a chart or a CSV, they follow the <code>raw</code> entry as regular file entries. Always use <code>pexit</code> as the primary success check.</p>
                     </div>
 
                     <pre><code>// Success (image/audio model): pexit "0", file outputs with CDN URLs
@@ -6222,7 +6222,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
   }]
 }</code></pre>
                     <div class="info-callout">
-                      <p><strong>Note:</strong> Read <code>outputs[].content.segments</code> for structured output. <code>debugoutput</code> contains merged plain text. For real-time delivery, use WebSocket instead.</p>
+                      <p><strong>Note:</strong> Read <code>outputs[].content.segments</code> for structured output. <code>debugoutput</code> contains merged plain text. If the model runs code that makes files, such as a chart or a CSV, they follow the <code>raw</code> entry in <code>outputs</code>, each with its <code>name</code>, <code>contenttype</code>, <code>size</code> and <code>url</code>. For real-time delivery, use WebSocket instead.</p>
                     </div>
                   </section>
 

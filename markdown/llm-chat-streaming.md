@@ -219,8 +219,10 @@ If you don't need real-time streaming, poll `POST /Task/Detail` instead. The fin
 ```
 
 > **Note:** When polling, read the ordered `outputs[].content.segments` array
-> for structured output. `debugoutput` contains merged plain text. For real-time
-> delivery, use WebSocket streaming instead.
+> for structured output. `debugoutput` contains merged plain text. If the model
+> runs code that makes files, such as a chart or a CSV, they follow the `raw`
+> entry in `outputs`, each with its `name`, `contenttype`, `size` and `url`. For
+> real-time delivery, use WebSocket streaming instead.
 
 ## Completions Alternative
 
