@@ -9261,9 +9261,14 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>Can't go past the limit together: a run whose price doesn't fit in what is left is refused</td>
                             </tr>
                             <tr>
-                              <td>Per Output File or Per Output Megapixel</td>
-                              <td>The price of one file, or of the first megapixel</td>
-                              <td>Can go past the limit by what their further files, megapixels and input images cost</td>
+                              <td>Per Output File</td>
+                              <td>The price of the files it asks for, with what its input images add. Where the model decides how many files it makes, the price of one</td>
+                              <td>Can't go past the limit together, except where the model decides how many files it makes: those runs can pass it by what their further files cost</td>
+                            </tr>
+                            <tr>
+                              <td>Per Output Megapixel</td>
+                              <td>The price of the size it asks for, with each input image counted as one megapixel. Where an input image sets the size, the price of one megapixel</td>
+                              <td>Can go past the limit by what larger input images cost, or a larger output that takes its size from an input image</td>
                             </tr>
                             <tr>
                               <td>Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's <code>dynamicprice</code> options</td>

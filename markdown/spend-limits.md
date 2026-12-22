@@ -77,7 +77,8 @@ A run that starts holds its expected price against every limit that covers it, u
 | How the run is billed | What it holds when it starts | Runs started at the same time |
 |-------|-------|-------|
 | Per Run or Per Prompt Character | Its full price | Can't go past the limit together: a run whose price doesn't fit in what is left is refused |
-| Per Output File or Per Output Megapixel | The price of one file, or of the first megapixel | Can go past the limit by what their further files, megapixels and input images cost |
+| Per Output File | The price of the files it asks for, with what its input images add. Where the model decides how many files it makes, the price of one | Can't go past the limit together, except where the model decides how many files it makes: those runs can pass it by what their further files cost |
+| Per Output Megapixel | The price of the size it asks for, with each input image counted as one megapixel. Where an input image sets the size, the price of one megapixel | Can go past the limit by what larger input images cost, or a larger output that takes its size from an input image |
 | Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's `dynamicprice` options | Nothing | Any number of them start while the limit has room, and all of them can go past it |
 | A model with no `dynamicprice`, billed per second (see [Fallback Pricing](/docs/pricing#pricing-fallback)) | About its `approximatelycost`, when it has one | They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it |
 
