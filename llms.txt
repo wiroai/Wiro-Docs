@@ -913,8 +913,7 @@ on the model's page): documents (PDF, Word, PowerPoint, Excel, Jupyter
 notebooks, plain text, Markdown, CSV) and, on the models that read them,
 pictures, video and audio. Links go in the field as an array in JSON; files go
 in multipart, repeated `inputAll` entries. The model's page lists the types it
-reads and how many files a run takes. RAG Chat and its website, YouTube and
-GitHub versions take their source in their own fields instead.
+reads and how many files a run takes.
 
 ```json
 { "prompt": "Summarize the report and describe the chart in the picture.", "inputAll": ["https://example.com/q4-report.pdf", "https://example.com/chart.png"] }
