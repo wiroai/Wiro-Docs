@@ -51,8 +51,9 @@ waiting until `task_postprocess_end` or `task_cancel`:
 
 > **Note:** For **LLM models**, `outputs` contains a structured entry with
 > `contenttype: "raw"` and ordered `content.segments`. The merged plain text is
-> also available in `debugoutput`. Always use `pexit` as the primary success
-> check.
+> also available in `debugoutput`. If the model runs code that makes files, such
+> as a chart or a CSV, they follow the `raw` entry as regular file entries.
+> Always use `pexit` as the primary success check.
 
 ```json
 // Success (image/audio model): pexit "0", outputs present
