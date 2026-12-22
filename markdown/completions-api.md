@@ -201,7 +201,9 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
@@ -403,7 +405,9 @@ Model ID                                     Context
 (Wiro) claude/fable-5-2                      1000000
 (Wiro) claude/opus-5                         1000000
 (Wiro) claude/opus-5-5                       1000000
+(Wiro) claude/opus-5-6                       1000000
 (Wiro) claude/sonnet-5                       1000000
+(Wiro) claude/sonnet-5-6                     1000000
 (Wiro) deepseek/v4-1-flash                   1000000
 (Wiro) deepseek/v4-1-flash-economy           1000000
 (Wiro) deepseek/v4-flash                     1048566
@@ -615,8 +619,28 @@ extension required.
         "maxOutputTokens": 128000
       },
       {
+        "id": "claude/opus-5-6",
+        "name": "(Wiro) Opus 5.6",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
+        "maxOutputTokens": 128000
+      },
+      {
         "id": "claude/sonnet-5",
         "name": "(Wiro) Sonnet 5",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxInputTokens": 872000,
+        "maxOutputTokens": 128000
+      },
+      {
+        "id": "claude/sonnet-5-6",
+        "name": "(Wiro) Sonnet 5.6",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
@@ -1438,7 +1462,9 @@ Model ID                                     Context  Max Output
 (Wiro) claude/fable-5-2                      1000000      128000
 (Wiro) claude/opus-5                         1000000      128000
 (Wiro) claude/opus-5-5                       1000000      128000
+(Wiro) claude/opus-5-6                       1000000      128000
 (Wiro) claude/sonnet-5                       1000000      128000
+(Wiro) claude/sonnet-5-6                     1000000      128000
 (Wiro) deepseek/v4-1-flash                   1000000      384000
 (Wiro) deepseek/v4-1-flash-economy           1000000      384000
 (Wiro) deepseek/v4-flash                     1048566      384000
@@ -1580,7 +1606,9 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) claude/fable-5-2", "name": "(Wiro) Fable 5.2", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/opus-5", "name": "(Wiro) Opus 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/opus-5-5", "name": "(Wiro) Opus 5.5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/opus-5-6", "name": "(Wiro) Opus 5.6", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) claude/sonnet-5", "name": "(Wiro) Sonnet 5", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
+          { "id": "(Wiro) claude/sonnet-5-6", "name": "(Wiro) Sonnet 5.6", "contextWindow": 1000000, "maxTokens": 128000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-1-flash", "name": "(Wiro) DeepSeek V4.1 Flash", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-1-flash-economy", "name": "(Wiro) DeepSeek V4.1 Flash Economy", "contextWindow": 1000000, "maxTokens": 384000, "input": ["text", "image"] },
           { "id": "(Wiro) deepseek/v4-flash", "name": "(Wiro) DeepSeek V4 Flash", "contextWindow": 1048576, "contextTokens": 1048566, "maxTokens": 384000, "input": ["text"] },
@@ -1734,7 +1762,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
@@ -1846,7 +1876,9 @@ That path is for macOS and Linux. On Windows the folder is
   "dynamic_models": true,
   "models": [
     { "name": "claude/opus-5-5", "context_limit": 1000000 },
+    { "name": "claude/opus-5-6", "context_limit": 1000000 },
     { "name": "claude/sonnet-5", "context_limit": 1000000 },
+    { "name": "claude/sonnet-5-6", "context_limit": 1000000 },
     { "name": "claude/fable-5-2", "context_limit": 1000000 },
     { "name": "openai/gpt-6-1-sol", "context_limit": 1050000 },
     { "name": "openai/gpt-5-5", "context_limit": 1050000 },
@@ -1960,7 +1992,9 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) claude/fable-5-2
 (Wiro) claude/opus-5
 (Wiro) claude/opus-5-5
+(Wiro) claude/opus-5-6
 (Wiro) claude/sonnet-5
+(Wiro) claude/sonnet-5-6
 (Wiro) deepseek/v4-1-flash
 (Wiro) deepseek/v4-1-flash-economy
 (Wiro) deepseek/v4-flash
