@@ -3691,7 +3691,7 @@ extension required.
         "name": "(Wiro) Qwen3.5 27B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -3711,7 +3711,7 @@ extension required.
         "name": "(Wiro) Qwen3.5 4B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 89088,
         "maxInputTokens": 72704,
         "maxOutputTokens": 16384
@@ -3741,7 +3741,7 @@ extension required.
         "name": "(Wiro) Qwen3.5 9B Heretic",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -3751,7 +3751,7 @@ extension required.
         "name": "(Wiro) Qwen3.6 27B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -4190,13 +4190,13 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) qwen/qwen3-30b-a3b", "name": "(Wiro) Qwen3 30B A3B", "contextWindow": 11264, "contextTokens": 7168, "maxTokens": 4096, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-30b-a3b-thinking-2507", "name": "(Wiro) Qwen3 30B A3B Thinking", "contextWindow": 11264, "contextTokens": 7168, "maxTokens": 4096, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-32b", "name": "(Wiro) Qwen3 32B", "contextWindow": 21504, "contextTokens": 17408, "maxTokens": 4096, "input": ["text"] },
-          { "id": "(Wiro) qwen/qwen3-5-27b", "name": "(Wiro) Qwen3.5 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-27b", "name": "(Wiro) Qwen3.5 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text", "image"] },
           { "id": "(Wiro) qwen/qwen3-5-27b-heretic", "name": "(Wiro) Qwen3.5 27B Heretic", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) qwen/qwen3-5-4b", "name": "(Wiro) Qwen3.5 4B", "contextWindow": 89088, "contextTokens": 72704, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-4b", "name": "(Wiro) Qwen3.5 4B", "contextWindow": 89088, "contextTokens": 72704, "maxTokens": 16384, "input": ["text", "image"] },
           { "id": "(Wiro) qwen/qwen3-5-4b-heretic", "name": "(Wiro) Qwen3.5 4B Heretic", "contextWindow": 89088, "contextTokens": 72704, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-5-9b", "name": "(Wiro) Qwen3.5 9B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) qwen/qwen3-5-9b-heretic", "name": "(Wiro) Qwen3.5 9B Heretic", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
-          { "id": "(Wiro) qwen/qwen3-6-27b", "name": "(Wiro) Qwen3.6 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
+          { "id": "(Wiro) qwen/qwen3-5-9b-heretic", "name": "(Wiro) Qwen3.5 9B Heretic", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text", "image"] },
+          { "id": "(Wiro) qwen/qwen3-6-27b", "name": "(Wiro) Qwen3.6 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text", "image"] },
           { "id": "(Wiro) qwen/qwen3-8-27b", "name": "(Wiro) Qwen3.8 27B", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b-obliterated", "name": "(Wiro) Qwen3.8 27B Obliterated", "contextWindow": 41984, "contextTokens": 25600, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) qwen/qwen3-8-27b-uncensored", "name": "(Wiro) Qwen3.8 27B Uncensored", "contextWindow": 262144, "contextTokens": 245760, "maxTokens": 16384, "input": ["text"] },
@@ -5008,11 +5008,11 @@ Before each request:
    `video`, or `document`. OpenRouter-style `architecture.input_modalities`
    represents documents as `file`. A model that lists `document` reads PDF,
    DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files. A Wiro-hosted model's limits
-   hold for the whole request, earlier turns included: Muse Glimmer 1.5 30B,
-   Inkling 2 Mini and SenseNova Loop 9B read up to 10 pictures, Muse Glimmer
-   1.5 30B also one video, and one that lists `document` up to 50 files in all.
-   Any other model reads as many Word, PowerPoint, Excel and notebook files in
-   one request as the Input Files field on its page takes, from 10 to 50.
+   hold for the whole request, earlier turns included: up to 10 pictures on one
+   that lists `image`, one video on Muse Glimmer 1.5 30B, and up to 50 files in
+   all on one that lists `document`. Any other model reads as many Word,
+   PowerPoint, Excel and notebook files in one request as the Input Files field
+   on its page takes, from 10 to 50.
 4. Check `capabilities.output`, `function_tools`, `custom_tools`,
    `structured_outputs`, `structured_output_modes`, `strict_json_schema`, and
    `generation_controls`.

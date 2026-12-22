@@ -3207,7 +3207,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
         "name": "(Wiro) Qwen3.5 27B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -3227,7 +3227,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
         "name": "(Wiro) Qwen3.5 4B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 89088,
         "maxInputTokens": 72704,
         "maxOutputTokens": 16384
@@ -3257,7 +3257,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
         "name": "(Wiro) Qwen3.5 9B Heretic",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -3267,7 +3267,7 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
         "name": "(Wiro) Qwen3.6 27B",
         "url": "https://llm.wiro.ai/v1/chat/completions",
         "toolCalling": true,
-        "vision": false,
+        "vision": true,
         "contextWindow": 41984,
         "maxInputTokens": 25600,
         "maxOutputTokens": 16384
@@ -3618,13 +3618,13 @@ cd /path/to/your/project &amp;&amp; claude --model "(Wiro) openai/gpt-6-luna"</c
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-30b-a3b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3 30B A3B&quot;, &quot;contextWindow&quot;: 11264, &quot;contextTokens&quot;: 7168, &quot;maxTokens&quot;: 4096, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-30b-a3b-thinking-2507&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3 30B A3B Thinking&quot;, &quot;contextWindow&quot;: 11264, &quot;contextTokens&quot;: 7168, &quot;maxTokens&quot;: 4096, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-32b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3 32B&quot;, &quot;contextWindow&quot;: 21504, &quot;contextTokens&quot;: 17408, &quot;maxTokens&quot;: 4096, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-27b-heretic&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 27B Heretic&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-4b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 4B&quot;, &quot;contextWindow&quot;: 89088, &quot;contextTokens&quot;: 72704, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-4b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 4B&quot;, &quot;contextWindow&quot;: 89088, &quot;contextTokens&quot;: 72704, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-4b-heretic&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 4B Heretic&quot;, &quot;contextWindow&quot;: 89088, &quot;contextTokens&quot;: 72704, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-9b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 9B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-9b-heretic&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 9B Heretic&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
-          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-6-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.6 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-5-9b-heretic&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.5 9B Heretic&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
+          { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-6-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.6 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;, &quot;image&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b-obliterated&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B Obliterated&quot;, &quot;contextWindow&quot;: 41984, &quot;contextTokens&quot;: 25600, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
           { &quot;id&quot;: &quot;(Wiro) qwen/qwen3-8-27b-uncensored&quot;, &quot;name&quot;: &quot;(Wiro) Qwen3.8 27B Uncensored&quot;, &quot;contextWindow&quot;: 262144, &quot;contextTokens&quot;: 245760, &quot;maxTokens&quot;: 16384, &quot;input&quot;: [&quot;text&quot;] },
@@ -4224,7 +4224,7 @@ console.log(providerMetadata.wiro.videos[0]); // { taskId, cost, url, mediaType 
                     <ol>
                       <li>Confirm <code>anthropic</code>, <code>chat</code>, or <code>responses</code> in <code>capabilities.endpoints</code>.</li>
                       <li>Use <code>supported_parameters</code> to gate optional public request controls. Required protocol fields such as <code>model</code>, <code>input</code>, <code>messages</code>, or Anthropic <code>max_tokens</code> are not repeated there.</li>
-                      <li>Check <code>capabilities.input_modalities</code> for canonical <code>text</code>, <code>image</code>, <code>video</code>, or <code>document</code>. OpenRouter-style <code>architecture.input_modalities</code> represents documents as <code>file</code>. A model that lists <code>document</code> reads PDF, DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files. A Wiro-hosted model's limits hold for the whole request, earlier turns included: Muse Glimmer 1.5 30B, Inkling 2 Mini and SenseNova Loop 9B read up to 10 pictures, Muse Glimmer 1.5 30B also one video, and one that lists <code>document</code> up to 50 files in all. Any other model reads as many Word, PowerPoint, Excel and notebook files in one request as the Input Files field on its page takes, from 10 to 50.</li>
+                      <li>Check <code>capabilities.input_modalities</code> for canonical <code>text</code>, <code>image</code>, <code>video</code>, or <code>document</code>. OpenRouter-style <code>architecture.input_modalities</code> represents documents as <code>file</code>. A model that lists <code>document</code> reads PDF, DOCX, PPTX, XLSX, IPYNB, TXT, MD and CSV files. A Wiro-hosted model's limits hold for the whole request, earlier turns included: up to 10 pictures on one that lists <code>image</code>, one video on Muse Glimmer 1.5 30B, and up to 50 files in all on one that lists <code>document</code>. Any other model reads as many Word, PowerPoint, Excel and notebook files in one request as the Input Files field on its page takes, from 10 to 50.</li>
                       <li>Check <code>capabilities.output</code>, <code>function_tools</code>, <code>custom_tools</code>, <code>structured_outputs</code>, <code>structured_output_modes</code>, <code>strict_json_schema</code>, and <code>generation_controls</code>.</li>
                       <li>Treat <code>context_length</code>, <code>max_input_tokens</code>, <code>max_tokens</code>, pricing, and usage as model-specific. A nullable field is not permission to infer a value from another model.</li>
                     </ol>
