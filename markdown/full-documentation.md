@@ -17264,7 +17264,7 @@ A session is one conversation with its own memory. `sessionkey` names it, and `"
 - **What a turn costs.** A turn's cost depends on the models Studio runs for it, and can be more than $10.
 - **Project.** Studio works on a project of the workspace. A call with an API key runs on that key's project. Work sent from wiro.ai runs on the workspace's Studio project: one for a personal workspace and one for each team, shared by Studio and the [Workflow Agent](/docs/workflow-agent). The first Studio or Workflow Agent message sent from wiro.ai in a workspace that has none creates a project named "Studio" there, or uses the workspace's existing project of that name. It is a normal project: like any project you create, it gets an API key, and you get the email that comes with a new key. [Studio/Status](#post-studiostatus) shows it, and [Studio/ProjectSet](#post-studioprojectset) changes it.
 - **Chat.** Each turn is charged for the tokens it used, at the chat model's rates in [Studio/Status](#post-studiostatus) (cents per 1M tokens), on the turn's project and the `studio` surface. The reply shows the chat charge in `tokencost`, in cents: `tokencost / 100` is the amount in USD.
-- **Model runs.** The models Studio runs for you are your own tasks, on the turn's project: [Task/List](/docs/tasks#task-list) and [Task/Detail](/docs/tasks#task-detail) return them with `surface` `studio`, and [Studio/Tasks](#post-studiotasks) lists them too. Each is charged like any model run when it finishes: at the model's price when it succeeds, and not at all when it fails or is cancelled. Studio/Tasks shows each run's `totalcost`. The runs Studio made before its runs became your own tasks are not your tasks: Studio/Tasks still lists them, but Task/List does not show them and Task/Detail does not find them.
+- **Model runs.** The models Studio runs for you are your own tasks, on the turn's project: [Task/List](/docs/tasks#task-list) and [Task/Detail](/docs/tasks#task-detail) return them with `surface` `studio`, and [Studio/Tasks](#post-studiotasks) lists them too. Each is charged like any model run when it finishes: at the model's price when it succeeds, and not at all when it fails or is cancelled. Studio/Tasks shows each run's `totalcost`, its list price, and `chargedcost`, what your wallet paid. The runs Studio made before its runs became your own tasks are not your tasks: Studio/Tasks still lists them, but Task/List does not show them and Task/Detail does not find them.
 - **Spend limits and Model Access.** The models Studio runs for you follow your workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules, the same as the runs you start yourself: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the `studio` [surface](/docs/tasks#task-surfaces). So does the chat: what it costs counts toward spend limits, and a message whose chat model a Model Access rule blocks is refused with code `92` before anything runs.
 - **Concurrency limit.** The models Studio runs for you count toward your workspace's [concurrency limit](/docs/concurrency-limits), like the runs you start yourself: while its balance is $250 or less, one unfinished task for each full $10 of balance, never less than 1, so one at a time below $20. Studio can't start a model while your unfinished tasks fill that limit, and while Studio's runs are unfinished, your own runs over it are refused with code `96`.
 - Chat charges are made within about a minute of the turn ending, and model runs are charged when they finish, like any model run. Both appear in the wallet's transactions, and [Studio/Transactions](#post-studiotransactions) lists the chat charges.
@@ -17649,6 +17649,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 | `parameters` | The inputs the run used, such as its prompt. |
 | `outputs` | The result files, each with `id`, `name`, `contenttype`, `size` and `url`. `id` is the file's id, the same value [Task/Detail](/docs/tasks#task-detail) returns for it. An LLM run returns its text as `{ "contenttype": "raw", "content": { "answer": [...] } }`, with no `id`. |
 | `totalcost` | The run's list price in USD. Only a run that succeeds is charged. |
+| `chargedcost`, `discountamount` | What your wallet paid for the run in USD, after a discount, and how much the discount took off. Left out until the run ends, then `null` until the charge is booked a moment later; `"0"` for a run that is not charged. A run from before Studio's runs became your own tasks has neither. |
 | `socketaccesstoken` | While the run is active, a token for the task [WebSocket](/docs/websocket); empty once it finished. |
 | `createtime`, `starttime`, `endtime` | Unix seconds. |
 | `elapsedseconds` | How long the run took. |
@@ -17681,12 +17682,14 @@ Lists the model runs Studio started for you in the key's workspace, newest first
           "url": "https://cdn1.wiro.ai/7f3a9c2e/banner-1.png"
         }
       ],
-      "totalcost": 0.14,
+      "totalcost": "0.140000000000",
+      "chargedcost": "0.140000000000",
+      "discountamount": "0",
       "socketaccesstoken": "",
       "createtime": "1761902420",
       "starttime": "1761902421",
       "endtime": "1761902452",
-      "elapsedseconds": 31
+      "elapsedseconds": "31.0000"
     }
   ]
 }
