@@ -214,7 +214,7 @@ Inside that content:
   There is no cached-output counter because prompt caching applies to input
   context, not previously generated output.
   `usage` is informational and is used by protocol-compatible LLM responses;
-  use the task-level `totalcost` for the actual billed amount.
+  use the task-level `chargedcost` for the actual billed amount.
 - `warnings` is present only when an input was changed so the model could read
   it: an array with one sentence per change, such as a long recording cut to
   its first minutes. It is never part of the answer.

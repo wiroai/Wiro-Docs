@@ -160,12 +160,18 @@ Browse and compare model prices interactively on the [pricing page](https://wiro
 
 ## What You Pay For
 
-You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The actual cost is recorded in the task's `totalcost` field, which you can retrieve via [Task/Detail](/docs/tasks).
+You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The task's `totalcost` field holds the list price and `chargedcost` what you paid. You can retrieve both via [Task/Detail](/docs/tasks).
 
 **Important:** `task_postprocess_end` does **not** always mean success. Both successful and failed runs reach this status. You must check `pexit` to determine the outcome:
 
-- `pexit: "0"` means success. You are billed and `totalcost` reflects the charge
+- `pexit: "0"` means success. You are billed: `chargedcost` is what you paid and `totalcost` the list price
 - `pexit: "1"` (or any non-zero) means failure. **You are not charged** and `totalcost` is `"0"`
+
+## Discounts
+
+A model can have a discount, for everyone or for your account. [Tool/List](/docs/models) and [Tool/Detail](/docs/models) return it as `discount`, in percent, and `null` without one. The prices in `dynamicprice`, `approximatelycost` and `cps`, and the rates in a price's `note`, are list prices, before the discount.
+
+A discount comes off the part of a charge that your deposits pay. Coupon credit pays the list price. With a discount of `100` a run is free.
 
 ## What You Are Not Charged For
 
@@ -178,7 +184,7 @@ You are billed only for **successfully completed** model runs, where the task re
 
 ### Via the API
 
-Check the `totalcost` field in [Task/Detail](/docs/tasks) responses to see the cost of individual runs:
+Check the `chargedcost` field in [Task/Detail](/docs/tasks) responses to see what you paid for individual runs. `totalcost` is the list price:
 
 ```json
 {
@@ -186,6 +192,8 @@ Check the `totalcost` field in [Task/Detail](/docs/tasks) responses to see the c
     "status": "task_postprocess_end",
     "pexit": "0",
     "totalcost": "0.003510000000",
+    "chargedcost": "0.003510000000",
+    "discountamount": "0",
     "elapsedseconds": "6.0000"
   }]
 }
@@ -197,7 +205,7 @@ An agent's plan payments and AI usage have no task: read one agent's with [`User
 
 The [MCP server](/docs/wiro-mcp-server) provides three ways to check costs:
 
-- **`get_task`**: returns full task details including `totalcost`
+- **`get_task`**: returns full task details, with the list price as `costUsd` and what the run was charged as `chargedUsd`
 - **`get_task_price`**: dedicated tool that returns just the cost, billing status, and duration. Clearly indicates whether the task was billed or not.
 - **`get_account`**: with `recent_transactions`, lists the wallet's latest transactions, newest first, with what each one was for. Use it to check that a charge landed.
 

@@ -160,7 +160,7 @@ metadata and can be absent from earlier `task_output` snapshots:
   finish reason is `tool_calls`.
 - `usage` contains normalized token and server-tool counters. Input totals
   already include cache reads/writes; output totals already include reasoning.
-  Do not add details to `total_tokens`, and use Task Detail `totalcost` for the
+  Do not add details to `total_tokens`, and use Task Detail `chargedcost` for the
   billed amount.
 
 Inspect `finishreason` after completion so truncation and content filtering are

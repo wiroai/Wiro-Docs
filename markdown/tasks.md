@@ -112,7 +112,7 @@ waiting until `task_postprocess_end` or `task_cancel`:
 
 ## Billing & Cost
 
-The `totalcost` field in the Task Detail response shows the actual cost charged for the run. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`. One exception: a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed for the seconds it ran until the kill, so its `totalcost` shows that charge although its status is `task_cancel` and its `pexit` is non-zero. A task that still finishes its work after a kill (`pexit` `"0"`) is billed as usual.
+The `totalcost` field in the Task Detail response shows the list price of the run, which is what you pay for a model without a [discount](/docs/pricing#pricing-discounts). With a discount, `chargedcost` shows what your wallet paid and `discountamount` how much came off. Both are `null` until the charge is booked, a moment after the task ends. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`. One exception: a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed for the seconds it ran until the kill, so its `totalcost` shows that charge although its status is `task_cancel` and its `pexit` is non-zero. A task that still finishes its work after a kill (`pexit` `"0"`) is billed as usual.
 
 ```json
 // Successful run — billed
@@ -132,7 +132,7 @@ The `totalcost` field in the Task Detail response shows the actual cost charged 
 }
 ```
 
-Use the `totalcost` field to track spending per task. For more details on how costs are calculated, see [Pricing](/docs/pricing).
+Use the `chargedcost` field to track spending per task. For more details on how costs are calculated, see [Pricing](/docs/pricing).
 
 <a id="task-surfaces"></a>
 
@@ -219,7 +219,7 @@ Known optional counters are:
 The five-minute and one-hour cache-write counters are subsets of
 `cache_write_tokens`. Server-tool values count requests, not tokens. Providers
 omit counters they do not support. There is no cached-output counter because
-prompt caching applies to input context. Use task-level `totalcost` for the
+prompt caching applies to input context. Use task-level `chargedcost` for the
 amount charged.
 
 Plain-text integrations can use `debugoutput`. Tool integrations must inspect
@@ -281,7 +281,9 @@ Retrieves the current status and output of a task. You can query by either `task
 | `starttime` | `string` | Unix timestamp when execution started. |
 | `endtime` | `string` | Unix timestamp when execution ended. |
 | `elapsedseconds` | `string` | Total execution time in seconds. |
-| `totalcost` | `string` | Actual cost charged for the run in USD. |
+| `totalcost` | `string` | List price of the run in USD. |
+| `chargedcost` | `string \| null` | What your wallet paid for the run in USD, after a discount. Left out until the task ends, then `null` until the charge is booked a moment later. |
+| `discountamount` | `string \| null` | How much a discount took off the list price, in USD. `null` as long as `chargedcost` is. |
 | `modeldescription` | `string` | Description of the model that was executed. |
 | `modelslugowner` | `string` | Model owner slug (e.g. `"google"`, `"wiro"`). |
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |

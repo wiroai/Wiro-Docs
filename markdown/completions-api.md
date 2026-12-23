@@ -2571,7 +2571,7 @@ Responses and Anthropic Messages expose Wiro's billed amount as `usage.cost`.
 Anthropic Messages also keeps the same value under `usage.cost_usd`, and a
 streamed Messages call carries both on its final `message_delta`. The
 asynchronous Run/Task contract keeps the billed amount at task-level
-`totalcost`.
+`chargedcost`.
 
 ## Files compatibility
 

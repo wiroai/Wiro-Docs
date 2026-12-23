@@ -1306,6 +1306,8 @@ Returns full details for a specific model, including its input parameters, prici
 
 A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run (a text model, or a model whose form has a textarea) also has `"piiprotection": true`. Other models leave the field out.
 
+`discount` is the percent that comes off a model's prices for you, or `null`: with an API key your own discounts count too, without one only those open to everyone. `dynamicprice`, `approximatelycost` and `cps` are list prices, before it (see [Discounts](/docs/pricing#pricing-discounts)).
+
 A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. Otherwise `successorid` is `null` and `successor` is left out. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave it out.
 
 ### Samples
@@ -1959,7 +1961,7 @@ Inside that content:
   There is no cached-output counter because prompt caching applies to input
   context, not previously generated output.
   `usage` is informational and is used by protocol-compatible LLM responses;
-  use the task-level `totalcost` for the actual billed amount.
+  use the task-level `chargedcost` for the actual billed amount.
 - `warnings` is present only when an input was changed so the model could read
   it: an array with one sentence per change, such as a long recording cut to
   its first minutes. It is never part of the answer.
@@ -5087,7 +5089,7 @@ Responses and Anthropic Messages expose Wiro's billed amount as `usage.cost`.
 Anthropic Messages also keeps the same value under `usage.cost_usd`, and a
 streamed Messages call carries both on its final `message_delta`. The
 asynchronous Run/Task contract keeps the billed amount at task-level
-`totalcost`.
+`chargedcost`.
 
 ## Files compatibility
 
@@ -6526,7 +6528,7 @@ waiting until `task_postprocess_end` or `task_cancel`:
 
 ## Billing & Cost
 
-The `totalcost` field in the Task Detail response shows the actual cost charged for the run. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`. One exception: a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed for the seconds it ran until the kill, so its `totalcost` shows that charge although its status is `task_cancel` and its `pexit` is non-zero. A task that still finishes its work after a kill (`pexit` `"0"`) is billed as usual.
+The `totalcost` field in the Task Detail response shows the list price of the run, which is what you pay for a model without a [discount](/docs/pricing#pricing-discounts). With a discount, `chargedcost` shows what your wallet paid and `discountamount` how much came off. Both are `null` until the charge is booked, a moment after the task ends. **Only successful tasks are billed**. If `pexit` is non-zero (failure), the task is not charged and `totalcost` will be `"0"`. One exception: a Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed for the seconds it ran until the kill, so its `totalcost` shows that charge although its status is `task_cancel` and its `pexit` is non-zero. A task that still finishes its work after a kill (`pexit` `"0"`) is billed as usual.
 
 ```json
 // Successful run — billed
@@ -6546,7 +6548,7 @@ The `totalcost` field in the Task Detail response shows the actual cost charged 
 }
 ```
 
-Use the `totalcost` field to track spending per task. For more details on how costs are calculated, see [Pricing](/docs/pricing).
+Use the `chargedcost` field to track spending per task. For more details on how costs are calculated, see [Pricing](/docs/pricing).
 
 <a id="task-surfaces"></a>
 
@@ -6633,7 +6635,7 @@ Known optional counters are:
 The five-minute and one-hour cache-write counters are subsets of
 `cache_write_tokens`. Server-tool values count requests, not tokens. Providers
 omit counters they do not support. There is no cached-output counter because
-prompt caching applies to input context. Use task-level `totalcost` for the
+prompt caching applies to input context. Use task-level `chargedcost` for the
 amount charged.
 
 Plain-text integrations can use `debugoutput`. Tool integrations must inspect
@@ -6695,7 +6697,9 @@ Retrieves the current status and output of a task. You can query by either `task
 | `starttime` | `string` | Unix timestamp when execution started. |
 | `endtime` | `string` | Unix timestamp when execution ended. |
 | `elapsedseconds` | `string` | Total execution time in seconds. |
-| `totalcost` | `string` | Actual cost charged for the run in USD. |
+| `totalcost` | `string` | List price of the run in USD. |
+| `chargedcost` | `string \| null` | What your wallet paid for the run in USD, after a discount. Left out until the task ends, then `null` until the charge is booked a moment later. |
+| `discountamount` | `string \| null` | How much a discount took off the list price, in USD. `null` as long as `chargedcost` is. |
 | `modeldescription` | `string` | Description of the model that was executed. |
 | `modelslugowner` | `string` | Model owner slug (e.g. `"google"`, `"wiro"`). |
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
@@ -7536,7 +7540,7 @@ metadata and can be absent from earlier `task_output` snapshots:
   finish reason is `tool_calls`.
 - `usage` contains normalized token and server-tool counters. Input totals
   already include cache reads/writes; output totals already include reasoning.
-  Do not add details to `total_tokens`, and use Task Detail `totalcost` for the
+  Do not add details to `total_tokens`, and use Task Detail `chargedcost` for the
   billed amount.
 
 Inspect `finishreason` after completion so truncation and content filtering are
@@ -11079,12 +11083,18 @@ Browse and compare model prices interactively on the [pricing page](https://wiro
 
 ## What You Pay For
 
-You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The actual cost is recorded in the task's `totalcost` field, which you can retrieve via [Task/Detail](/docs/tasks).
+You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The task's `totalcost` field holds the list price and `chargedcost` what you paid. You can retrieve both via [Task/Detail](/docs/tasks).
 
 **Important:** `task_postprocess_end` does **not** always mean success. Both successful and failed runs reach this status. You must check `pexit` to determine the outcome:
 
-- `pexit: "0"` means success. You are billed and `totalcost` reflects the charge
+- `pexit: "0"` means success. You are billed: `chargedcost` is what you paid and `totalcost` the list price
 - `pexit: "1"` (or any non-zero) means failure. **You are not charged** and `totalcost` is `"0"`
+
+## Discounts
+
+A model can have a discount, for everyone or for your account. [Tool/List](/docs/models) and [Tool/Detail](/docs/models) return it as `discount`, in percent, and `null` without one. The prices in `dynamicprice`, `approximatelycost` and `cps`, and the rates in a price's `note`, are list prices, before the discount.
+
+A discount comes off the part of a charge that your deposits pay. Coupon credit pays the list price. With a discount of `100` a run is free.
 
 ## What You Are Not Charged For
 
@@ -11097,7 +11107,7 @@ You are billed only for **successfully completed** model runs, where the task re
 
 ### Via the API
 
-Check the `totalcost` field in [Task/Detail](/docs/tasks) responses to see the cost of individual runs:
+Check the `chargedcost` field in [Task/Detail](/docs/tasks) responses to see what you paid for individual runs. `totalcost` is the list price:
 
 ```json
 {
@@ -11105,6 +11115,8 @@ Check the `totalcost` field in [Task/Detail](/docs/tasks) responses to see the c
     "status": "task_postprocess_end",
     "pexit": "0",
     "totalcost": "0.003510000000",
+    "chargedcost": "0.003510000000",
+    "discountamount": "0",
     "elapsedseconds": "6.0000"
   }]
 }
@@ -11116,7 +11128,7 @@ An agent's plan payments and AI usage have no task: read one agent's with [`User
 
 The [MCP server](/docs/wiro-mcp-server) provides three ways to check costs:
 
-- **`get_task`**: returns full task details including `totalcost`
+- **`get_task`**: returns full task details, with the list price as `costUsd` and what the run was charged as `chargedUsd`
 - **`get_task_price`**: dedicated tool that returns just the cost, billing status, and duration. Clearly indicates whether the task was billed or not.
 - **`get_account`**: with `recent_transactions`, lists the wallet's latest transactions, newest first, with what each one was for. Use it to check that a charge landed.
 
@@ -14816,7 +14828,7 @@ on the Wiro API.
 | `taskid` | string (optional) | The task ID (alternative to tasktoken) |
 | `wait_seconds` | number (optional) | Short bounded wait before returning (default 0, max 45). Use `wait_for_task` for resumable long generations. |
 
-Returns the task's current `status`, `pexit` (process exit code), `outputs` (file URLs), `debugoutput` (LLM responses), `elapsedseconds`, and `totalcost`.
+Returns the task's current `status`, `pexit` (process exit code), `outputs` (file URLs), `debugoutput` (LLM responses), `elapsedseconds`, and its cost: the list price (`costUsd`) and, once Wiro has booked it, what the run was charged (`chargedUsd`).
 
 **Determining success:** Check `pexit`, where `"0"` means success and any other value means failure. For LLM models, the response is available as structured content in `outputs` (with `contenttype: "raw"`) and as merged plain text in `debugoutput`. See [Tasks](/docs/tasks) for the full task lifecycle.
 
@@ -17635,7 +17647,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 | `categories` | The model's categories. `llm` marks a text run. |
 | `parameters` | The inputs the run used, such as its prompt. |
 | `outputs` | The result files, each with `id`, `name`, `contenttype`, `size` and `url`. `id` is the file's id, the same value [Task/Detail](/docs/tasks#task-detail) returns for it. An LLM run returns its text as `{ "contenttype": "raw", "content": { "answer": [...] } }`, with no `id`. |
-| `totalcost` | The run's price in USD, charged when it succeeds. |
+| `totalcost` | The run's list price in USD. Only a run that succeeds is charged. |
 | `socketaccesstoken` | While the run is active, a token for the task [WebSocket](/docs/websocket); empty once it finished. |
 | `createtime`, `starttime`, `endtime` | Unix seconds. |
 | `elapsedseconds` | How long the run took. |
@@ -21759,7 +21771,7 @@ Called after the subscription has expired (Wiro marked it `status: "expired"` wh
 | **Disk** | `plans[].diskMb` | 250 MB, 500 MB or 1 GB for the agent's files: its workspace, generated media and temporary files. The agent's usage is `disk` on `UserAgent/Detail`. |
 | **Skills** | `Skills/List` | Every plan includes every skill. Turning one on or off costs nothing. |
 | **Per-turn token cost** | `tokenRates` (per-model) | Each chat, Scheduled Task, voice-prep and voice post-call turn is priced by the tokens its model uses, with input, cache read, cache write and output priced separately. The same on every plan: a larger plan includes more AI usage. |
-| **Model runs** | The task's `totalcost` | Models the agent runs, such as images and video, are paid from the wallet of its Wiro project at each model's own price. |
+| **Model runs** | The task's `chargedcost` | Models the agent runs, such as images and video, are paid from the wallet of its Wiro project at each model's own price. |
 
 ### Payment Method
 
@@ -34513,7 +34525,7 @@ A `token_usage` event records the tokens and the AI usage of one billed turn: a 
 
 > **Nested vs flat token fields.** The activity-log `token_usage` event nests its counts in **camelCase** under `tokens.{input, output, cacheRead, cacheWrite, total}`. `input` is uncached input and `total` is the exact sum of all four components. This is distinct from the **flat, lowercase** columns on message rows (`inputtokens`, `outputtokens`, `cachereadtokens`, …). Same underlying data, different shape.
 
-> **AI usage vs. model runs.** An agent's own AI usage is counted once per LLM turn: each `token_usage` event is one billed turn, and its `tokencost` is in cents (`tokencost / 100` is the amount in USD). It comes from the plan's included usage first, then from the Wiro balance. A Wiro model the agent runs, for example for its video skill or through the Wiro AI Models connector (`wiro`), is billed separately: Wiro charges it to the wallet of the workspace that owns the agent's Wiro API key at the model's usual price, passed through unchanged. That run shows up as an ordinary `tool_completed` event with no cost figure; its cost is the task's `totalcost` (see [Billing & Cost](/docs/tasks#task-billing)), and it is a `model-run` row in the agent's [Transactions](/docs/agent-transactions).
+> **AI usage vs. model runs.** An agent's own AI usage is counted once per LLM turn: each `token_usage` event is one billed turn, and its `tokencost` is in cents (`tokencost / 100` is the amount in USD). It comes from the plan's included usage first, then from the Wiro balance. A Wiro model the agent runs, for example for its video skill or through the Wiro AI Models connector (`wiro`), is billed separately: Wiro charges it to the wallet of the workspace that owns the agent's Wiro API key at the model's usual price, passed through unchanged. That run shows up as an ordinary `tool_completed` event with no cost figure; its cost is the task's `chargedcost` (see [Billing & Cost](/docs/tasks#task-billing)), and it is a `model-run` row in the agent's [Transactions](/docs/agent-transactions).
 
 ### Who-did-what rows
 

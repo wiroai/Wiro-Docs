@@ -421,7 +421,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 | `categories` | The model's categories. `llm` marks a text run. |
 | `parameters` | The inputs the run used, such as its prompt. |
 | `outputs` | The result files, each with `id`, `name`, `contenttype`, `size` and `url`. `id` is the file's id, the same value [Task/Detail](/docs/tasks#task-detail) returns for it. An LLM run returns its text as `{ "contenttype": "raw", "content": { "answer": [...] } }`, with no `id`. |
-| `totalcost` | The run's price in USD, charged when it succeeds. |
+| `totalcost` | The run's list price in USD. Only a run that succeeds is charged. |
 | `socketaccesstoken` | While the run is active, a token for the task [WebSocket](/docs/websocket); empty once it finished. |
 | `createtime`, `starttime`, `endtime` | Unix seconds. |
 | `elapsedseconds` | How long the run took. |
