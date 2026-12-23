@@ -27995,7 +27995,7 @@ A connector can set its own default for a tool. Each tool's `category` and `defa
 
 A tool's value is the first one set of: its own value on the connection, its category's value on the connection, the connector's default for the tool, and its category's default. A connector on a vendor's own MCP server lists its tools after its first connect. Until then, each of its tools without a value of its own or a default of the connector's follows the connection's Change and delete values.
 
-The agent's Approval Policy (`cs-approval-policy`) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other.
+The agent's Approval Policy (`cs-approval-policy`) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other. With the policy's `manual-confirm` [mode](/docs/agent-skills#preferences-editable-instructions), the person who asked confirms each change with a keyword; a tool at `ask` in Chat would then ask again with its card, so set it to `allow` in Chat.
 
 Studio and the Workflow Agent have no permissions or approvals: they never show an approval card, and ConnectorPermissions and ConnectorSetPermissions refuse them.
 
@@ -33890,6 +33890,21 @@ All three requests succeed independently, and each reaches a running agent with 
 | TikTok Ads Manager | `ad-strategy`, `tiktok-ads-strategy`, `adjust-strategy`, `roasit-strategy` | Target audience, budget goals; TikTok tracking gates, kill thresholds, placement, Spark Ads and Smart+ rules; Adjust and Roasit ROAS reporting |
 | Video Creator | `video-preferences`, `saved-logins` | Default format, length, voice, look, music, captions and ending card; test accounts for the screens behind a login |
 | Voice Receptionist | `voice-config` | Working hours, caller classification, pricing and escalation rules |
+
+**Approval Policy modes.** The text of `approval-policy` sets one mode for every action, in a line such as `mode: manual-single`:
+
+| Mode | What waits |
+|------|------------|
+| `manual-single` (default) | What the agent starts by itself, such as a scheduled task's post, waits for one approval keyword. What a person asks for in a chat needs no keyword: the request is the approval. |
+| `manual-confirm` | What a person asks for in a chat waits too. The agent shows exactly what will change, and the same person's next message decides: an approval keyword runs what was shown, a cancel word or a change runs nothing. Nobody else is asked. |
+| `manual-multi` | What a person asks for in a chat waits too, for two different people from the policy's list of approvers. A request from someone on that list is the first approval: the agent shows exactly what will change, and a keyword from another person on the list runs that. The same person's keyword, a cancel word or a change runs nothing. |
+| `auto` | Nothing waits: the agent acts at once and reports it afterwards. |
+
+A rule under `## Per-action overrides` can give one kind of action a mode of its own, such as "Changes to the website's published pages: manual-confirm." [`POST /UserAgent/CustomSkillAlternatives`](/docs/agent-overview#post-useragentcustomskillalternatives) with the `skillkey` `cs-approval-policy` returns a ready text for each mode.
+
+With `manual-multi` both people write in the same chat: the web chat of a team agent whose Chat Mode is `"collaborative"`, a Telegram group, a Slack channel or a Discord channel. Put their ids under the policy's `## Approver list` first, because the ready text comes with sample ids.
+
+The policy and the [connector permissions](/docs/agent-connectors#permissions-and-approvals) work side by side. A connector tool at `ask` in Chat posts its own approval card, so with `manual-confirm` or `manual-multi` it asks once more after the keyword. Set the tool to `allow` in Chat to have it asked once.
 
 ### Scheduled Tasks
 

@@ -32667,7 +32667,7 @@ https://app.example.com/agents/42/connectors?slug=facebook-pages&amp;connector_e
 <li><strong>Reddit</strong> (<code>reddit</code>): <code>submit_post</code>, <code>add_comment</code>, <code>edit_text</code> and <code>delete_item</code> are <code>allow</code> in both columns. Reddit's requests are not kept, so no approval card could show them.</li>
 </ul>
 <p>A tool's value is the first one set of: its own value on the connection, its category's value on the connection, the connector's default for the tool, and its category's default. A connector on a vendor's own MCP server lists its tools after its first connect. Until then, each of its tools without a value of its own or a default of the connector's follows the connection's Change and delete values.</p>
-<p>The agent's Approval Policy (<code>cs-approval-policy</code>) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other.</p>
+<p>The agent's Approval Policy (<code>cs-approval-policy</code>) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other. With the policy's <code>manual-confirm</code> <a href="/docs/agent-skills#preferences-editable-instructions">mode</a>, the person who asked confirms each change with a keyword; a tool at <code>ask</code> in Chat would then ask again with its card, so set it to <code>allow</code> in Chat.</p>
 <p>Studio and the Workflow Agent have no permissions or approvals: they never show an approval card, and ConnectorPermissions and ConnectorSetPermissions refuse them.</p>
 <h3 id="permissions-and-approvals-at-a-glance">Permissions and approvals at a glance</h3>
 <div class="docs-param-table">
@@ -40974,6 +40974,40 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/CustomSkillUpsert&quot; \
 </table>
 </div>
 </div>
+<p><strong>Approval Policy modes.</strong> The text of <code>approval-policy</code> sets one mode for every action, in a line such as <code>mode: manual-single</code>:</p>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What waits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manual-single</code> (default)</td>
+<td>What the agent starts by itself, such as a scheduled task's post, waits for one approval keyword. What a person asks for in a chat needs no keyword: the request is the approval.</td>
+</tr>
+<tr>
+<td><code>manual-confirm</code></td>
+<td>What a person asks for in a chat waits too. The agent shows exactly what will change, and the same person's next message decides: an approval keyword runs what was shown, a cancel word or a change runs nothing. Nobody else is asked.</td>
+</tr>
+<tr>
+<td><code>manual-multi</code></td>
+<td>What a person asks for in a chat waits too, for two different people from the policy's list of approvers. A request from someone on that list is the first approval: the agent shows exactly what will change, and a keyword from another person on the list runs that. The same person's keyword, a cancel word or a change runs nothing.</td>
+</tr>
+<tr>
+<td><code>auto</code></td>
+<td>Nothing waits: the agent acts at once and reports it afterwards.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>A rule under <code>## Per-action overrides</code> can give one kind of action a mode of its own, such as "Changes to the website's published pages: manual-confirm." <a href="/docs/agent-overview#post-useragentcustomskillalternatives"><code>POST /UserAgent/CustomSkillAlternatives</code></a> with the <code>skillkey</code> <code>cs-approval-policy</code> returns a ready text for each mode.</p>
+<p>With <code>manual-multi</code> both people write in the same chat: the web chat of a team agent whose Chat Mode is <code>"collaborative"</code>, a Telegram group, a Slack channel or a Discord channel. Put their ids under the policy's <code>## Approver list</code> first, because the ready text comes with sample ids.</p>
+<p>The policy and the <a href="/docs/agent-connectors#permissions-and-approvals">connector permissions</a> work side by side. A connector tool at <code>ask</code> in Chat posts its own approval card, so with <code>manual-confirm</code> or <code>manual-multi</code> it asks once more after the keyword. Set the tool to <code>allow</code> in Chat to have it asked once.</p>
 <h3 id="scheduled-tasks">Scheduled Tasks</h3>
 <blockquote>
 <p>Scheduled task keys are defined <strong>per agent template</strong> and may be updated over time. The table below reflects the current keys and default cron expressions shipped with Wiro's built-in agent templates, but the source of truth for any specific deployed agent is always <code>POST /UserAgent/Detail</code> → top-level <code>scheduledskills</code>.</p>
