@@ -1399,7 +1399,7 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 | `pricechanges[].status` | string | `scheduled` (ahead) or `applied` (made). |
 | `pricechanges[].percent` | number or null | The change in percent, such as `20` or `-10`, when each price that changes moved by it, give or take a tenth of the percent and at least half a percentage point (2.5 points for 25%); `null` when the prices were set one by one, or when rounding moved a price further from the percent than that. A new price keeps 5 significant digits. A new per-run price is at least $0.01, and is rounded to whole cents when that keeps it within the same margin. |
 | `pricechanges[].direction` | string | `increase`, `decrease` or `mixed`. |
-| `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, on a price per output megapixel, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
+| `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, where the price has them, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
 | `pricechanges[].rates` | array | Each price that the run works out and that changes: a price set when the run ends (`priceMethod` `reported-price`) or charged turn by turn in a live session (`per-realtime-turn`). Such a price has no number before a run, so the change gives the percent it moves by: `inputs`, `priceMethod`, `percent` (such as `25`) and `note`, the option's new note with its new rates (`""` when the change clears it), only when the change edits it. Empty when the change moves no such price. |
 
 ## Model Browser
@@ -10937,7 +10937,7 @@ Every model on Wiro uses one of the following billing methods. The method is set
 |---|---|---|
 | **Per Run** | `per-run` | Fixed cost per run, regardless of output. Most common for image generation, image editing, and simple models. |
 | **Per Second of Run Time** | `per-run-second` | Cost per second of processing time. Used for models where runtime varies significantly. When no dynamic pricing is set, this is the default billing method: cost = elapsed seconds × cps rate. |
-| **Per Output File** | `per-output-file` | Cost per output file generated. If the run produces multiple files, you pay per file. If no output is produced, the base price is charged once. |
+| **Per Output File** | `per-output-file` | Cost per output file generated. If the run produces multiple files, you pay per file. If no output is produced, you pay for one file. Can also include per-input-image costs (`priceInput`), added to the price of every output file. |
 | **Per Input and Output Token** | `per-total-token` | Cost per token used. Total tokens (input + output) are extracted from the model's usage metadata. |
 
 ### Usage-Based Methods
@@ -10988,7 +10988,7 @@ Each entry in the `dynamicprice` array represents a pricing tier:
 | `price` | number | The cost in USD for this configuration. |
 | `priceMethod` | string | The billing method code (see tables above). |
 | `priceExtra` | number (optional) | Extra cost per additional tier. Used by `per-output-megapixel`: each additional 1MP tier costs this amount. |
-| `priceInput` | number (optional) | Per-input cost. Used by `per-output-megapixel`: each input image incurs this additional cost per 1MP tier. |
+| `priceInput` | number (optional) | Per-input cost. Used by `per-output-megapixel`: each input image incurs this additional cost per 1MP tier. Used by `per-output-file`: each input image adds this amount to the price of every output file (see [the example](/docs/pricing#pricing-input-images)). |
 | `maxSeconds` | number (optional) | Used by `per-input-audio-second` and `per-input-video-second`: each input counts at most this many seconds, because the model processes only that much of a longer input. |
 
 When `inputs` contains specific parameter values (e.g. `"resolution": "720p"`), that price only applies when you run the model with those exact parameters. When `inputs` is empty (`{}`), it's a flat rate that applies regardless of input parameters.
@@ -11017,6 +11017,35 @@ An image generation model with a flat rate:
 ```
 
 This means every run costs $0.03, regardless of parameters.
+
+### Example: Per Output File with Input Images
+
+An image editing model that charges for each output file, with a price for each input image on top:
+
+```json
+[
+  {
+    "inputs": {},
+    "price": 0.02,
+    "priceInput": 0.01,
+    "priceMethod": "per-output-file"
+  }
+]
+```
+
+Each input image adds $0.01 to every output file. The cost is calculated as:
+
+```
+totalcost = output_files × (price + input_images × priceInput)
+```
+
+A run with 2 input images and 3 output files costs 3 × ($0.02 + 2 × $0.01) = $0.12.
+
+- **Output files**: the files the run makes. A run that makes none is charged for one. To know the price before the run, use the number of files you ask for, such as the model's `samples` or `n` parameter. `maxImages` is an upper limit: the model may make fewer.
+- **Input images**: the images you send in `inputImage`, `inputImageUrl`, `inputImageMultiple` and `inputImageUrlMultiple`, added up. Each item in an array is one image, and so is each URL in a comma-separated list. The same image sent twice counts twice, and an empty item isn't counted.
+- **Not counted**: a mask (`inputImageMask`) and a markup (`inputImageMarkup`).
+
+On a price per output file, `priceInput` needs no `QUANTITY` value in `inputs`: the entry is picked as usual, and every input image is then counted.
 
 ## Fallback Pricing (Per-Second)
 
@@ -11706,7 +11735,8 @@ A run that starts holds its expected price against every limit that covers it, u
 | How the run is billed | What it holds when it starts | Runs started at the same time |
 |-------|-------|-------|
 | Per Run or Per Prompt Character | Its full price | Can't go past the limit together: a run whose price doesn't fit in what is left is refused |
-| Per Output File or Per Output Megapixel | The price of one file, or of the first megapixel | Can go past the limit by what their further files, megapixels and input images cost |
+| Per Output File | The price of the files it asks for, with what its input images add. Where the model decides how many files it makes, the price of one | Can't go past the limit together, except where the model decides how many files it makes: those runs can pass it by what their further files cost |
+| Per Output Megapixel | The price of the size it asks for, with each input image counted as one megapixel. Where an input image sets the size, the price of one megapixel | Can go past the limit by what larger input images cost, or a larger output that takes its size from an input image |
 | Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's `dynamicprice` options | Nothing | Any number of them start while the limit has room, and all of them can go past it |
 | A model with no `dynamicprice`, billed per second (see [Fallback Pricing](/docs/pricing#pricing-fallback)) | About its `approximatelycost`, when it has one | They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it |
 
@@ -16218,6 +16248,7 @@ The response is `{ "result": true, "errors": [], "workflow": [ { ... } ] }`: the
 - `requiredinputs` lists the Start fields a run must be given: the ones used by the End node or by a step leading to it that have no saved value and no default. An empty array means a run needs no input. Read this list to decide what to ask for; a field's `required` flag in `schema.input` doesn't decide it. On a protected workflow from another workspace, a run doesn't use the creator's saved values, so only a default takes a field off the list.
 - A workflow from your workspace, or one published in the gallery, can be read. A private workflow of another workspace answers `This workflow does not belong to your current workspace.` or `You don't have any permission for this action.`, and a clone can only be read by its owner's workspace.
 - A protected workflow read from outside its owner's workspace comes back with its steps removed: `contents` keeps only the Start fields and the End node, and `estimatedcost` gives an estimate of one run, `{ "type": "estimated", "value": 0.42 }` (`"unavailable"` with `value: null` when it cannot be estimated).
+- `estimatedcost` also has `details`: entries that explain the estimate. A Start field whose input images add to the price of a step has an entry with `code` `start-field` and `unit` `input-image`. Its `startfield` is the field's key, `rate` is what each image adds to that step's price (in US dollars, for all the files the step makes), `defaultlength` is how many of the field's images the estimate counts, and `amount` is the step's price in the estimate.
 - `rejectreason` is present only for the workflow's own workspace: on a rejected workflow it says why.
 - A deleted or unknown workflow answers `Workflow not found`.
 

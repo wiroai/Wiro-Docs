@@ -18,7 +18,7 @@ Every model on Wiro uses one of the following billing methods. The method is set
 |---|---|---|
 | **Per Run** | `per-run` | Fixed cost per run, regardless of output. Most common for image generation, image editing, and simple models. |
 | **Per Second of Run Time** | `per-run-second` | Cost per second of processing time. Used for models where runtime varies significantly. When no dynamic pricing is set, this is the default billing method: cost = elapsed seconds × cps rate. |
-| **Per Output File** | `per-output-file` | Cost per output file generated. If the run produces multiple files, you pay per file. If no output is produced, the base price is charged once. |
+| **Per Output File** | `per-output-file` | Cost per output file generated. If the run produces multiple files, you pay per file. If no output is produced, you pay for one file. Can also include per-input-image costs (`priceInput`), added to the price of every output file. |
 | **Per Input and Output Token** | `per-total-token` | Cost per token used. Total tokens (input + output) are extracted from the model's usage metadata. |
 
 ### Usage-Based Methods
@@ -69,7 +69,7 @@ Each entry in the `dynamicprice` array represents a pricing tier:
 | `price` | number | The cost in USD for this configuration. |
 | `priceMethod` | string | The billing method code (see tables above). |
 | `priceExtra` | number (optional) | Extra cost per additional tier. Used by `per-output-megapixel`: each additional 1MP tier costs this amount. |
-| `priceInput` | number (optional) | Per-input cost. Used by `per-output-megapixel`: each input image incurs this additional cost per 1MP tier. |
+| `priceInput` | number (optional) | Per-input cost. Used by `per-output-megapixel`: each input image incurs this additional cost per 1MP tier. Used by `per-output-file`: each input image adds this amount to the price of every output file (see [the example](/docs/pricing#pricing-input-images)). |
 | `maxSeconds` | number (optional) | Used by `per-input-audio-second` and `per-input-video-second`: each input counts at most this many seconds, because the model processes only that much of a longer input. |
 
 When `inputs` contains specific parameter values (e.g. `"resolution": "720p"`), that price only applies when you run the model with those exact parameters. When `inputs` is empty (`{}`), it's a flat rate that applies regardless of input parameters.
@@ -98,6 +98,35 @@ An image generation model with a flat rate:
 ```
 
 This means every run costs $0.03, regardless of parameters.
+
+### Example: Per Output File with Input Images
+
+An image editing model that charges for each output file, with a price for each input image on top:
+
+```json
+[
+  {
+    "inputs": {},
+    "price": 0.02,
+    "priceInput": 0.01,
+    "priceMethod": "per-output-file"
+  }
+]
+```
+
+Each input image adds $0.01 to every output file. The cost is calculated as:
+
+```
+totalcost = output_files × (price + input_images × priceInput)
+```
+
+A run with 2 input images and 3 output files costs 3 × ($0.02 + 2 × $0.01) = $0.12.
+
+- **Output files**: the files the run makes. A run that makes none is charged for one. To know the price before the run, use the number of files you ask for, such as the model's `samples` or `n` parameter. `maxImages` is an upper limit: the model may make fewer.
+- **Input images**: the images you send in `inputImage`, `inputImageUrl`, `inputImageMultiple` and `inputImageUrlMultiple`, added up. Each item in an array is one image, and so is each URL in a comma-separated list. The same image sent twice counts twice, and an empty item isn't counted.
+- **Not counted**: a mask (`inputImageMask`) and a markup (`inputImageMarkup`).
+
+On a price per output file, `priceInput` needs no `QUANTITY` value in `inputs`: the entry is picked as usual, and every input image is then counted.
 
 ## Fallback Pricing (Per-Second)
 
