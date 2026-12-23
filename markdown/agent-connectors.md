@@ -1012,7 +1012,7 @@ A connector can set its own default for a tool. Each tool's `category` and `defa
 
 A tool's value is the first one set of: its own value on the connection, its category's value on the connection, the connector's default for the tool, and its category's default. A connector on a vendor's own MCP server lists its tools after its first connect. Until then, each of its tools without a value of its own or a default of the connector's follows the connection's Change and delete values.
 
-The agent's Approval Policy (`cs-approval-policy`) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other.
+The agent's Approval Policy (`cs-approval-policy`) decides whether what the agent makes on an outside service, such as a post or a newsletter, goes out as a draft that waits for a person's yes or is published at once. It is not a connector permission: the permissions decide whether a connector action runs, waits for an approval or is blocked, and neither replaces the other. With the policy's `manual-confirm` [mode](/docs/agent-skills#preferences-editable-instructions), the person who asked confirms each change with a keyword; a tool at `ask` in Chat would then ask again with its card, so set it to `allow` in Chat.
 
 Studio and the Workflow Agent have no permissions or approvals: they never show an approval card, and ConnectorPermissions and ConnectorSetPermissions refuse them.
 
