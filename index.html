@@ -1358,6 +1358,7 @@
 
                     <p>A model that takes <a href="/docs/run-a-model#run-pii-protection">PII Protection</a> on Run (a text model, or a model whose form has a textarea) also has <code>"piiprotection": true</code>. Other models leave the field out.</p>
 
+                    <p><code>discount</code> is the percent that comes off a model's prices for you, or <code>null</code>: with an API key your own discounts count too, without one only those open to everyone. <code>dynamicprice</code>, <code>approximatelycost</code> and <code>cps</code> are list prices, before it (see <a href="/docs/pricing#pricing-discounts">Discounts</a>).</p>
                     <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. Otherwise <code>successorid</code> is <code>null</code> and <code>successor</code> is left out. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave it out.</p>
 
                     <h3>Samples</h3>
@@ -1822,7 +1823,7 @@ const response = await fetch(
                     <ul>
                       <li><code>segments</code> is the authoritative ordered text/tool-call timeline.</li>
                       <li><code>finishreason</code> explains why generation stopped: <code>stop</code>, <code>tool_calls</code>, <code>length</code>, <code>content_filter</code>, or <code>error</code>. Handle <code>length</code>, <code>content_filter</code>, and <code>error</code> as non-normal model completion.</li>
-                      <li><code>usage</code> contains normalized token and server-tool counters. <code>input_tokens</code> includes cache reads and cache writes; <code>output_tokens</code> includes reasoning; and <code>total_tokens</code> is exactly <code>input_tokens + output_tokens</code>. Therefore, do not add detail counters to the total. Optional <code>input_tokens_details</code> can include <code>cached_tokens</code>, <code>cache_write_tokens</code>, five-minute and one-hour cache-write subsets, and text/audio/image/video counters. Optional <code>output_tokens_details</code> can include reasoning, text/audio/image/video, and accepted/rejected prediction counters. Optional <code>server_tool_use</code> contains request counts rather than tokens. Providers omit unsupported counters. There is no cached-output counter because prompt caching applies to input context, not previously generated output. <code>usage</code> is informational and is used by protocol-compatible LLM responses; use the task-level <code>totalcost</code> for the actual billed amount.</li>
+                      <li><code>usage</code> contains normalized token and server-tool counters. <code>input_tokens</code> includes cache reads and cache writes; <code>output_tokens</code> includes reasoning; and <code>total_tokens</code> is exactly <code>input_tokens + output_tokens</code>. Therefore, do not add detail counters to the total. Optional <code>input_tokens_details</code> can include <code>cached_tokens</code>, <code>cache_write_tokens</code>, five-minute and one-hour cache-write subsets, and text/audio/image/video counters. Optional <code>output_tokens_details</code> can include reasoning, text/audio/image/video, and accepted/rejected prediction counters. Optional <code>server_tool_use</code> contains request counts rather than tokens. Providers omit unsupported counters. There is no cached-output counter because prompt caching applies to input context, not previously generated output. <code>usage</code> is informational and is used by protocol-compatible LLM responses; use the task-level <code>chargedcost</code> for the actual billed amount.</li>
                       <li><code>warnings</code> is present only when an input was changed so the model could read it: an array with one sentence per change, such as a long recording cut to its first minutes. It is never part of the answer.</li>
                     </ul>
                     <p>For a final <code>llm-tool-call</code> result, rely on <code>pexit: "0"</code> and require <code>finishreason</code>. Structured-output validation failures set a non-zero <code>pexit</code>.</p>
@@ -4250,7 +4251,7 @@ console.log(providerMetadata.wiro.videos[0]); // { taskId, cost, url, mediaType 
                     </ul>
                     <p>For Chat and Responses, input/prompt totals are cache-inclusive. Their input detail objects (optional on Chat, always present on Responses) can identify <code>cached_tokens</code>, <code>cache_write_tokens</code>, <code>cache_write_5m_tokens</code>, <code>cache_write_1h_tokens</code>, and reported text/audio/image/video tokens. Output/completion totals are reasoning-inclusive; the corresponding output detail can identify <code>reasoning_tokens</code>, reported text/audio/image/video tokens, and accepted/rejected prediction tokens. Cache TTL values are subsets of <code>cache_write_tokens</code>, and all detail counters are already included in their parent total. Never add them to <code>total_tokens</code>.</p>
                     <p>There is intentionally no <code>cached_output_tokens</code> field. Provider prompt caches reuse input context; they do not report previously generated output as cached output usage.</p>
-                    <p>Optional <code>server_tool_use</code> values count requests, not tokens. Providers omit unsupported counters, so clients must not require every detail key. Chat, Responses and Anthropic Messages expose Wiro's billed amount as <code>usage.cost</code>. Anthropic Messages also keeps the same value under <code>usage.cost_usd</code>, and a streamed Messages call carries both on its final <code>message_delta</code>. The asynchronous Run/Task contract keeps the billed amount at task-level <code>totalcost</code>.</p>
+                    <p>Optional <code>server_tool_use</code> values count requests, not tokens. Providers omit unsupported counters, so clients must not require every detail key. Chat, Responses and Anthropic Messages expose Wiro's billed amount as <code>usage.cost</code>. Anthropic Messages also keeps the same value under <code>usage.cost_usd</code>, and a streamed Messages call carries both on its final <code>message_delta</code>. The asynchronous Run/Task contract keeps the billed amount at task-level <code>chargedcost</code>.</p>
                   </section>
 
                   <section id="gateway-files">
@@ -5342,7 +5343,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
 
                   <section id="task-billing">
                     <h2>Billing &amp; Cost</h2>
-                    <p>The <code>totalcost</code> field in the Task Detail response shows the actual cost charged for the run. <strong>Only successful tasks are billed</strong>. If <code>pexit</code> is non-zero (failure), the task is not charged and <code>totalcost</code> will be <code>"0"</code>. One exception: a Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed for the seconds it ran until the kill, so its <code>totalcost</code> shows that charge although its status is <code>task_cancel</code> and its <code>pexit</code> is non-zero. A task that still finishes its work after a kill (<code>pexit</code> <code>"0"</code>) is billed as usual.</p>
+                    <p>The <code>totalcost</code> field in the Task Detail response shows the list price of the run, which is what you pay for a model without a <a href="/docs/pricing#pricing-discounts">discount</a>. With a discount, <code>chargedcost</code> shows what your wallet paid and <code>discountamount</code> how much came off. Both are <code>null</code> until the charge is booked, a moment after the task ends. <strong>Only successful tasks are billed</strong>. If <code>pexit</code> is non-zero (failure), the task is not charged and <code>totalcost</code> will be <code>"0"</code>. One exception: a Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed for the seconds it ran until the kill, so its <code>totalcost</code> shows that charge although its status is <code>task_cancel</code> and its <code>pexit</code> is non-zero. A task that still finishes its work after a kill (<code>pexit</code> <code>"0"</code>) is billed as usual.</p>
                     <p><strong>Successful run (billed):</strong></p>
                     <pre><code class="language-json">{
   "status": "task_postprocess_end",
@@ -5357,7 +5358,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
   "totalcost": "0",
   "elapsedseconds": "4.0000"
 }</code></pre>
-                    <p>Use the <code>totalcost</code> field to track spending per task. For more details on how costs are calculated, see <a href="/docs/pricing">Pricing</a>.</p>
+                    <p>Use the <code>chargedcost</code> field to track spending per task. For more details on how costs are calculated, see <a href="/docs/pricing">Pricing</a>.</p>
                   </section>
 
                   <section id="task-surfaces">
@@ -5502,7 +5503,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <li><code>output_tokens_details</code>: <code>reasoning_tokens</code>, <code>text_tokens</code>, <code>audio_tokens</code>, <code>image_tokens</code>, <code>video_tokens</code>, <code>accepted_prediction_tokens</code>, and <code>rejected_prediction_tokens</code>.</li>
                       <li><code>server_tool_use</code>: <code>web_search_requests</code>, <code>web_fetch_requests</code>, <code>file_search_requests</code>, <code>image_generation_requests</code>, <code>code_execution_requests</code>, <code>bash_code_execution_requests</code>, <code>text_editor_code_execution_requests</code>, and <code>computer_use_requests</code>.</li>
                     </ul>
-                    <p>The five-minute and one-hour cache-write counters are subsets of <code>cache_write_tokens</code>. Server-tool values count requests, not tokens. Providers omit counters they do not support. There is no cached-output counter because prompt caching applies to input context. Use task-level <code>totalcost</code> for the amount charged.</p>
+                    <p>The five-minute and one-hour cache-write counters are subsets of <code>cache_write_tokens</code>. Server-tool values count requests, not tokens. Providers omit counters they do not support. There is no cached-output counter because prompt caching applies to input context. Use task-level <code>chargedcost</code> for the amount charged.</p>
                     <p>Plain-text integrations can use <code>debugoutput</code>. Tool integrations must inspect <code>segments</code>, <code>finishreason</code>, and <code>pexit</code>. A final structured validation failure produces a non-zero <code>pexit</code>.</p>
                   </section>
 
@@ -5634,7 +5635,17 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           <tr>
                             <td><code>totalcost</code></td>
                             <td><code>string</code></td>
-                            <td>Actual cost charged for the run in USD.</td>
+                            <td>List price of the run in USD.</td>
+                          </tr>
+                          <tr>
+                            <td><code>chargedcost</code></td>
+                            <td><code>string | null</code></td>
+                            <td>What your wallet paid for the run in USD, after a discount. Left out until the task ends, then <code>null</code> until the charge is booked a moment later.</td>
+                          </tr>
+                          <tr>
+                            <td><code>discountamount</code></td>
+                            <td><code>string | null</code></td>
+                            <td>How much a discount took off the list price, in USD. <code>null</code> as long as <code>chargedcost</code> is.</td>
                           </tr>
                           <tr>
                             <td><code>modeldescription</code></td>
@@ -6517,7 +6528,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                     <p><code>message.finishreason</code> and <code>message.usage</code> are final-turn metadata and can be absent from earlier <code>task_output</code> snapshots:</p>
                     <ul>
                       <li><code>finishreason</code> is <code>stop</code>, <code>tool_calls</code>, <code>length</code>, <code>content_filter</code>, or <code>error</code>. Execute a tool only when its segment status is <code>completed</code> and the finish reason is <code>tool_calls</code>.</li>
-                      <li><code>usage</code> contains normalized token and server-tool counters. Input totals already include cache reads/writes; output totals already include reasoning. Do not add details to <code>total_tokens</code>, and use Task Detail <code>totalcost</code> for the billed amount.</li>
+                      <li><code>usage</code> contains normalized token and server-tool counters. Input totals already include cache reads/writes; output totals already include reasoning. Do not add details to <code>total_tokens</code>, and use Task Detail <code>chargedcost</code> for the billed amount.</li>
                     </ul>
                     <p>Inspect <code>finishreason</code> after completion so truncation and content filtering are not mistaken for a normal stop.</p>
                     <p><code>message.warnings</code> is present only when an input was changed so the model could read it: an array with one sentence per change, such as a long recording cut to its first minutes. It can arrive before the first text; when present, its sentences are not part of the answer. On a run sent with only <code>prompt</code> (no <code>messages</code>, <code>tools</code> or <code>response_format</code>), some models then send the same sentence as the first line of the answer text, and later <code>task_output</code> messages have no <code>message.warnings</code>.</p>
@@ -8859,7 +8870,13 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 
                   <section id="pricing-what-you-pay">
                     <h2>What You Pay For</h2>
-                    <p>You are billed for successfully completed model runs. A run is successful when the task reaches <code>task_postprocess_end</code> status with <code>pexit</code> of <code>"0"</code>. A Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed too, for the seconds it ran until the kill. The actual cost is recorded in the task's <code>totalcost</code> field, which you can retrieve via <a href="/docs/tasks">Task/Detail</a>.</p>
+                    <p>You are billed for successfully completed model runs. A run is successful when the task reaches <code>task_postprocess_end</code> status with <code>pexit</code> of <code>"0"</code>. A Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed too, for the seconds it ran until the kill. The task's <code>totalcost</code> field holds the list price and <code>chargedcost</code> what you paid. You can retrieve both via <a href="/docs/tasks">Task/Detail</a>.</p>
+                  </section>
+
+                  <section id="pricing-discounts">
+                    <h2>Discounts</h2>
+                    <p>A model can have a discount, for everyone or for your account. <a href="/docs/models">Tool/List</a> and <a href="/docs/models">Tool/Detail</a> return it as <code>discount</code>, in percent, and <code>null</code> without one. The prices in <code>dynamicprice</code>, <code>approximatelycost</code> and <code>cps</code>, and the rates in a price's <code>note</code>, are list prices, before the discount.</p>
+                    <p>A discount comes off the part of a charge that your deposits pay. Coupon credit pays the list price. With a discount of <code>100</code> a run is free.</p>
                   </section>
 
                   <section id="pricing-not-charged">
@@ -8874,12 +8891,14 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                   <section id="pricing-monitoring">
                     <h2>Monitoring Your Spending</h2>
                     <h3>Via the API</h3>
-                    <p>Check the <code>totalcost</code> field in <a href="/docs/tasks">Task/Detail</a> responses to see the cost of individual runs:</p>
+                    <p>Check the <code>chargedcost</code> field in <a href="/docs/tasks">Task/Detail</a> responses to see what you paid for individual runs. <code>totalcost</code> is the list price:</p>
                     <pre><code class="language-json">{
   "tasklist": [{
     "status": "task_postprocess_end",
     "pexit": "0",
     "totalcost": "0.003510000000",
+    "chargedcost": "0.003510000000",
+    "discountamount": "0",
     "elapsedseconds": "6.0000"
   }]
 }</code></pre>
@@ -8888,7 +8907,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <h3>Via MCP</h3>
                     <p>The <a href="/docs/wiro-mcp-server">MCP server</a> provides three ways to check costs:</p>
                     <ul>
-                      <li><strong><code>get_task</code></strong>: returns full task details including <code>totalcost</code></li>
+                      <li><strong><code>get_task</code></strong>: returns full task details, with the list price as <code>costUsd</code> and what the run was charged as <code>chargedUsd</code></li>
                       <li><strong><code>get_task_price</code></strong>: dedicated tool that returns just the cost, billing status, and duration. Clearly indicates whether the task was billed or not.</li>
                       <li><strong><code>get_account</code></strong>: with <code>recent_transactions</code>, lists the wallet's latest transactions, newest first, with what each one was for. Use it to check that a charge landed.</li>
                     </ul>
@@ -13502,7 +13521,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                       </tbody>
                     </table>
-                    <p>Returns the task's current <code>status</code>, <code>pexit</code> (process exit code), <code>outputs</code> (file URLs), <code>debugoutput</code> (LLM responses), <code>elapsedseconds</code>, and <code>totalcost</code>.</p>
+                    <p>Returns the task's current <code>status</code>, <code>pexit</code> (process exit code), <code>outputs</code> (file URLs), <code>debugoutput</code> (LLM responses), <code>elapsedseconds</code>, and its cost: the list price (<code>costUsd</code>) and, once Wiro has booked it, what the run was charged (<code>chargedUsd</code>).</p>
                     <p><strong>Determining success:</strong> Check <code>pexit</code>, where <code>"0"</code> means success and any other value means failure. For LLM models, the response is available as structured content in <code>outputs</code> (with <code>contenttype: "raw"</code>) and as merged text in <code>debugoutput</code>. See <a href="/docs/tasks">Tasks</a> for the full task lifecycle.</p>
                     <p>A live WebSocket <code>task_error</code> event is an interim stderr log, while persisted <code>status: "task_error"</code> returned by Task/Detail marks a pre-execution recovery state. Neither closes the task; <code>wait_for_task</code> continues until <code>task_postprocess_end</code> or <code>task_cancel</code>.</p>
 
@@ -17541,7 +17560,7 @@ import type {
 </tr>
 <tr>
 <td><code>totalcost</code></td>
-<td>The run's price in USD, charged when it succeeds.</td>
+<td>The run's list price in USD. Only a run that succeeds is charged.</td>
 </tr>
 <tr>
 <td><code>socketaccesstoken</code></td>
@@ -24624,7 +24643,7 @@ channel-enable endpoint or persisted switch.</p>
 </tr>
 <tr>
 <td><strong>Model runs</strong></td>
-<td>The task's <code>totalcost</code></td>
+<td>The task's <code>chargedcost</code></td>
 <td>Models the agent runs, such as images and video, are paid from the wallet of its Wiro project at each model's own price.</td>
 </tr>
 </tbody>
@@ -42445,7 +42464,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
   "user": null
 }</code></pre>
                     <div class="info-callout"><strong>Nested vs flat token fields.</strong> The activity-log <code>token_usage</code> event nests its counts in <strong>camelCase</strong> under <code>tokens.{input, output, cacheRead, cacheWrite, total}</code>. <code>input</code> is uncached input and <code>total</code> is the exact sum of all four components. This is distinct from the <strong>flat, lowercase</strong> columns on message rows (<code>inputtokens</code>, <code>outputtokens</code>, <code>cachereadtokens</code>, …). Same underlying data, different shape.</div>
-                    <div class="info-callout"><strong>AI usage vs. model runs.</strong> An agent's own AI usage is counted once per LLM turn: each <code>token_usage</code> event is one billed turn, and its <code>tokencost</code> is in cents (<code>tokencost / 100</code> is the amount in USD). It comes from the plan's included usage first, then from the Wiro balance. A Wiro model the agent runs, for example for its video skill or through the Wiro AI Models connector (<code>wiro</code>), is billed separately: Wiro charges it to the wallet of the workspace that owns the agent's Wiro API key at the model's usual price, passed through unchanged. That run shows up as an ordinary <code>tool_completed</code> event with no cost figure; its cost is the task's <code>totalcost</code> (see <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>), and it is a <code>model-run</code> row in the agent's <a href="/docs/agent-transactions">Transactions</a>.</div>
+                    <div class="info-callout"><strong>AI usage vs. model runs.</strong> An agent's own AI usage is counted once per LLM turn: each <code>token_usage</code> event is one billed turn, and its <code>tokencost</code> is in cents (<code>tokencost / 100</code> is the amount in USD). It comes from the plan's included usage first, then from the Wiro balance. A Wiro model the agent runs, for example for its video skill or through the Wiro AI Models connector (<code>wiro</code>), is billed separately: Wiro charges it to the wallet of the workspace that owns the agent's Wiro API key at the model's usual price, passed through unchanged. That run shows up as an ordinary <code>tool_completed</code> event with no cost figure; its cost is the task's <code>chargedcost</code> (see <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>), and it is a <code>model-run</code> row in the agent's <a href="/docs/agent-transactions">Transactions</a>.</div>
 
                     <h3 id="who-did-what-rows">Who-did-what rows</h3>
                     <p><code>Logs</code> and <code>LogsFile</code> also return what people and API keys did <strong>to</strong> the agent, and <code>LogsList</code> lists the days that have such rows. These rows sit in the same <code>events</code> list, in time order, with an <code>AGENT_*</code> or <code>CONNECTOR_*</code> value in <code>kind</code>. They come on top of the kinds above, which keep their meaning.</p>
