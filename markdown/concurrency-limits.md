@@ -39,6 +39,8 @@ Every unfinished task counts toward your concurrency limit, from `task_queue` un
 
 Until then the task counts, including while it waits in the queue and while it is in `task_error`, which does not close a task. Once it reaches either of these statuses, it no longer counts toward your limit.
 
+A run you cancel or kill can still finish its work, and is then billed as usual (see [Billing & Cost](/docs/tasks#task-billing)). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left ($0.50, or $10 for training models), the next run is refused with code `96` and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."
+
 ## API Response
 
 When you hit the concurrency limit, the `POST /Run` endpoint returns an error with code `96`:
@@ -61,7 +63,7 @@ The error message includes your current balance and the calculated limit, so you
 
 | Code | Meaning | Action |
 |------|---------|--------|
-| `96` | Concurrent task limit reached | Wait for a running task to finish, or [add funds](https://wiro.ai/panel/wallet/deposit/credit-card) |
+| `96` | Concurrent task limit reached, or runs you cancelled are still finishing | Wait for a running task to finish, or [add funds](https://wiro.ai/panel/wallet/deposit/credit-card) |
 | `97` | Insufficient balance | [Add funds](https://wiro.ai/panel/wallet/deposit/credit-card) to your account |
 
 ## Handling Code 96

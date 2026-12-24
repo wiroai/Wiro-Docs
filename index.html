@@ -8992,6 +8992,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><code>task_cancel</code>: task was cancelled or killed</li>
                     </ul>
                     <p>Until then the task counts, including while it waits in the queue and while it is in <code>task_error</code>, which does not close a task. Once it reaches either of these statuses, it no longer counts toward your limit.</p>
+                    <p>A run you cancel or kill can still finish its work, and is then billed as usual (see <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left ($0.50, or $10 for training models), the next run is refused with code <code>96</code> and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."</p>
                   </section>
 
                   <section id="concurrency-api-response">
@@ -9020,7 +9021,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <tbody>
                         <tr>
                           <td><code>96</code></td>
-                          <td>Concurrent task limit reached</td>
+                          <td>Concurrent task limit reached, or runs you cancelled are still finishing</td>
                           <td>Wait for a running task to finish, or <a href="https://wiro.ai/panel/wallet/deposit/credit-card" target="_blank">add funds</a></td>
                         </tr>
                         <tr>
@@ -11310,7 +11311,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         <tr>
                           <td><code>96</code></td>
                           <td>Concurrency Limit</td>
-                          <td>Too many concurrent tasks for your balance. See <a href="/docs/concurrency-limits">Concurrency Limits</a></td>
+                          <td>Too many concurrent tasks for your balance, or runs you cancelled are still finishing. See <a href="/docs/concurrency-limits">Concurrency Limits</a></td>
                         </tr>
                         <tr>
                           <td><code>97</code></td>
@@ -11552,6 +11553,12 @@ x-nonce: Unix timestamp or random integer</code></pre>
                           <td><code>96</code></td>
                           <td>You have reached your concurrent task limit. With your current balance of ${balance}, you can run up to {maxConcurrent} tasks at the same time. Add funds to increase your limit.</td>
                           <td>Wait for a task to finish, or <a href="https://wiro.ai/panel/billing" target="_blank">add funds</a>. See <a href="/docs/concurrency-limits">Concurrency Limits</a></td>
+                        </tr>
+                        <tr>
+                          <td>Cancelled runs still finishing</td>
+                          <td><code>96</code></td>
+                          <td>Runs you cancelled are still finishing and will be charged about ${held} when they end. Your balance is ${balance}. Start a new run once they have ended, or add funds.</td>
+                          <td>Wait until those runs end, or <a href="https://wiro.ai/panel/billing" target="_blank">add funds</a>. See <a href="/docs/concurrency-limits">Concurrency Limits</a></td>
                         </tr>
                         <tr>
                           <td>Sign in required</td>
@@ -44741,6 +44748,7 @@ Organization (created by you)
                       <li>Team to personal: you must be admin/owner of the source team</li>
                       <li>Team to team: you must be admin/owner of both teams</li>
                     </ul>
+                    <p>The source wallet must have no run or workflow in progress, because each is charged to it when it ends. A cancelled run counts until it stops. Until then nothing moves and the message says how many are left: <code>This balance still has 2 runs in progress, charged to it when they end. Cancelled runs count until they stop. Move the credit after that.</code></p>
 
                     <h3>How It Works</h3>
                     <p>Transfers preserve the original deposit structure: expiry dates, coupon tracking, and store revenue are all maintained. Every source deposit or coupon that the transfer draws from becomes its own deposit on the target wallet, with the same type and its original expiry time.</p>
