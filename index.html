@@ -26606,7 +26606,7 @@ print(response.body);
 <tr>
 <td><code>sessiontoken</code></td>
 <td><code>string</code></td>
-<td>Token for following this session live on the <a href="/docs/agent-websocket#following-a-session">Agent WebSocket</a>: messages added to the session between turns reach you as they are written. Treat it as opaque and keep it private, like an <code>agenttoken</code>. It can be absent; then read History again to pick up new messages.</td>
+<td>Token for following this session live on the <a href="/docs/agent-websocket#following-a-session">Agent WebSocket</a>: messages added to the session between turns reach you as they are written. It belongs to the reader who asked and works only while that reader can read the session. Treat it as opaque, since its length and form can change, and keep it private, like an <code>agenttoken</code>. It can be absent; then read History again to pick up new messages.</td>
 </tr>
 </tbody>
 </table>
@@ -28664,7 +28664,7 @@ func main() {
 <tr>
 <td>↓</td>
 <td><code>error</code></td>
-<td>Server-side rejection of a malformed subscribe (a missing or invalid <code>agenttoken</code>, or a malformed <code>sessiontoken</code>). Connection stays open; retry with a valid frame. An <code>agent_run_subscribe</code> can also get <code>runstreamtoken-invalid</code> or <code>runstream-unavailable</code>, which carry <code>useragentguid</code>; see <a href="#run-stream-errors">Run stream errors</a>.</td>
+<td>Server-side rejection of a subscribe: a missing or invalid <code>agenttoken</code>, or a <code>sessiontoken</code> that is malformed or whose reader can no longer read the session. The second can also arrive later, for a session you already follow. Connection stays open; retry with a valid frame. An <code>agent_run_subscribe</code> can also get <code>runstreamtoken-invalid</code> or <code>runstream-unavailable</code>, which carry <code>useragentguid</code>; see <a href="#run-stream-errors">Run stream errors</a>.</td>
 </tr>
 <tr>
 <td>↓</td>
@@ -29355,9 +29355,9 @@ func main() {
 <li><strong>Cards that change.</strong> When an approval card on such a message is answered, expires or its action runs, followers get <code>{ "type": "agent_message_block", "sessiontoken": "…", "message": { "messageguid": "…", "block": { … } }, "result": true }</code>. Replace the block on that message by <code>blockid</code> when its <code>version</code> is newer.</li>
 <li><strong>Stop following</strong> with <code>{ "type": "agent_session_unsubscribe", "sessiontoken": "…" }</code>. There is no reply.</li>
 <li><strong>Limit.</strong> One connection follows up to 16 sessions. Following another one drops the oldest follow.</li>
-<li><strong>Errors.</strong> A malformed <code>sessiontoken</code> gets <code>{ "type": "error", "message": "sessiontoken-invalid", "result": false }</code>, and the connection stays open. The acknowledgement doesn't check which session a token belongs to, so send the token exactly as History returned it.</li>
+<li><strong>Errors.</strong> A <code>sessiontoken</code> that Wiro doesn't accept gets <code>{ "type": "error", "message": "sessiontoken-invalid", "sessiontoken": "…", "result": false }</code>, and the connection stays open. <code>sessiontoken</code> repeats the token you sent and is left out when the value isn't a token at all. Wiro checks the token when you subscribe and about every 10 minutes while you follow, so this can also arrive later, for example after someone is removed from the team. The session is then no longer followed on this connection. Read History once more and subscribe with the <code>sessiontoken</code> it returns. If that one is refused too, or History returns an error, stop. A <code>sessiontoken</code> you read before December 24, 2026 works until January 15, 2027.</li>
 <li><strong>Reconnects.</strong> Frames aren't replayed, and follows end with the connection. After reconnecting, send <code>agent_session_subscribe</code> again and read History once to catch anything added while you were away.</li>
-<li><strong>Keep the token private.</strong> Whoever holds it receives the session's new messages. Read it from History when you open the session instead of storing it.</li>
+<li><strong>Keep the token private.</strong> Whoever holds it receives the session's new messages for as long as the reader it was issued to can read the session. Read it from History when you open the session instead of storing it.</li>
 </ul>
 <h3 id="following-an-agents-background-runs">Following an agent's background runs</h3>
 <p>Some of an agent's work never shows up as a chat turn: its Scheduled Tasks, work it moves to the background, and other runs that have no chat message, such as a reply on a connected Telegram, Slack or Discord channel. The run stream lets you follow them live: when each run starts, each step it takes, and when it ends. It also reports every Wiro model run the agent starts, in chat turns too, from start to end.</p>
