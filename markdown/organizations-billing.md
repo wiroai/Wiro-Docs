@@ -92,6 +92,8 @@ Permissions:
 - Team to personal: you must be admin/owner of the source team
 - Team to team: you must be admin/owner of both teams
 
+The source wallet must have no run or workflow in progress, because each is charged to it when it ends. A cancelled run counts until it stops. Until then nothing moves and the message says how many are left: `This balance still has 2 runs in progress, charged to it when they end. Cancelled runs count until they stop. Move the credit after that.`
+
 ### How It Works
 
 Transfers preserve the original deposit structure: expiry dates, coupon tracking, and store revenue are all maintained. Every source deposit or coupon that the transfer draws from becomes its own deposit on the target wallet, with the same type and its original expiry time.

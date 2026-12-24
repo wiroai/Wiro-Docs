@@ -30,7 +30,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `1` | Not Found / Client | Resource not found or not accessible |
 | `92` | Model Access | A Model Access rule of the workspace blocks the model. See [Model Access](/docs/model-access) |
 | `93` | Spend Limit | A spend limit of the workspace is reached. See [Spend Limits](/docs/spend-limits) |
-| `96` | Concurrency Limit | Too many concurrent tasks for your balance. See [Concurrency Limits](/docs/concurrency-limits) |
+| `96` | Concurrency Limit | Too many concurrent tasks for your balance, or runs you cancelled are still finishing. See [Concurrency Limits](/docs/concurrency-limits) |
 | `97` | Insufficient Balance | Not enough funds to run the model |
 | `98` | Authentication Required | Sign in required to access this model |
 | `99` | Token Invalid | Bearer token missing, invalid, or expired |
@@ -120,6 +120,7 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | Model blocked | `92` | "This API key can only use selected models, and openai/gpt-6-2-astra is not one of them. Model Access rules decide which models can run." | Run a model the rules allow, or ask someone who manages the rule to change it under [Controls > Model Access](https://wiro.ai/panel/controls/model-access). The message names the rule. See [Model Access](/docs/model-access) |
 | Spend limit reached | `93` | "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC." | Wait for the limit to reset, or have someone who manages it raise it under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits). The message names the limit. See [Spend Limits](/docs/spend-limits) |
 | Concurrent task limit | `96` | "You have reached your concurrent task limit. With your current balance of ${balance}, you can run up to {maxConcurrent} tasks at the same time. Add funds to increase your limit." | Wait for a task to finish, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
+| Cancelled runs still finishing | `96` | "Runs you cancelled are still finishing and will be charged about ${held} when they end. Your balance is ${balance}. Start a new run once they have ended, or add funds." | Wait until those runs end, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
 | Sign in required | `98` | "sign in to run this model" | Model requires a registered account |
 
 ### Validation Errors
