@@ -23534,7 +23534,7 @@ At `"ai"`, the text you read back here has its values filled in for the people w
 | `messages` | `array` | Array of message objects, newest first. Each row has the **fields of `Message/Detail` except `sessionkey`, `startedat` and `endedat`**, including persisted `timeline`, the `uuid` sender, the `agenttoken` (so you can resubscribe over WebSocket if `status` is non-terminal), the decorated `user` object, and the per-turn token columns below. The array can also include `model_change` marker rows (see the note under the table). |
 | `count` | `number` | Number of messages in this page. |
 | `hasmore` | `boolean` | `true` if there are older messages available. Pass the last message's `guid` as `before` to fetch the next page. |
-| `sessiontoken` | `string` | Token for following this session live on the [Agent WebSocket](/docs/agent-websocket#following-a-session): messages added to the session between turns reach you as they are written. Treat it as opaque and keep it private, like an `agenttoken`. It can be absent; then read History again to pick up new messages. |
+| `sessiontoken` | `string` | Token for following this session live on the [Agent WebSocket](/docs/agent-websocket#following-a-session): messages added to the session between turns reach you as they are written. It belongs to the reader who asked and works only while that reader can read the session. Treat it as opaque, since its length and form can change, and keep it private, like an `agenttoken`. It can be absent; then read History again to pick up new messages. |
 
 Each assistant row also carries the per-turn token-accounting columns, identical to [`Message/Detail`](#post-useragentmessagedetail):
 
@@ -25056,7 +25056,7 @@ Frames flow in two directions. `↓` = server → client, `↑` = client → ser
 |---|---|---|
 | ↓ | `connected` | Welcome frame pushed by the server right after the WebSocket upgrade. Fires exactly once per connection. |
 | ↑ | `agent_info` | Client-initiated subscribe frame. Carries the `agenttoken` issued by `Message/Send`. Can be sent multiple times on the same socket (one per token, up to 256). |
-| ↓ | `error` | Server-side rejection of a malformed subscribe (a missing or invalid `agenttoken`, or a malformed `sessiontoken`). Connection stays open; retry with a valid frame. An `agent_run_subscribe` can also get `runstreamtoken-invalid` or `runstream-unavailable`, which carry `useragentguid`; see [Run stream errors](#run-stream-errors). |
+| ↓ | `error` | Server-side rejection of a subscribe: a missing or invalid `agenttoken`, or a `sessiontoken` that is malformed or whose reader can no longer read the session. The second can also arrive later, for a session you already follow. Connection stays open; retry with a valid frame. An `agent_run_subscribe` can also get `runstreamtoken-invalid` or `runstream-unavailable`, which carry `useragentguid`; see [Run stream errors](#run-stream-errors). |
 | ↓ | `agent_subscribed` | Subscribe acknowledged. Carries the current lifecycle `status`, accumulated `debugoutput`, `messageguid`, and persisted `timeline[]`. If the agent already finished before you subscribed, this frame is your reconnect snapshot. |
 | ↓ | `agent_start` | The agent has started working on the message. The model is now generating. Emits exactly once per message. |
 | ↓ | `agent_timeline_delta` | One ordered public timeline-block update. Carries `messageguid` and one `block`; merge by `blockid` and that block's `version`, then sort by `callindex`, `contentindex`, and `blockid`. |
@@ -25529,9 +25529,9 @@ Each message added to that session afterwards arrives as an `agent_message_inser
 - **Cards that change.** When an approval card on such a message is answered, expires or its action runs, followers get `{ "type": "agent_message_block", "sessiontoken": "…", "message": { "messageguid": "…", "block": { … } }, "result": true }`. Replace the block on that message by `blockid` when its `version` is newer.
 - **Stop following** with `{ "type": "agent_session_unsubscribe", "sessiontoken": "…" }`. There is no reply.
 - **Limit.** One connection follows up to 16 sessions. Following another one drops the oldest follow.
-- **Errors.** A malformed `sessiontoken` gets `{ "type": "error", "message": "sessiontoken-invalid", "result": false }`, and the connection stays open. The acknowledgement doesn't check which session a token belongs to, so send the token exactly as History returned it.
+- **Errors.** A `sessiontoken` that Wiro doesn't accept gets `{ "type": "error", "message": "sessiontoken-invalid", "sessiontoken": "…", "result": false }`, and the connection stays open. `sessiontoken` repeats the token you sent and is left out when the value isn't a token at all. Wiro checks the token when you subscribe and about every 10 minutes while you follow, so this can also arrive later, for example after someone is removed from the team. The session is then no longer followed on this connection. Read History once more and subscribe with the `sessiontoken` it returns. If that one is refused too, or History returns an error, stop. A `sessiontoken` you read before December 24, 2026 works until January 15, 2027.
 - **Reconnects.** Frames aren't replayed, and follows end with the connection. After reconnecting, send `agent_session_subscribe` again and read History once to catch anything added while you were away.
-- **Keep the token private.** Whoever holds it receives the session's new messages. Read it from History when you open the session instead of storing it.
+- **Keep the token private.** Whoever holds it receives the session's new messages for as long as the reader it was issued to can read the session. Read it from History when you open the session instead of storing it.
 
 ### Following an agent's background runs
 

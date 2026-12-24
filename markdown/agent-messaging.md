@@ -587,7 +587,7 @@ At `"ai"`, the text you read back here has its values filled in for the people w
 | `messages` | `array` | Array of message objects, newest first. Each row has the **fields of `Message/Detail` except `sessionkey`, `startedat` and `endedat`**, including persisted `timeline`, the `uuid` sender, the `agenttoken` (so you can resubscribe over WebSocket if `status` is non-terminal), the decorated `user` object, and the per-turn token columns below. The array can also include `model_change` marker rows (see the note under the table). |
 | `count` | `number` | Number of messages in this page. |
 | `hasmore` | `boolean` | `true` if there are older messages available. Pass the last message's `guid` as `before` to fetch the next page. |
-| `sessiontoken` | `string` | Token for following this session live on the [Agent WebSocket](/docs/agent-websocket#following-a-session): messages added to the session between turns reach you as they are written. Treat it as opaque and keep it private, like an `agenttoken`. It can be absent; then read History again to pick up new messages. |
+| `sessiontoken` | `string` | Token for following this session live on the [Agent WebSocket](/docs/agent-websocket#following-a-session): messages added to the session between turns reach you as they are written. It belongs to the reader who asked and works only while that reader can read the session. Treat it as opaque, since its length and form can change, and keep it private, like an `agenttoken`. It can be absent; then read History again to pick up new messages. |
 
 Each assistant row also carries the per-turn token-accounting columns, identical to [`Message/Detail`](#post-useragentmessagedetail):
 
