@@ -742,7 +742,7 @@ active plan does not run, whatever the balance holds (see
 | `get_agent_template` | Read a template's skills, plans, the connectors it suggests and the keys it needs |
 | `list_agent_connectors` | Browse the connectors an agent can connect (ad accounts, stores, social accounts, mailboxes, data sources), what each one needs and the tools it gives the agent; with an agent, its connections |
 | `list_agent_skills` | Browse the skills an agent can have, and what each one needs to work |
-| `deploy_agent` | Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging; can also choose connectors for the agent, to connect after the deploy |
+| `deploy_agent` | Deploy an agent from a template or build one from skills, on the Starter, Pro or Max plan; shows the plan's price and the AI usage it includes, the Wiro balance that pays it and the other plans' prices, and asks before charging; can also choose connectors for the agent, to connect after the deploy, and set its time zone |
 | `list_my_agents` | List your agents with their status, plan, AI usage, this month's spending and the connectors chosen when they were built |
 | `get_my_agent` | Read one agent's setup, plan, AI usage and the balance it runs on, and the connectors chosen when it was built; can wait until it is running |
 | `control_agent` | Start, stop or restart an agent |
@@ -1401,7 +1401,7 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `get_agent_template` | `template`, `include_tasks` |
 | `list_agent_connectors` | `name`, `search`, `category`, `agent_guid` (its connections too) |
 | `list_agent_skills` | `name`, `capability` |
-| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `connectors` (slugs from `list_agent_connectors`, at most 50 different ones), `chat_setup` (`all`, `webchat` or `off`), `confirm`, `confirm_charge_usd` |
+| `deploy_agent` | `template`, or `custom: true` with `skills`; `tier` (`starter`, `pro` or `max`), `title`, `credentials`, `connectors` (slugs from `list_agent_connectors`, at most 50 different ones), `chat_setup` (`all`, `webchat` or `off`), `timezone` (an IANA name such as `"Europe/Istanbul"`), `confirm`, `confirm_charge_usd` |
 | `list_my_agents` | `sort`, `start`, `limit` |
 | `get_my_agent` | `agent_guid`, `wait_seconds` (wait until it is running) |
 | `control_agent` | `agent_guid`, `action` (`start`, `stop` or `restart`) |
@@ -1438,6 +1438,15 @@ chosen). `get_my_agent` also names the ones that aren't connected yet, which is
 not a fault in the setup, and any the catalog no longer offers, which can't be
 connected. See [Chosen connectors](/docs/agent-overview#chosen-connectors) for
 the API behind it.
+
+`timezone` on `deploy_agent` is the agent's time zone from its first start: its
+scheduled tasks run on it, and the agent reads and gives times in it. The
+assistant sends yours when it knows it, and doesn't ask for it. Left out, the
+agent starts in UTC. The quote names the time zone before anything is paid, and
+`update_agent` changes it later. A name that isn't a time zone, or an offset
+such as `+03:00`, is refused with nothing quoted or charged. See
+[`POST /UserAgent/Deploy`](/docs/agent-overview#post-useragentdeploy) for the
+API behind it.
 
 `region` on `connect_agent_connector` is the region your account is in, for a
 connector whose vendor keeps each account in one of several, such as Amplitude.
