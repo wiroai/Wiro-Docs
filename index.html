@@ -18987,6 +18987,12 @@ for the channel contract.</p>
 <td>The connectors chosen for this agent, by their catalog slugs, such as <code>["apollo", "serper"]</code>: at most 50, each one that <a href="/docs/agent-connectors#post-agentconnectorlist"><code>POST /AgentConnector/List</code></a> lists. A form body can send the same list as JSON text. Deploy connects none of them and asks for no key: the agent keeps the list, sorted and without repeats, as <code>suggestedconnectors</code>, and you connect each one after the deploy with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>. Template deploys and custom builds take it alike. Omit it, or send <code>null</code>, <code>""</code> or <code>[]</code>, to choose none. A list Deploy can't take fails before anything is created or charged: see <a href="#chosen-connectors">Chosen connectors</a>.</td>
 </tr>
 <tr>
+<td><code>timezone</code></td>
+<td>string</td>
+<td>No</td>
+<td>The agent's IANA time zone from its first start, such as <code>"Europe/Istanbul"</code> or <code>"America/New_York"</code>: its scheduled tasks run on it, and the agent reads and gives times in it. Omit it, or send <code>null</code>, <code>""</code> or <code>"UTC"</code>, for UTC. An agent deployed on wiro.ai starts with the browser's time zone; when your customers deploy from your product, send theirs. A name that isn't a time zone is rejected with <code>Invalid timezone — must be a valid IANA identifier (e.g. 'Europe/Istanbul').</code> before anything is created or charged. Change it later with <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a>.</td>
+</tr>
+<tr>
 <td><code>wiroapiallowedpaths</code></td>
 <td>string[]</td>
 <td>No</td>
@@ -19076,6 +19082,7 @@ for the channel contract.</p>
   &quot;description&quot;: &quot;Researches leads and posts a summary to Telegram each morning.&quot;,
   &quot;useprepaid&quot;: true,
   &quot;tier&quot;: &quot;pro&quot;,
+  &quot;timezone&quot;: &quot;America/New_York&quot;,
   &quot;skills&quot;: {
     &quot;util-chat-markdown-reporting&quot;: true,
     &quot;util-anti-ai-human-copy&quot;:      true
@@ -20090,7 +20097,7 @@ for the channel contract.</p>
 <tr>
 <td><code>timezone</code></td>
 <td><code>string|null</code></td>
-<td>Operator-selected IANA timezone (e.g. <code>"Europe/Istanbul"</code>, <code>"America/New_York"</code>). <code>null</code> means <strong>UTC</strong>. The agent uses this zone for its scheduled tasks, for the times it gives on voice calls and for business hours. Write with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>.</td>
+<td>The agent's IANA time zone (e.g. <code>"Europe/Istanbul"</code>, <code>"America/New_York"</code>), from its deploy or its settings. <code>null</code> means <strong>UTC</strong>. The agent uses this zone for its scheduled tasks, for the times it gives on voice calls and for business hours. Write with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>.</td>
 </tr>
 </tbody>
 </table>
@@ -20645,7 +20652,7 @@ for the channel contract.</p>
 <p><strong><code>restarting</code> and <code>live</code>.</strong> <code>restarting</code> is <code>true</code> when this call restarts the agent, <code>false</code> otherwise. With <code>true</code>, the row shows the transition mid-flight: <code>status: 1</code> (Stopping) with a fresh <code>stoppingat</code> timestamp, and Wiro re-queues the agent once it has stopped, so it comes back with what was saved. <code>live</code> is <code>true</code> when a running agent got the new <code>title</code> with no restart. A restart request that can't be carried out answers <code>Failed to restart user agent</code>; try again.</p>
 </blockquote>
 <h4 id="post-useragentupdatesettings"><strong>POST</strong> /UserAgent/UpdateSettings</h4>
-<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
+<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (the IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
 <p><strong>Permission</strong>: owner or team admin only, as for <code>/UserAgent/Update</code>. Team members cannot change these settings.</p>
 <p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> or <code>pii</code> never restarts it. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
 <div class="docs-param-table">
@@ -40743,6 +40750,7 @@ complete. These channels (Telegram, Slack, Discord) are not Skills and do not af
 </code></pre>
 <p>Successful responses include the canonical <code>newskillkey</code> the server ended up writing (after slug normalisation), so follow-up calls that reference the skill should use that value.</p>
 <h3 id="common-cron-expressions">Common Cron Expressions</h3>
+<p>A schedule runs on the agent's own time zone, its <a href="/docs/agent-overview#post-useragentupdatesettings"><code>timezone</code></a>, and on UTC when it has none.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -40771,15 +40779,15 @@ complete. These channels (Telegram, Slack, Discord) are not Skills and do not af
 </tr>
 <tr>
 <td><code>0 9 * * *</code></td>
-<td>Daily at 9:00 AM UTC</td>
+<td>Daily at 9:00 AM</td>
 </tr>
 <tr>
 <td><code>0 9 * * 1</code></td>
-<td>Every Monday at 9:00 AM UTC</td>
+<td>Every Monday at 9:00 AM</td>
 </tr>
 <tr>
 <td><code>0 10 * * 3</code></td>
-<td>Every Wednesday at 10:00 AM UTC</td>
+<td>Every Wednesday at 10:00 AM</td>
 </tr>
 </tbody>
 </table>

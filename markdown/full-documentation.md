@@ -18694,6 +18694,7 @@ for the channel contract.
 | `skills` | object | No | Inline skill toggles `{ "skillname": true \| false }`. For custom builds this seeds the initial skill set; for template deploys it overlays the template defaults. Deploy turns on the Skills a Skill you turn on depends on (`depends_on`) by itself. Every name, on or off, must be a Skill that [`POST /Skills/List`](/docs/agent-skills#post-skillslist) lists: any other name fails Deploy before anything is created or charged, with `Unknown skill: <name>.`, and a name that starts with `int-` with `Unknown skill: <name>. Connectors are connected with UserAgent/ConnectorConnect, not turned on as skills.` |
 | `customskills` | array | No | Inline custom skill rows. Each entry: `{ key, value?, interval?, enabled?, description?, _user_created? }`. A scheduled task's `interval` must be a schedule the agent can run, as in [`CustomSkillUpsert`](#post-useragentcustomskillupsert), and `"manual"` means no schedule. Otherwise Deploy fails before anything is created or charged, and the error starts with the skill's key. On a template deploy, a scheduled task the template brings with a text of its own runs the template's text: a different `value` for it fails Deploy before anything is created or charged, with `<key>: This scheduled task comes with the agent's template, so its instructions cannot be changed. You can still turn it on or off and change its schedule.`, and the template's own text sent back saves no text of the agent's own; its `interval` and `enabled` are yours to set. Up to 50 entries; add more with [`CustomSkillUpsert`](#post-useragentcustomskillupsert) once the agent is deployed. |
 | `connectors` | string[] | No | The connectors chosen for this agent, by their catalog slugs, such as `["apollo", "serper"]`: at most 50, each one that [`POST /AgentConnector/List`](/docs/agent-connectors#post-agentconnectorlist) lists. A form body can send the same list as JSON text. Deploy connects none of them and asks for no key: the agent keeps the list, sorted and without repeats, as `suggestedconnectors`, and you connect each one after the deploy with [`ConnectorConnect`](/docs/agent-connectors#post-useragentconnectorconnect). Template deploys and custom builds take it alike. Omit it, or send `null`, `""` or `[]`, to choose none. A list Deploy can't take fails before anything is created or charged: see [Chosen connectors](#chosen-connectors). |
+| `timezone` | string | No | The agent's IANA time zone from its first start, such as `"Europe/Istanbul"` or `"America/New_York"`: its scheduled tasks run on it, and the agent reads and gives times in it. Omit it, or send `null`, `""` or `"UTC"`, for UTC. An agent deployed on wiro.ai starts with the browser's time zone; when your customers deploy from your product, send theirs. A name that isn't a time zone is rejected with `Invalid timezone — must be a valid IANA identifier (e.g. 'Europe/Istanbul').` before anything is created or charged. Change it later with [`UpdateSettings`](#post-useragentupdatesettings). |
 | `wiroapiallowedpaths` | string[] | No | The Wiro API endpoints this agent may call with its own Wiro project key, as rules in the format described under [`UpdateSettings`](#post-useragentupdatesettings). The list is saved before the agent first starts, so it applies from the first turn. An invalid list is rejected with `invalid-wiro-api-path-rule` and no agent is created. If the list can't be saved, no agent is created either and the call returns `Failed to save wiroapiallowedpaths`; deploy again. Omit it, or send `null`, for the default list described under [`UpdateSettings`](#post-useragentupdatesettings). |
 | `chatsetup` | string | No | Setup From Chat: where people can change this agent's setup by approving setup cards in chat. `"all"` (the default) allows the Wiro web chat and messages sent with a project API key, `"webchat"` only the Wiro web chat, and `"off"` neither. Omit it, or send `null`, for `"all"`. Deploying an agent that people who must not change it will talk to, such as your customers' own users? Send `"webchat"` or `"off"`. Keep `"all"` when the people in your chats may change the agent, and decide in your own product who may approve: see [Agent Chat Integration](/docs/agent-chat-integration#who-may-apply-a-card). See [Setup From Chat](/docs/agent-messaging#setup-from-chat). |
 
@@ -18736,6 +18737,7 @@ for the channel contract.
   "description": "Researches leads and posts a summary to Telegram each morning.",
   "useprepaid": true,
   "tier": "pro",
+  "timezone": "America/New_York",
   "skills": {
     "util-chat-markdown-reporting": true,
     "util-anti-ai-human-copy":      true
@@ -19445,7 +19447,7 @@ Retrieves full details for a single deployed agent instance, including subscript
 | `communicationChannels` | `array` | Every external channel with this agent's state: `id`, `title`, `credentialkey`, `required_fields`, `capabilities`, `schema`, `enabled`, `configured` and `missingfields`. Also on the `Deploy` and `Update` responses; not on `MyAgents` / `PinnedAgents` rows. |
 | `enabledChannels` | `array<string>` | The ids of the channels in `communicationChannels` that are enabled. Same endpoints. |
 | `teamsessionmode` | `string` | The unified Chat Mode: `"collaborative"` or `"private"` for every agent. For team agents it drives `Message/History`, `Sessions`, and native web-chat memory scope; for all agents it also drives Telegram, Slack, and Discord DM scope. Team deployments/transfers default collaborative; personal deployments/team detachments default private. Write with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) (team admins / owner only). On a team agent, `"private"` also keeps the agent's Screen closed to the team (see [Who Can Watch](#who-can-watch)). |
-| `timezone` | `string\|null` | Operator-selected IANA timezone (e.g. `"Europe/Istanbul"`, `"America/New_York"`). `null` means **UTC**. The agent uses this zone for its scheduled tasks, for the times it gives on voice calls and for business hours. Write with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). |
+| `timezone` | `string\|null` | The agent's IANA time zone (e.g. `"Europe/Istanbul"`, `"America/New_York"`), from its deploy or its settings. `null` means **UTC**. The agent uses this zone for its scheduled tasks, for the times it gives on voice calls and for business hours. Write with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). |
 
 <a id="scheduled-task-skill-fields"></a>
 
@@ -19648,7 +19650,7 @@ A changed `title` on a running agent, which gets it with no restart:
 
 #### **POST** /UserAgent/UpdateSettings
 
-Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (operator-selected IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
+Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (the IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
 
 **Permission**: owner or team admin only, as for `/UserAgent/Update`. Team members cannot change these settings.
 
@@ -33678,15 +33680,17 @@ Successful responses include the canonical `newskillkey` the server ended up wri
 
 ### Common Cron Expressions
 
+A schedule runs on the agent's own time zone, its [`timezone`](/docs/agent-overview#post-useragentupdatesettings), and on UTC when it has none.
+
 | Expression | Meaning |
 |-----------|---------|
 | `*/30 * * * *` | Every 30 minutes |
 | `0 * * * *` | Every hour |
 | `0 */2 * * *` | Every 2 hours |
 | `0 */4 * * *` | Every 4 hours |
-| `0 9 * * *` | Daily at 9:00 AM UTC |
-| `0 9 * * 1` | Every Monday at 9:00 AM UTC |
-| `0 10 * * 3` | Every Wednesday at 10:00 AM UTC |
+| `0 9 * * *` | Daily at 9:00 AM |
+| `0 9 * * 1` | Every Monday at 9:00 AM |
+| `0 10 * * 3` | Every Wednesday at 10:00 AM |
 
 ## Version History: Audit and Revert
 

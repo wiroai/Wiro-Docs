@@ -459,15 +459,17 @@ Successful responses include the canonical `newskillkey` the server ended up wri
 
 ### Common Cron Expressions
 
+A schedule runs on the agent's own time zone, its [`timezone`](/docs/agent-overview#post-useragentupdatesettings), and on UTC when it has none.
+
 | Expression | Meaning |
 |-----------|---------|
 | `*/30 * * * *` | Every 30 minutes |
 | `0 * * * *` | Every hour |
 | `0 */2 * * *` | Every 2 hours |
 | `0 */4 * * *` | Every 4 hours |
-| `0 9 * * *` | Daily at 9:00 AM UTC |
-| `0 9 * * 1` | Every Monday at 9:00 AM UTC |
-| `0 10 * * 3` | Every Wednesday at 10:00 AM UTC |
+| `0 9 * * *` | Daily at 9:00 AM |
+| `0 9 * * 1` | Every Monday at 9:00 AM |
+| `0 10 * * 3` | Every Wednesday at 10:00 AM |
 
 ## Version History: Audit and Revert
 
