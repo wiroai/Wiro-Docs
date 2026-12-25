@@ -158,6 +158,30 @@ When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `ge
 
 Browse and compare model prices interactively on the [pricing page](https://wiro.ai/product/pricing). Select a budget to see how many runs each model can perform.
 
+## Before a Run Starts
+
+A run starts when your balance covers the least it can cost, and at least $0.50 ($10 for training models). Otherwise it is refused with code `97` and nothing is charged. When the balance doesn't cover the run's price, the message names both amounts:
+
+```json
+{
+  "result": false,
+  "errors": [
+    {
+      "code": 97,
+      "message": "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it."
+    }
+  ]
+}
+```
+
+- **Known before the run**: a price set by the model's settings, such as its resolution or duration, and the length of an audio or video file you upload.
+- **Left to the model**: when a setting that sets the price, such as the duration, is `auto`, it counts at the value the price on the model page is based on. The run can still cost more or less than that.
+- **Not known before the run**: the length of a language model's answer, or of a file sent as a link. These count at the smallest they can be, so such a run can cost more than your balance held when it started.
+- **Discounts and automatic top-ups**: your discount on the model is taken off first, and a run with a 100% discount starts with any balance. When automatic top-up is on and its card works, the next top-up counts toward the balance.
+- **A blank setting**: when a setting that sets the price is sent blank, its default is used, and the run is billed for that. A required setting without a value is refused.
+
+A workflow run is checked the same way for all the steps it will execute (see [Costs](/docs/workflows#costs)).
+
 ## What You Pay For
 
 You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The task's `totalcost` field holds the list price and `chargedcost` what you paid. You can retrieve both via [Task/Detail](/docs/tasks).

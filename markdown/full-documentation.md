@@ -11082,6 +11082,30 @@ When using the [MCP server](/docs/wiro-mcp-server), both `search_models` and `ge
 
 Browse and compare model prices interactively on the [pricing page](https://wiro.ai/product/pricing). Select a budget to see how many runs each model can perform.
 
+## Before a Run Starts
+
+A run starts when your balance covers the least it can cost, and at least $0.50 ($10 for training models). Otherwise it is refused with code `97` and nothing is charged. When the balance doesn't cover the run's price, the message names both amounts:
+
+```json
+{
+  "result": false,
+  "errors": [
+    {
+      "code": 97,
+      "message": "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it."
+    }
+  ]
+}
+```
+
+- **Known before the run**: a price set by the model's settings, such as its resolution or duration, and the length of an audio or video file you upload.
+- **Left to the model**: when a setting that sets the price, such as the duration, is `auto`, it counts at the value the price on the model page is based on. The run can still cost more or less than that.
+- **Not known before the run**: the length of a language model's answer, or of a file sent as a link. These count at the smallest they can be, so such a run can cost more than your balance held when it started.
+- **Discounts and automatic top-ups**: your discount on the model is taken off first, and a run with a 100% discount starts with any balance. When automatic top-up is on and its card works, the next top-up counts toward the balance.
+- **A blank setting**: when a setting that sets the price is sent blank, its default is used, and the run is billed for that. A required setting without a value is refused.
+
+A workflow run is checked the same way for all the steps it will execute (see [Costs](/docs/workflows#costs)).
+
 ## What You Pay For
 
 You are billed only for **successfully completed** model runs, where the task reaches `task_postprocess_end` status with `pexit` of `"0"`. A Wiro-hosted LLM run you stop with [Task/Kill](/docs/tasks#task-kill) is billed too, for the seconds it ran until the kill. The task's `totalcost` field holds the list price and `chargedcost` what you paid. You can retrieve both via [Task/Detail](/docs/tasks).
@@ -11184,7 +11208,7 @@ Every unfinished task counts toward your concurrency limit, from `task_queue` un
 
 Until then the task counts, including while it waits in the queue and while it is in `task_error`, which does not close a task. Once it reaches either of these statuses, it no longer counts toward your limit.
 
-A run you cancel or kill can still finish its work, and is then billed as usual (see [Billing & Cost](/docs/tasks#task-billing)). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left ($0.50, or $10 for training models), the next run is refused with code `96` and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."
+A run you cancel or kill can still finish its work, and is then billed as usual (see [Billing & Cost](/docs/tasks#task-billing)). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left (the least it can cost, and at least $0.50, or $10 for training models), the next run is refused with code `96` and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."
 
 ## API Response
 
@@ -11751,9 +11775,10 @@ A run that starts holds its expected price against every limit that covers it, u
 |-------|-------|-------|
 | Per Run or Per Prompt Character | Its full price | Can't go past the limit together: a run whose price doesn't fit in what is left is refused |
 | Per Output File | The price of the files it asks for, with what its input images add. Where the model decides how many files it makes, the price of one | Can't go past the limit together, except where the model decides how many files it makes: those runs can pass it by what their further files cost |
-| Per Output Megapixel | The price of the size it asks for, with each input image counted as one megapixel. Where an input image sets the size, the price of one megapixel | Can go past the limit by what larger input images cost, or a larger output that takes its size from an input image |
-| Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's `dynamicprice` options | Nothing | Any number of them start while the limit has room, and all of them can go past it |
-| A model with no `dynamicprice`, billed per second (see [Fallback Pricing](/docs/pricing#pricing-fallback)) | About its `approximatelycost`, when it has one | They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it |
+| Per Output Megapixel | The price of the size it asks for, with each input image you upload at its own size and each one sent as a link counted as one megapixel. Where an input image sets the size, the price of one megapixel | Can go past the limit by what larger input images sent as links cost, or a larger output that takes its size from an input image |
+| Per Second of Input Audio or Per Second of Input Video | The price of the length of the files you upload. With a file sent as a link, about what runs of that model cost | Can't go past the limit together when every file is uploaded. Runs with a file sent as a link start while the limit has room, and each can cost more than it holds |
+| Per Second of Output Video or Set When the Run Ends | What its settings come to, where the model has a way to count that. Otherwise about what runs of that model cost | A run is refused when the least its settings can cost doesn't fit in what is left. Each can cost more than it holds |
+| Per Second of Run Time, Per Input and Output Token, Per Conversation Turn, a run that matches none of the model's `dynamicprice` options, and a model with no `dynamicprice` (see [Fallback Pricing](/docs/pricing#pricing-fallback)) | About what runs of that model cost, once it has had enough of them | They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it |
 
 A workflow run is checked when it starts against the price of the steps whose price is known in advance, and holds nothing itself. Each step is then checked again, and holds its price, when it fires, the same way as a run of its model.
 
@@ -12929,7 +12954,7 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 
 | Error | Code | Message | Action |
 |-------|------|---------|--------|
-| Insufficient balance | `97` | "Insufficient balance" | [Add funds](https://wiro.ai/panel/billing): minimum $0.50 required (or $10 for training models) |
+| Insufficient balance | `97` | "Insufficient balance", or "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it." | [Add funds](https://wiro.ai/panel/billing): the balance must cover the least the run can cost, and at least $0.50 (or $10 for training models). See [Before a Run Starts](/docs/pricing#pricing-before-a-run) |
 | Model blocked | `92` | "This API key can only use selected models, and openai/gpt-6-2-astra is not one of them. Model Access rules decide which models can run." | Run a model the rules allow, or ask someone who manages the rule to change it under [Controls > Model Access](https://wiro.ai/panel/controls/model-access). The message names the rule. See [Model Access](/docs/model-access) |
 | Spend limit reached | `93` | "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC." | Wait for the limit to reset, or have someone who manages it raise it under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits). The message names the limit. See [Spend Limits](/docs/spend-limits) |
 | Concurrent task limit | `96` | "You have reached your concurrent task limit. With your current balance of ${balance}, you can run up to {maxConcurrent} tasks at the same time. Add funds to increase your limit." | Wait for a task to finish, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
@@ -16181,7 +16206,7 @@ A resume runs the remaining steps exactly as the run started them, with the same
 
 - Saving, reading, preparing, cloning and deleting workflows is free.
 - Nothing is charged when a run starts. Each model step is a normal [model task](/docs/run-a-model), billed when it finishes successfully at that model's price. Failed steps are not charged, and utility steps are free.
-- To start, the wallet must hold $0.50 for each model step the run will execute (up to the breakpoint, when one is set). Otherwise the run is refused with code `97`, `Insufficient balance`. The [concurrency limit](/docs/concurrency-limits) also applies (code `96`).
+- To start, the wallet must hold the least that the model steps the run will execute can cost (up to the breakpoint, when one is set), each step counted as at least $0.50. Otherwise the run is refused with code `97`, and the message names the amount: `Insufficient balance: this workflow needs at least $2.40 in your balance to start. Add funds, then run it again.` See [Before a Run Starts](/docs/pricing#pricing-before-a-run) for how a step's price is counted. The [concurrency limit](/docs/concurrency-limits) also applies (code `96`).
 - The expected cost of a run is the sum of the model prices for the settings each step uses, from [Tool/Detail](/docs/models). A run's `totalcost` shows the list price of the steps finished so far, and once the run has ended `chargedcost` and `discountamount` show what the wallet paid. `chargedcost` is `null` while a step's charge is still settling.
 - The workspace's [spend limits](/docs/spend-limits) apply when a run starts or resumes, and again before each step starts. A run is refused with code `93` when its known price would go over a limit that covers it, or once that limit has no room left. Each step is checked the same way with its own price, and holds that price until it is charged. A step a limit refuses fails with cause `spend-limit-reached`, and the run ends as `failed`: resume it with [RunResume](#post-workflowrunresume) once the limit allows.
 - The workspace's [Model Access](/docs/model-access) rules apply when a run starts or resumes: when a rule blocks the model of a step that will run, the run is refused with code `92` before anything runs, and the message names that model. When the workflow's steps are hidden from you, as on a protected workflow from another workspace, the message names your rule but not the model, for example `Your account can't use one of the models this workflow runs. Model Access rules decide which models can run.` Steps that will not run, such as the steps after a breakpoint, are not checked.
@@ -16566,7 +16591,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 | `Unknown input field(s): <keys>. Check your workflow's Start Node schema for valid field names.` | 0 | Run with an input key the workflow does not have. |
 | `A required input value is missing: <key>.` | 0 | Run without a value for a Start field a step needs. |
 | `Workflows cannot include train tools as they take days to complete` | 0 | A step uses a training model. |
-| `Insufficient balance` | 97 | The wallet holds less than $0.50 per model step that will run. |
+| `Insufficient balance: this workflow needs at least $…` | 97 | The wallet holds less than the model steps that will run can cost at the least, each counted as at least $0.50. |
 | `You have reached your concurrent task limit...` | 96 | See [Concurrency Limits](/docs/concurrency-limits). |
 | `Only people who can edit this workflow can stop a run at a step` | 0 | `breakpointNodeId` from someone who cannot edit the workflow. |
 | `There is no workflow run yet.` | 0 | An unknown run token. |

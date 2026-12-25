@@ -8869,6 +8869,28 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>Browse and compare model prices interactively on the <a href="https://wiro.ai/product/pricing" target="_blank">pricing page</a>. Select a budget to see how many runs each model can perform.</p>
                   </section>
 
+                  <section id="pricing-before-a-run">
+                    <h2>Before a Run Starts</h2>
+                    <p>A run starts when your balance covers the least it can cost, and at least $0.50 ($10 for training models). Otherwise it is refused with code <code>97</code> and nothing is charged. When the balance doesn't cover the run's price, the message names both amounts:</p>
+                    <pre><code class="language-json">{
+  "result": false,
+  "errors": [
+    {
+      "code": 97,
+      "message": "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it."
+    }
+  ]
+}</code></pre>
+                    <ul>
+                      <li><strong>Known before the run</strong>: a price set by the model's settings, such as its resolution or duration, and the length of an audio or video file you upload.</li>
+                      <li><strong>Left to the model</strong>: when a setting that sets the price, such as the duration, is <code>auto</code>, it counts at the value the price on the model page is based on. The run can still cost more or less than that.</li>
+                      <li><strong>Not known before the run</strong>: the length of a language model's answer, or of a file sent as a link. These count at the smallest they can be, so such a run can cost more than your balance held when it started.</li>
+                      <li><strong>Discounts and automatic top-ups</strong>: your discount on the model is taken off first, and a run with a 100% discount starts with any balance. When automatic top-up is on and its card works, the next top-up counts toward the balance.</li>
+                      <li><strong>A blank setting</strong>: when a setting that sets the price is sent blank, its default is used, and the run is billed for that. A required setting without a value is refused.</li>
+                    </ul>
+                    <p>A workflow run is checked the same way for all the steps it will execute (see <a href="/docs/workflows#costs">Costs</a>).</p>
+                  </section>
+
                   <section id="pricing-what-you-pay">
                     <h2>What You Pay For</h2>
                     <p>You are billed for successfully completed model runs. A run is successful when the task reaches <code>task_postprocess_end</code> status with <code>pexit</code> of <code>"0"</code>. A Wiro-hosted LLM run you stop with <a href="/docs/tasks#task-kill">Task/Kill</a> is billed too, for the seconds it ran until the kill. The task's <code>totalcost</code> field holds the list price and <code>chargedcost</code> what you paid. You can retrieve both via <a href="/docs/tasks">Task/Detail</a>.</p>
@@ -8992,7 +9014,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><code>task_cancel</code>: task was cancelled or killed</li>
                     </ul>
                     <p>Until then the task counts, including while it waits in the queue and while it is in <code>task_error</code>, which does not close a task. Once it reaches either of these statuses, it no longer counts toward your limit.</p>
-                    <p>A run you cancel or kill can still finish its work, and is then billed as usual (see <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left ($0.50, or $10 for training models), the next run is refused with code <code>96</code> and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."</p>
+                    <p>A run you cancel or kill can still finish its work, and is then billed as usual (see <a href="/docs/tasks#task-billing">Billing &amp; Cost</a>). While your balance is $250 or less, the price of those runs is held against it until they end. If less than a run needs is left (the least it can cost, and at least $0.50, or $10 for training models), the next run is refused with code <code>96</code> and this message: "Runs you cancelled are still finishing and will be charged about $34.12 when they end. Your balance is $20.00. Start a new run once they have ended, or add funds."</p>
                   </section>
 
                   <section id="concurrency-api-response">
@@ -9288,17 +9310,22 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td>Per Output Megapixel</td>
-                              <td>The price of the size it asks for, with each input image counted as one megapixel. Where an input image sets the size, the price of one megapixel</td>
-                              <td>Can go past the limit by what larger input images cost, or a larger output that takes its size from an input image</td>
+                              <td>The price of the size it asks for, with each input image you upload at its own size and each one sent as a link counted as one megapixel. Where an input image sets the size, the price of one megapixel</td>
+                              <td>Can go past the limit by what larger input images sent as links cost, or a larger output that takes its size from an input image</td>
                             </tr>
                             <tr>
-                              <td>Per Second of Run Time, Per Input and Output Token, Per Second of Input Audio, Per Second of Input Video, Per Second of Output Video, Per Conversation Turn or Set When the Run Ends, and a run that matches none of the model's <code>dynamicprice</code> options</td>
-                              <td>Nothing</td>
-                              <td>Any number of them start while the limit has room, and all of them can go past it</td>
+                              <td>Per Second of Input Audio or Per Second of Input Video</td>
+                              <td>The price of the length of the files you upload. With a file sent as a link, about what runs of that model cost</td>
+                              <td>Can't go past the limit together when every file is uploaded. Runs with a file sent as a link start while the limit has room, and each can cost more than it holds</td>
                             </tr>
                             <tr>
-                              <td>A model with no <code>dynamicprice</code>, billed per second (see <a href="/docs/pricing#pricing-fallback">Fallback Pricing</a>)</td>
-                              <td>About its <code>approximatelycost</code>, when it has one</td>
+                              <td>Per Second of Output Video or Set When the Run Ends</td>
+                              <td>What its settings come to, where the model has a way to count that. Otherwise about what runs of that model cost</td>
+                              <td>A run is refused when the least its settings can cost doesn't fit in what is left. Each can cost more than it holds</td>
+                            </tr>
+                            <tr>
+                              <td>Per Second of Run Time, Per Input and Output Token, Per Conversation Turn, a run that matches none of the model's <code>dynamicprice</code> options, and a model with no <code>dynamicprice</code> (see <a href="/docs/pricing#pricing-fallback">Fallback Pricing</a>)</td>
+                              <td>About what runs of that model cost, once it has had enough of them</td>
                               <td>They start while the limit has room. What they hold leaves less room for the runs after them, but no run is refused on that estimate, and each can cost more than it</td>
                             </tr>
                           </tbody>
@@ -11533,8 +11560,8 @@ x-nonce: Unix timestamp or random integer</code></pre>
                         <tr>
                           <td>Insufficient balance</td>
                           <td><code>97</code></td>
-                          <td>Insufficient balance</td>
-                          <td><a href="https://wiro.ai/panel/billing" target="_blank">Add funds</a>: minimum $0.50 required ($10 for training)</td>
+                          <td>Insufficient balance, or Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it.</td>
+                          <td><a href="https://wiro.ai/panel/billing" target="_blank">Add funds</a>: the balance must cover the least the run can cost, and at least $0.50 ($10 for training). See <a href="/docs/pricing#pricing-before-a-run">Before a Run Starts</a></td>
                         </tr>
                         <tr>
                           <td>Model blocked</td>
@@ -15413,7 +15440,7 @@ import type {
 <ul>
 <li>Saving, reading, preparing, cloning and deleting workflows is free.</li>
 <li>Nothing is charged when a run starts. Each model step is a normal <a href="/docs/run-a-model">model task</a>, billed when it finishes successfully at that model's price. Failed steps are not charged, and utility steps are free.</li>
-<li>To start, the wallet must hold $0.50 for each model step the run will execute (up to the breakpoint, when one is set). Otherwise the run is refused with code <code>97</code>, <code>Insufficient balance</code>. The <a href="/docs/concurrency-limits">concurrency limit</a> also applies (code <code>96</code>).</li>
+<li>To start, the wallet must hold the least that the model steps the run will execute can cost (up to the breakpoint, when one is set), each step counted as at least $0.50. Otherwise the run is refused with code <code>97</code>, and the message names the amount: <code>Insufficient balance: this workflow needs at least $2.40 in your balance to start. Add funds, then run it again.</code> See <a href="/docs/pricing#pricing-before-a-run">Before a Run Starts</a> for how a step's price is counted. The <a href="/docs/concurrency-limits">concurrency limit</a> also applies (code <code>96</code>).</li>
 <li>The expected cost of a run is the sum of the model prices for the settings each step uses, from <a href="/docs/models">Tool/Detail</a>. A run's <code>totalcost</code> shows the list price of the steps finished so far, and once the run has ended <code>chargedcost</code> and <code>discountamount</code> show what the wallet paid. <code>chargedcost</code> is <code>null</code> while a step's charge is still settling.</li>
 <li>The workspace's <a href="/docs/spend-limits">spend limits</a> apply when a run starts or resumes, and again before each step starts. A run is refused with code <code>93</code> when its known price would go over a limit that covers it, or once that limit has no room left. Each step is checked the same way with its own price, and holds that price until it is charged. A step a limit refuses fails with cause <code>spend-limit-reached</code>, and the run ends as <code>failed</code>: resume it with <a href="#post-workflowrunresume">RunResume</a> once the limit allows.</li>
 <li>The workspace's <a href="/docs/model-access">Model Access</a> rules apply when a run starts or resumes: when a rule blocks the model of a step that will run, the run is refused with code <code>92</code> before anything runs, and the message names that model. When the workflow's steps are hidden from you, as on a protected workflow from another workspace, the message names your rule but not the model, for example <code>Your account can't use one of the models this workflow runs. Model Access rules decide which models can run.</code> Steps that will not run, such as the steps after a breakpoint, are not checked.</li>
@@ -16327,9 +16354,9 @@ import type {
 <td>A step uses a training model.</td>
 </tr>
 <tr>
-<td><code>Insufficient balance</code></td>
+<td><code>Insufficient balance: this workflow needs at least $…</code></td>
 <td>97</td>
-<td>The wallet holds less than $0.50 per model step that will run.</td>
+<td>The wallet holds less than the model steps that will run can cost at the least, each counted as at least $0.50.</td>
 </tr>
 <tr>
 <td><code>You have reached your concurrent task limit...</code></td>
