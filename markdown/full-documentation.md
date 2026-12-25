@@ -19223,7 +19223,7 @@ Retrieves full details for a single deployed agent instance, including subscript
         {
           "key": "cs-cron-weekly-roundup",
           "description": "User-created weekly Scheduled Task that posts a Monday recap to Telegram.",
-          "value": "Every Monday at 09:00 UTC, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
+          "value": "Every Monday at 09:00, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
           "enabled": true,
           "interval": "0 9 * * 1",
           "requires_credentials": [],
@@ -20296,7 +20296,7 @@ This endpoint is **read-only**: it does not mutate the useragent. Apply a chosen
     {
       "title": "Daily morning roundup (cron alt)",
       "description": "Posts a 9 AM digest to Telegram with last 24 h activity.",
-      "value": "Every morning at 09:00 UTC, summarise overnight activity and post the digest to Telegram.",
+      "value": "Every morning at 09:00, summarise overnight activity and post the digest to Telegram.",
       "intervalexpr": "0 9 * * *"
     }
   ]
@@ -33512,7 +33512,7 @@ Once you've deployed a useragent, its current custom skills live under `customsk
     {
       "key": "cs-cron-weekly-health-check",
       "description": "User-created weekly summary cron that posts a Monday recap to Telegram.",
-      "value": "Every Monday at 09:00 UTC, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
+      "value": "Every Monday at 09:00, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
       "enabled": true,
       "interval": "0 9 * * 1",
       "requires_credentials": [],

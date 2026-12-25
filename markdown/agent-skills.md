@@ -291,7 +291,7 @@ Once you've deployed a useragent, its current custom skills live under `customsk
     {
       "key": "cs-cron-weekly-health-check",
       "description": "User-created weekly summary cron that posts a Monday recap to Telegram.",
-      "value": "Every Monday at 09:00 UTC, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
+      "value": "Every Monday at 09:00, summarize last week's published posts (titles + engagement) and post the recap to Telegram.",
       "enabled": true,
       "interval": "0 9 * * 1",
       "requires_credentials": [],
