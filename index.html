@@ -27249,6 +27249,11 @@ print(response.body);
 <td><code>connect</code> only, written by Wiro and only on a card from a Wiro web chat turn: <code>true</code> when the connector signs in there with Wiro's own app, so the card needs no app keys. Never on a card from a message sent with a project API key.</td>
 </tr>
 <tr>
+<td><code>regions</code></td>
+<td><code>object[]</code></td>
+<td><code>connect</code> only, written by Wiro and only for a connector whose vendor keeps each account in one of several regions: the regions to choose from, each <code>{ key, label, host, default }</code>, as <a href="/docs/agent-connectors#connectors-with-regions"><code>AgentConnector/Detail</code></a> lists them. The card asks for the region first, and <a href="#post-useragentmessagesetupcardapply"><code>SetupCardApply</code></a> takes its <code>key</code> as <code>region</code>.</td>
+</tr>
+<tr>
 <td><code>cron</code></td>
 <td><code>string</code></td>
 <td><code>schedule</code> only: always on <code>create</code>, optional on <code>update</code>. A 5-field cron in the agent's time zone. A task set up from chat runs at most once an hour.</td>
@@ -27501,12 +27506,13 @@ End every post with three questions readers ask, each with a two-sentence answer
 <p>When the <code>add</code> card fails as it is applied, the <code>connect</code> card stays pending, and its <code>error</code> in <code>paired</code> reads <code>&lt;Connector title&gt; is not connected: &lt;Title&gt; was not added.</code> (with a key: nothing was saved) or <code>&lt;Connector title&gt; is connected, but &lt;Title&gt; was not added.</code> (with a sign-in: the connection stays). When the <code>add</code> card has no pending <code>connect</code> card to take the values, Wiro answers <code>This card takes no key. Apply it without one.</code>, and when more than one has, <code>This card brings more than one key. Apply it, then add each key on its own card.</code> With <code>signin: true</code>, the same cases answer <code>This card has no sign-in to finish. Apply it without one.</code> (<code>errorcode: "signin_no_pair"</code>) and <code>This card brings more than one sign-in. Apply it, then connect each on its own card.</code> (<code>errorcode: "signin_many"</code>). <code>values</code> and <code>signin</code> together answer <code>Send values or signin, not both.</code> In each case nothing changes and the cards stay pending.</p>
 <p><strong>In messages sent with a project API key.</strong> When the only pending cards of the agent's latest reply are an <code>add</code> card and its <code>connect</code> card, and the key is all that is needed, the <a href="#setup-card-listing">card listing</a> ends by offering the key as the reply, and once Wiro has listed the <code>add</code> card, the key pasted as the reply applies both cards at once. A key sent before Wiro has listed the <code>add</code> card saves nothing: the stored message reads <code>[key removed]</code> in its place, and Wiro answers with the listing.</p>
 <h3 id="setup-signin-cards">Connecting a connector</h3>
-<p>A <code>connect</code> card connects one connector of the catalog, with the checks and the outcome of <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>, and Wiro writes on it what its form needs: <code>title</code>, <code>authtype</code>, <code>mode</code> and <code>fields</code>. Wiro takes a <code>connect</code> card only for an active connector of the catalog that the agent doesn't have connected; a connection that waits for a sign-in, needs a new one or failed takes a card. The agent's proposal is refused with one sentence when it names a channel (<code>Telegram is a channel: it is connected in the agent's settings.</code>), a slug that isn't in the catalog, or a connector that is already connected (<code>&lt;Title&gt; is already connected.</code>).</p>
+<p>A <code>connect</code> card connects one connector of the catalog, with the checks and the outcome of <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>, and Wiro writes on it what its form needs: <code>title</code>, <code>authtype</code>, <code>mode</code> and <code>fields</code>, and <code>regions</code> for a connector that has them. Wiro takes a <code>connect</code> card only for an active connector of the catalog that the agent doesn't have connected; a connection that waits for a sign-in, needs a new one or failed takes a card. The agent's proposal is refused with one sentence when it names a channel (<code>Telegram is a channel: it is connected in the agent's settings.</code>), a slug that isn't in the catalog, or a connector that is already connected (<code>&lt;Title&gt; is already connected.</code>).</p>
 <ul>
 <li><strong><code>mode: "key"</code></strong>: the connector's values. Apply the card with <code>values</code>, or paste the key as the reply when the card has one secret field. A card with no required field is applied by a <code>yes</code> too. A refused value saves nothing and leaves the card pending.</li>
 <li><strong><code>mode: "signin"</code></strong>: the vendor's sign-in. Applying the card with your <code>redirecturl</code>, and the keys of your own app in <code>values</code> for a connector that signs in with one, answers <code>authorizeUrl</code>. The card stays pending until the connector reads connected; the next apply of it, or any card of the same person's applied or dismissed in that chat, records it applied. A typed reply never starts a sign-in. A card from a message sent with a project API key signs in as the key's owner: the consent screen names your organization, or the app of your own whose keys you send. Only a card from a Wiro web chat turn can sign in with Wiro's own app, and it says so with <code>wiroapp: true</code>.</li>
 <li><strong><code>mode: "project"</code></strong>: a Wiro project, for the Wiro AI Models connector (<code>wiro</code>). Apply the card with the id of one of your projects as <code>wiroprojectguid</code>, and no <code>values</code>: it becomes the agent's own Wiro project, as <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>CredentialProjectBind</code></a> binds it and with the same checks (see <a href="/docs/agent-connectors#the-wiro-connector">Wiro AI Models</a>). Without one, a request made with a project API key binds that key's own project, and the Wiro web chat keeps the agent's own project when it has one in its workspace; otherwise the card stays pending with <code>Pick a project on the card to connect &lt;Title&gt;.</code> A typed reply never applies it, and a key pasted as the reply never goes to it.</li>
 </ul>
+<p>A card with <code>regions</code> asks for the region first, before its fields or its sign-in (see <a href="/docs/agent-connectors#connectors-with-regions">Connectors with regions</a>). Apply it with that region's <code>key</code> as <code>region</code>. A typed reply never connects such a card: a key pasted as the reply names no region, so Wiro takes it out of the message and doesn't save it.</p>
 <p>A <code>signin</code> card for HubSpot, which signs in with an app of your own:</p>
 <pre><code class="language-json">{
   &quot;v&quot;: 1,
@@ -27580,7 +27586,7 @@ Reply &quot;yes&quot; to apply exactly this change, or &quot;no&quot; to turn it
 <h3 id="keys-in-chat">Keys in chat</h3>
 <p>Wiro keeps keys out of the agent's conversation in every message a person sends, whatever the agent's setup from chat setting, and on Studio and the Workflow Agent too:</p>
 <ul>
-<li><strong>A key as the reply.</strong> While setup from chat is on and the agent's latest reply has one pending <code>connect</code> card and it is a <code>key</code> card with one secret field (never a <code>project</code> card), an agent admin can paste the key as the reply, a text message of up to 2,000 characters with no attachments. Wiro takes the reply as the key when it is in that connector's own key format, when the whole message is one key-like word, or when the key follows a word such as <code>key</code> or <code>token</code> (<code>my key is ...</code>). A sentence that only holds an id, a URL, an email address or a plain word is an ordinary message, and the card stays pending. Wiro saves the key to the connector, as the card would, and marks the card applied. The key never reaches the agent, and the stored message reads <code>[key saved to &lt;Connector title&gt;]</code> in its place. A key the connector refuses, or one for a connector that needs more than its key, saves nothing, and the answer says why. A key in another service's format is not saved; see <a href="#setup-reply-lines">Wiro's answers</a>. In a message sent with a project API key, when the only pending cards are that <code>connect</code> card and its <code>add</code> card, and the key is all that is needed, the key applies both cards once Wiro has listed the <code>add</code> card, and a key sent before that gets the listing. See <a href="#setup-add-and-connect">Adding and connecting in one step</a>.</li>
+<li><strong>A key as the reply.</strong> While setup from chat is on and the agent's latest reply has one pending <code>connect</code> card and it is a <code>key</code> card with one secret field (never a <code>project</code> card, nor one with <code>regions</code>), an agent admin can paste the key as the reply, a text message of up to 2,000 characters with no attachments. Wiro takes the reply as the key when it is in that connector's own key format, when the whole message is one key-like word, or when the key follows a word such as <code>key</code> or <code>token</code> (<code>my key is ...</code>). A sentence that only holds an id, a URL, an email address or a plain word is an ordinary message, and the card stays pending. Wiro saves the key to the connector, as the card would, and marks the card applied. The key never reaches the agent, and the stored message reads <code>[key saved to &lt;Connector title&gt;]</code> in its place. A key the connector refuses, or one for a connector that needs more than its key, saves nothing, and the answer says why. A key in another service's format is not saved; see <a href="#setup-reply-lines">Wiro's answers</a>. In a message sent with a project API key, when the only pending cards are that <code>connect</code> card and its <code>add</code> card, and the key is all that is needed, the key applies both cards once Wiro has listed the <code>add</code> card, and a key sent before that gets the listing. See <a href="#setup-add-and-connect">Adding and connecting in one step</a>.</li>
 <li><strong>Keys in other messages.</strong> Wiro removes clear keys: a key format Wiro knows for a provider or connector, and a key written after a word such as <code>key</code>, <code>token</code>, <code>secret</code> or <code>password</code>. The stored text and the text the agent gets hold <code>[key removed]</code> in their place, and Send returns <code>contentmasked: true</code> with that text in <code>content</code>. The agent can then propose a <code>connect</code> card. Other ids, such as Google Sheet and Drive ids, commit hashes, order numbers and names of lower-case words joined by dashes, such as a scheduled task's key, reach the agent unchanged. A link keeps the credential it carries by design, such as a presigned storage link's access key id and token, a signed link's token or a map link's browser key; a long-lived secret key inside a link is still removed. While a <code>connect</code> card of the latest reply waits for its key, every key-like word in any other text message of up to 2,000 characters is removed without being saved.</li>
 <li>From your own backend, connect a connector with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>POST /UserAgent/ConnectorConnect</code></a>, or save a channel's key with <a href="/docs/agent-overview#post-useragentcredentialupsert"><code>POST /UserAgent/CredentialUpsert</code></a>, instead of sending them in a message.</li>
 </ul>
@@ -27695,6 +27701,10 @@ Reply &quot;yes&quot; to apply exactly this change, or &quot;no&quot; to turn it
 <td>In a message sent with a project API key, a <code>yes</code> applied an <code>add</code> card whose <code>project</code> card still waits. <code>setupresult.next</code> names that card. In the Wiro web chat the line reads <code>Next: connect &lt;Title&gt; with its card in this chat.</code></td>
 </tr>
 <tr>
+<td><code>Next: connect &lt;Title&gt; to finish. Its region is picked outside this chat.</code></td>
+<td>In a message sent with a project API key, a <code>yes</code> applied another card of the reply while a <code>key</code> card with <code>regions</code> still waits. <code>setupresult.next</code> names that card. In the Wiro web chat the line reads <code>Next: connect &lt;Title&gt; with its card in this chat.</code></td>
+</tr>
+<tr>
 <td><code>A yes cannot connect &lt;Title&gt;. Its sign-in and any app keys are entered outside this chat, never in it.</code></td>
 <td>In a message sent with a project API key, a <code>yes</code> while only <code>connect</code> cards wait, one of them a <code>signin</code> card. Nothing was applied. In the Wiro web chat the line reads <code>A yes cannot sign in for you. Connect &lt;Title&gt; with its card in this chat.</code></td>
 </tr>
@@ -27707,12 +27717,16 @@ Reply &quot;yes&quot; to apply exactly this change, or &quot;no&quot; to turn it
 <td>The pasted key was refused, for example because the vendor refused it. Nothing was saved and the card stays pending. When the key was for an <code>add</code> card and its <code>connect</code> card, neither is applied.</td>
 </tr>
 <tr>
+<td><code>⚠️ Not saved: &lt;Title&gt; keeps each account in one region. Pick yours on its card and enter the key there.</code></td>
+<td>A key was pasted for a <code>connect</code> card with <code>regions</code>. Nothing was saved, the stored message reads <code>[key removed]</code> in its place, and the card stays pending.</td>
+</tr>
+<tr>
 <td><code>⚠️ Not saved: &lt;Title&gt; is still waiting. Reply "yes" to add it, or "no" to turn it down.</code></td>
 <td>In a chat over a project API key, a key came for an <code>add</code> card and its <code>connect</code> card after the <code>connect</code> card was applied, turned down or settled elsewhere. Nothing was saved, and the <code>add</code> card still waits for a <code>yes</code> or a <code>no</code>.</td>
 </tr>
 <tr>
 <td><code>That does not look like a &lt;Connector&gt; key, so it was not saved. Paste the &lt;Connector&gt; key as your reply.</code></td>
-<td>The reply holds a key in another service's format, while the latest reply's only pending <code>connect</code> card is a <code>key</code> card with one secret field. It comes whoever sent the key. Nothing was saved, the stored message reads <code>[key removed]</code> in its place, and the card stays pending. When Wiro knows the format, the sentence names it, such as <code>(it looks like &lt;kind&gt;)</code>. Before a name that starts with a vowel, <code>a</code> becomes <code>an</code>, as in <code>an Apollo key</code>.</td>
+<td>The reply holds a key in another service's format, while the latest reply's only pending <code>connect</code> card is a <code>key</code> card with one secret field. It comes whoever sent the key. Nothing was saved, the stored message reads <code>[key removed]</code> in its place, and the card stays pending. When Wiro knows the format, the sentence names it, such as <code>(it looks like &lt;kind&gt;)</code>. Before a name that starts with a vowel, <code>a</code> becomes <code>an</code>, as in <code>an Apollo key</code>. For a card with <code>regions</code>, the line ends with <code>Enter the &lt;Connector&gt; key on its card.</code> instead.</td>
 </tr>
 <tr>
 <td><code>This setup change is being applied right now. Try again in a moment.</code></td>
@@ -27803,6 +27817,12 @@ Reply &quot;yes&quot; to apply exactly this change, or &quot;no&quot; to turn it
 <td>string</td>
 <td>No</td>
 <td><code>project</code> cards, those of the Wiro AI Models connector (<code>wiro</code>): the id of one of your projects, from <a href="/docs/projects"><code>POST /Project/List</code></a>. It becomes the agent's own Wiro project, as <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>CredentialProjectBind</code></a> binds it. A request made with a project API key may leave it out, to bind that key's own project.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>string</td>
+<td>No</td>
+<td><code>connect</code> cards with <code>regions</code>: the <code>key</code> of the region the person's account is in, as on <a href="/docs/agent-connectors#connectors-with-regions"><code>ConnectorConnect</code></a>. Without it, a new connection goes to the <code>default</code> region. With <code>values</code> on an <code>add</code> card, it is the region of the <code>key</code> card those values are for.</td>
 </tr>
 </tbody>
 </table>
@@ -27946,12 +27966,12 @@ Reply &quot;yes&quot; to apply exactly this change, or &quot;no&quot; to turn it
 <td><code>signin: true</code> on an <code>add</code> card with no pending <code>signin</code> card, with more than one, or before the sign-in came back (<code>errorcode</code> <code>signin_no_pair</code>, <code>signin_many</code> or <code>not_connected</code>). Nothing changed and the cards stay pending.</td>
 </tr>
 <tr>
-<td><code>Send values or signin, not both.</code>, <code>redirecturl must be a URL.</code>, <code>wiroprojectguid must be a project's id.</code></td>
+<td><code>Send values or signin, not both.</code>, <code>redirecturl must be a URL.</code>, <code>wiroprojectguid must be a project's id.</code>, <code>region must be a region's key.</code></td>
 <td>A malformed request.</td>
 </tr>
 <tr>
-<td>A sentence from the connect checks, such as <code>Serper API Key is required.</code> (or, for a <code>signin</code> card sent without your app's keys, <code>Client ID is required. Client Secret is required.</code>), the vendor's own refusal, a project refusal such as <code>This is a team agent: use one of its team's projects.</code>, or <code>Invalid redirect URL</code></td>
-<td>A <code>connect</code> card's values or project were refused, as <a href="/docs/agent-connectors#errors"><code>ConnectorConnect</code></a> refuses them. Nothing was saved and the card stays pending.</td>
+<td>A sentence from the connect checks, such as <code>Serper API Key is required.</code> (or, for a <code>signin</code> card sent without your app's keys, <code>Client ID is required. Client Secret is required.</code>), the vendor's own refusal, a project refusal such as <code>This is a team agent: use one of its team's projects.</code>, a region refusal such as <code>region is us or eu.</code>, or <code>Invalid redirect URL</code></td>
+<td>A <code>connect</code> card's values, project or region were refused, as <a href="/docs/agent-connectors#errors"><code>ConnectorConnect</code></a> refuses them. Nothing was saved and the card stays pending.</td>
 </tr>
 <tr>
 <td><code>Pick a project on the card to connect &lt;Title&gt;.</code></td>
@@ -31390,6 +31410,10 @@ echo json_encode(['ok' =&gt; true]);
 <td><code>hosts</code></td>
 <td>Where its requests go: <code>{ api, site, uploads }</code>. <code>api</code> lists the vendor's hosts (for <code>vendor</code>, its MCP server's host), <code>site</code> is <code>true</code> when the connector also calls the site your customer connects (WordPress, WooCommerce, Shopify, Mastodon), and <code>uploads</code> lists the hosts it may upload files to.</td>
 </tr>
+<tr>
+<td><code>regions</code></td>
+<td>Only on a connector whose vendor keeps each account in one of several regions, such as Amplitude: the regions to choose from, each <code>{ key, label, host, default }</code>. Show <code>label</code>, and send <code>key</code> as <code>region</code> when you connect. <code>host</code> is where that region's requests go. One of them has <code>default: true</code>: the region a new connection goes to without <code>region</code>, and the one <code>hosts</code> names. See <a href="#connectors-with-regions">Connectors with regions</a>.</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -31627,6 +31651,7 @@ echo json_encode(['ok' =&gt; true]);
 </table>
 </div>
 </div>
+<p>A connector with <code>regions</code> also takes <code>region</code>, whichever way it connects. See <a href="#connectors-with-regions">Connectors with regions</a>.</p>
 <h3 id="post-useragentconnectorconnect"><strong>POST</strong> /UserAgent/ConnectorConnect</h3>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
@@ -31681,6 +31706,12 @@ echo json_encode(['ok' =&gt; true]);
 <td>string</td>
 <td>No</td>
 <td>Wiro AI Models (<code>wiro</code>) only: the id of one of your projects, from <a href="/docs/projects"><code>POST /Project/List</code></a>. It becomes the agent's own Wiro project, as <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>CredentialProjectBind</code></a> binds it. See <a href="#the-wiro-connector">Wiro AI Models</a>. A connector whose tools run inside the agent refuses it; one on a vendor's own MCP server ignores it.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>string</td>
+<td>No</td>
+<td>A connector with <code>regions</code> only: the <code>key</code> of the region your customer's account is in, such as <code>eu</code>. Without it, a connection stays in the region it has, and a new one goes to the <code>default</code> region. A connector without <code>regions</code> refuses it. See <a href="#connectors-with-regions">Connectors with regions</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -31991,6 +32022,39 @@ https://app.example.com/agents/42/connectors?slug=facebook-pages&amp;connector_e
 <li>Send your own page with every sign-in, from a <a href="/docs/agent-chat-integration#sign-in-hubspot">setup card</a> too. Without one, the browser comes back to Wiro's own connect-return page on wiro.ai.</li>
 <li>It is used exactly as you send it, with your own query kept.</li>
 </ul>
+<h3 id="connectors-with-regions">Connectors with regions</h3>
+<p>Some vendors keep each account in one region, such as the US or the EU, and answer for it only there. Their connectors list those regions in <code>regions</code>, on <a href="#post-agentconnectorlist">AgentConnector/List</a> and <a href="#post-agentconnectordetail">AgentConnector/Detail</a>. For Amplitude:</p>
+<pre><code class="language-json">&quot;regions&quot;: [
+  { &quot;key&quot;: &quot;us&quot;, &quot;label&quot;: &quot;US&quot;, &quot;host&quot;: &quot;mcp.amplitude.com&quot;, &quot;default&quot;: true },
+  { &quot;key&quot;: &quot;eu&quot;, &quot;label&quot;: &quot;EU&quot;, &quot;host&quot;: &quot;mcp.eu.amplitude.com&quot;, &quot;default&quot;: false }
+]
+</code></pre>
+<p>Ask your customer which region their account is in before you show the fields or start the sign-in, and send that region's <code>key</code> as <code>region</code>:</p>
+<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/ConnectorConnect&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;x-api-key: YOUR_API_KEY&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
+    &quot;slug&quot;: &quot;amplitude&quot;,
+    &quot;region&quot;: &quot;eu&quot;,
+    &quot;redirecturl&quot;: &quot;https://app.example.com/agents/42/connectors?slug=amplitude&quot;
+  }'
+</code></pre>
+<p>A connector that takes a key gets <code>region</code> next to its <code>values</code>. For Intercom:</p>
+<pre><code class="language-json">{
+  &quot;useragentguid&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
+  &quot;slug&quot;: &quot;intercom&quot;,
+  &quot;region&quot;: &quot;eu&quot;,
+  &quot;values&quot;: { &quot;token&quot;: &quot;YOUR_INTERCOM_ACCESS_TOKEN&quot; }
+}
+</code></pre>
+<p>The answer is the same as without a region: <code>connected</code>, or <code>pending</code> with <code>authorizeUrl</code> for a sign-in.</p>
+<ul>
+<li><strong>Send <code>region</code> with every new connection.</strong> Without it, the connection goes to the <code>default</code> region, whichever region the account is in.</li>
+<li><strong>A connection keeps its region.</strong> A later connect without <code>region</code> stays in it, and <a href="#post-useragentconnectorlist">ConnectorList</a> shows it as <code>region</code>.</li>
+<li><strong>Another region starts over.</strong> The values and accounts saved for the old region are not used, so send every required field again. A sign-in to another region takes the place of a working connection only when it comes back with <code>connector_connected=true</code>. Until then, the connection works in its old region.</li>
+<li><strong>What is refused.</strong> A <code>region</code> that isn't one of the connector's keys, with a sentence that names them, such as <code>region is us or eu.</code>, and any <code>region</code> on a connector without <code>regions</code>, with <code>This connector has no regions.</code></li>
+</ul>
 <h3 id="live-changes-and-restarts">Live Changes and Restarts</h3>
 <p>A connect that changes something, a new account selection, a <a href="#post-useragentconnectorsetpermissions">permission change</a> and a disconnect of a connected connector reach a running agent with no restart: <code>restart: "live"</code> in the answer, and for a sign-in, <code>connector_connected=true</code> on your page. The agent keeps running, a reply it is writing goes on, and its next message uses the change. When a change can't be applied that way, Wiro restarts the agent instead and the answer reads <code>restart: "scheduled"</code>: the agent's <code>status</code> on <a href="/docs/agent-overview#post-useragentdetail"><code>POST /UserAgent/Detail</code></a> then goes <code>1</code> (stopping), <code>2</code> (queued), <code>3</code> (starting) and back to <code>4</code> (running), in a minute or two, and a message sent meanwhile is refused with a sentence you can show. Connecting <a href="#the-wiro-connector">Wiro AI Models</a> with another project restarts the agent too, as binding a project does. See <a href="/docs/agent-chat-integration#live-changes-and-restarts">Live Changes and Restarts</a> for what to show. A stopped agent loads the change when it next starts.</p>
 <h2 id="connection-state">Connection State</h2>
@@ -32124,6 +32188,10 @@ https://app.example.com/agents/42/connectors?slug=facebook-pages&amp;connector_e
 <tr>
 <td><code>lasterror</code></td>
 <td>A short code for the last failure, such as <code>authorization_denied</code>, or <code>null</code>. Never a secret.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>Only on a connector with <code>regions</code>: the <code>key</code> of the region the connection is in. Until a first sign-in comes back, the region it was started for. See <a href="#connectors-with-regions">Connectors with regions</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -34450,6 +34518,11 @@ Reply &quot;yes&quot; to allow exactly this call once, or &quot;no&quot; to decl
 </tr>
 <tr>
 <td><code>ConnectorConnect</code></td>
+<td><code>region is &lt;keys&gt;.</code>, such as <code>region is us or eu.</code>, or <code>This connector has no regions.</code></td>
+<td>A <code>region</code> that isn't one of the connector's keys, or one sent for a connector without <code>regions</code>.</td>
+</tr>
+<tr>
+<td><code>ConnectorConnect</code></td>
 <td><code>&lt;name&gt; comes from the agent's Wiro project: send wiroprojectguid, not a value.</code></td>
 <td>A value sent for the project field of Wiro AI Models.</td>
 </tr>
@@ -36544,6 +36617,11 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <td>Written by Wiro, only on a card from a Wiro web chat turn: <code>true</code> when its connector signs in there with Wiro's own app. Never on a card from a chat sent with your API key, whose sign-in always takes your own app's keys.</td>
 </tr>
 <tr>
+<td><code>regions</code></td>
+<td><code>connect</code></td>
+<td>Written by Wiro, only for a connector whose vendor keeps each account in one of several regions: the regions to choose from, each <code>{ key, label, host, default }</code>, as <a href="/docs/agent-connectors#connectors-with-regions"><code>AgentConnector/Detail</code></a> lists them. Ask for the region first, and send its <code>key</code> as <code>region</code>.</td>
+</tr>
+<tr>
 <td><code>cron</code></td>
 <td><code>schedule</code></td>
 <td>Five fields, in the agent's time zone. Always on <code>create</code>, optional on <code>update</code>. A task set up from chat runs at most once an hour.</td>
@@ -36814,7 +36892,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <tr>
 <td><code>connect</code></td>
 <td>"Connect <code>&lt;title&gt;</code>"</td>
-<td>By <code>mode</code>: for <code>key</code>, a form from <code>fields</code>; for <code>signin</code>, a form from <code>fields</code> when the card has any: your own app's keys (<code>serveronly: true</code>) and any other field the sign-in needs, such as LinkedIn's Organization ID or Shopify's Shop Domain; for <code>project</code>, a picker of your projects</td>
+<td>A choice of region first, when the card has <code>regions</code>. Then by <code>mode</code>: for <code>key</code>, a form from <code>fields</code>; for <code>signin</code>, a form from <code>fields</code> when the card has any: your own app's keys (<code>serveronly: true</code>) and any other field the sign-in needs, such as LinkedIn's Organization ID or Shopify's Shop Domain; for <code>project</code>, a picker of your projects</td>
 <td>Save for <code>key</code> (Connect when no field is required), Sign in for <code>signin</code>, Connect for <code>project</code>, and Dismiss</td>
 </tr>
 <tr>
@@ -36914,6 +36992,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <li><strong>A <code>key</code> card</strong>: show its <code>fields</code> and <strong>Save</strong>: <code>SetupCardApply</code> with the values in <code>values</code>. A card whose fields hold no required field connects with <strong>Connect</strong> and no <code>values</code>.</li>
 <li><strong>A <code>signin</code> card</strong>: show every field in its <code>fields</code> (your own app's keys are the <code>serveronly: true</code> ones; some sign-ins need more, such as LinkedIn's Organization ID, Reddit's Developer Profile Username or Shopify's Shop Domain), and <strong>Sign in</strong>: <code>SetupCardApply</code> with their values in <code>values</code> and your <code>redirecturl</code>. Open the answer's <code>authorizeUrl</code>. Once the browser is back on your <code>redirecturl</code> with <code>connector_connected=true</code>, call <code>SetupCardApply</code> on the card again, with no <code>values</code>: it records the card applied. It records the card only while the connector reads connected: if it doesn't yet, the same call starts a new sign-in and answers a new <code>authorizeUrl</code>, with the card still pending. After <code>connector_error=&lt;code&gt;</code>, show that code's sentence and offer <strong>Sign in</strong> again instead. See <a href="#sign-in-hubspot">Sign-in: HubSpot</a>.</li>
 <li><strong>A <code>project</code> card</strong>: show a picker of your projects and <strong>Connect</strong>: <code>SetupCardApply</code> with the chosen project's id as <code>wiroprojectguid</code>, and no <code>values</code>. See <a href="#project-wiro-ai-models">Project: Wiro AI Models</a>.</li>
+<li><strong>A card with <code>regions</code></strong>: ask for the region before its fields or its sign-in, and send that region's <code>key</code> as <code>region</code> in the same call. See <a href="/docs/agent-connectors#connectors-with-regions">Connectors with regions</a>.</li>
 <li><strong>An <code>add</code> card with its <code>connect</code> cards</strong>: the <code>connect</code> cards on the same message whose <code>connector</code> is in the <code>add</code> card's <code>needs</code> belong to it. Show them inside the <code>add</code> card.</li>
 <li><strong>Add and connect, with a key</strong>: when the <code>add</code> card has one <code>key</code> card, show its fields and <strong>Add and connect</strong>: <code>SetupCardApply</code> on the <code>add</code> card with the values in <code>values</code>. Both cards apply in one step. See <a href="#add-and-connect">Add and Connect</a>.</li>
 <li><strong>Add and connect, with a sign-in</strong>: when the <code>add</code> card has one <code>signin</code> card, run <strong>Sign in</strong> on that <code>connect</code> card first, as above. Once the browser is back, <strong>Add</strong>: <code>SetupCardApply</code> on the <code>add</code> card with <code>signin: true</code> applies both cards, once the connector reads connected. See <a href="#add-and-connect">Add and Connect</a>.</li>
@@ -36983,6 +37062,12 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <td>string</td>
 <td>No</td>
 <td>A <code>project</code> card, the one of Wiro AI Models (<code>wiro</code>): the id of one of your projects, from <a href="/docs/projects"><code>POST /Project/List</code></a>. It becomes the agent's own Wiro project, as <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>CredentialProjectBind</code></a> binds it. Left out, a call made with your project API key binds that key's own project.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>string</td>
+<td>No</td>
+<td>A <code>connect</code> card with <code>regions</code>: the <code>key</code> of the region the person's account is in, as on <a href="/docs/agent-connectors#connectors-with-regions"><code>ConnectorConnect</code></a>. Left out, a new connection goes to the <code>default</code> region. With <code>values</code> on an <code>add</code> card, it is the region of the <code>key</code> card those values are for.</td>
 </tr>
 </tbody>
 </table>
@@ -37723,6 +37808,7 @@ async function connectFromNext(entry, useragentguid, own) {
 // connectFromNext(block.next[0], useragentguid, { cardid: block.setup.id, messageguid: row.guid });
 </code></pre>
 <p>A block's <code>next</code> names no card because the card is the block's own: pass its <code>setup.id</code> and the row's <code>guid</code>, as the last line shows. An entry of an answer with no <code>cardid</code> has no card left to record it, for example because its <code>connect</code> card was turned down: connect it with <a href="/docs/agent-connectors#post-useragentconnectorconnect"><code>ConnectorConnect</code></a>, and there is nothing to apply.</p>
+<p>When the card has <code>regions</code>, or its connector lists them on <a href="/docs/agent-connectors#post-agentconnectordetail"><code>AgentConnector/Detail</code></a> and no card is left, ask for the region in the same form, and add its <code>key</code> as <code>region</code> to either call.</p>
 <h2 id="errors-and-what-to-show">Errors and What to Show</h2>
 <p>Every refusal comes as <code>result: false</code> with one plain sentence in <code>errors[0].message</code>. Show it as it is, or your own words for it, and don't branch your code on sentences: they can change.</p>
 <h3 id="setupcardapply-refusals">SetupCardApply refusals</h3>
@@ -37737,7 +37823,7 @@ async function connectFromNext(entry, useragentguid, own) {
 </thead>
 <tbody>
 <tr>
-<td><code>Request parameter [&lt;name&gt;] required</code>, <code>action must be apply or dismiss</code>, <code>values must be an object of field names and text.</code>, <code>Send values or signin, not both.</code>, <code>redirecturl must be a URL.</code>, <code>wiroprojectguid must be a project's id.</code></td>
+<td><code>Request parameter [&lt;name&gt;] required</code>, <code>action must be apply or dismiss</code>, <code>values must be an object of field names and text.</code>, <code>Send values or signin, not both.</code>, <code>redirecturl must be a URL.</code>, <code>wiroprojectguid must be a project's id.</code>, <code>region must be a region's key.</code></td>
 <td>Fix the request.</td>
 </tr>
 <tr>
@@ -37781,8 +37867,8 @@ async function connectFromNext(entry, useragentguid, own) {
 <td><code>signin: true</code> before the sign-in came back. Nothing was applied.</td>
 </tr>
 <tr>
-<td>A field's sentence, such as <code>Serper API Key is required.</code> (or, for a <code>signin</code> card sent without your app's keys, <code>Client ID is required. Client Secret is required.</code>), the vendor's own refusal, a project refusal such as <code>This is a team agent: use one of its team's projects.</code>, or <code>Invalid redirect URL</code></td>
-<td>The checks of <code>ConnectorConnect</code> refused the card's values or project: show it next to the form. Nothing was saved and the card stays pending. See <a href="/docs/agent-connectors#errors">Errors</a> on Agent Connectors.</td>
+<td>A field's sentence, such as <code>Serper API Key is required.</code> (or, for a <code>signin</code> card sent without your app's keys, <code>Client ID is required. Client Secret is required.</code>), the vendor's own refusal, a project refusal such as <code>This is a team agent: use one of its team's projects.</code>, a region refusal such as <code>region is us or eu.</code>, or <code>Invalid redirect URL</code></td>
+<td>The checks of <code>ConnectorConnect</code> refused the card's values, project or region: show it next to the form. Nothing was saved and the card stays pending. See <a href="/docs/agent-connectors#errors">Errors</a> on Agent Connectors.</td>
 </tr>
 <tr>
 <td><code>Pick a project on the card to connect &lt;Title&gt;.</code></td>
@@ -37938,7 +38024,7 @@ async function connectFromNext(entry, useragentguid, own) {
 <ul>
 <li><strong>Approve.</strong> A message that is only an approval, such as <code>yes</code>, <code>ok</code>, <code>approve</code>, <code>go ahead</code>, <code>evet</code> or <code>👍</code>, acts on the pending cards of the agent's latest reply in the same <code>sessionkey</code>, when they are less than 30 minutes old. In a chat sent with your API key, the first approval applies nothing: Wiro answers with the card listing, the exact content of the cards. A second one applies the one card listed. With several cards, <code>yes 2</code> applies card 2 once the listing has shown it, one card per reply.</li>
 <li><strong>Turn down.</strong> A message that is only a refusal, such as <code>no</code> or <code>cancel</code>, dismisses the pending cards of the latest reply that are less than 30 minutes old, then goes to the agent as a normal message. Older cards aren't dismissed, and the <code>no</code> goes to the agent all the same. While the agent isn't running, Wiro answers it itself: <code>The setup change was turned down.</code>, or <code>The &lt;N&gt; setup changes were turned down.</code> for several cards. Anyone who can write in the chat can turn cards down.</li>
-<li><strong>A key as the reply.</strong> When the latest reply has one pending <code>connect</code> card and it is a <code>key</code> card with one secret field (never a <code>project</code> card), a key pasted as the reply can be saved to it with your key owner's rights: the key is saved, and the message is stored as <code>[key saved to &lt;Connector title&gt;]</code>. When the connector needs more than that key, nothing is saved and the answer names what is missing: use the card's form. In a chat sent with your API key, when the only pending cards are an <code>add</code> card and its <code>connect</code> card, and the key is all the connector needs, the key typed after the listing applies both cards at once. A key typed before that listing saves nothing: the message is stored with <code>[key removed]</code> in its place, and Wiro answers with the listing.</li>
+<li><strong>A key as the reply.</strong> When the latest reply has one pending <code>connect</code> card and it is a <code>key</code> card with one secret field (never a <code>project</code> card, nor one with <code>regions</code>), a key pasted as the reply can be saved to it with your key owner's rights: the key is saved, and the message is stored as <code>[key saved to &lt;Connector title&gt;]</code>. When the connector needs more than that key, nothing is saved and the answer names what is missing: use the card's form. In a chat sent with your API key, when the only pending cards are an <code>add</code> card and its <code>connect</code> card, and the key is all the connector needs, the key typed after the listing applies both cards at once. A key typed before that listing saves nothing: the message is stored with <code>[key removed]</code> in its place, and Wiro answers with the listing.</li>
 <li><strong>Approval cards.</strong> While a connector's approval card waits on the agent's latest reply, <code>yes</code>, <code>always</code> and <code>no</code> answer it instead: in a chat sent with your API key the first <code>yes</code> gets Wiro's listing of each card's exact request, and a second <code>yes</code> (or <code>yes 2</code>) allows one card once; <code>always</code> from your API key allows once too; <code>no</code> declines every waiting card at once and, where <code>chatsetup</code> allows the message, turns the reply's setup cards down with them, while the cards still waiting on earlier messages of the session keep waiting: its answer counts them, and the next <code>yes</code> lists them. No agent turn runs for any of these. A setup card and an approval card on the same reply get one listing of both. While no approval card waits on the latest reply and it is the turn an approval started, one in which the agent asked again for a call whose card still waits or one whose own cards such a <code>no</code> declined, the first <code>yes</code> lists the cards still waiting on earlier messages of the session, and later replies answer them by that listing; a <code>no</code> sent before it goes to the agent. After the agent's reply in text, the same holds for the one card waiting on the session's last three messages, so an <code>ok</code> meant for the agent's own question gets the listing too: add any other word, as in <code>ok, draft it</code>, to reach the agent. After any other reply, such as a Scheduled Task's report, a reply doesn't reach those cards. A reply of the agent's that made a card, or asked again for one, ends with Wiro's line on how to answer by typing (see <a href="/docs/agent-connectors#the-line-below-the-reply">The line below the reply</a>); for one card in a chat sent with your API key, <code>Reply "yes" to see the request, then "yes" again to allow it, or "no" to decline it.</code> See <a href="/docs/agent-connectors#answering-with-a-reply">Answering with a reply</a>.</li>
 <li>A <code>yes</code> applies a <code>connect</code> card only when it needs no values. A <code>key</code> card waits for its key, and a <code>signin</code> card never connects from a typed reply: a <code>yes</code> while it waits is answered <code>A yes cannot connect &lt;Title&gt;. Its sign-in and any app keys are entered outside this chat, never in it.</code>, applies nothing and starts no agent turn. Its card's Sign in connects it. A <code>project</code> card never connects from a typed reply either: a <code>yes</code> while it waits is answered <code>A yes cannot connect &lt;Title&gt;. Its project is picked outside this chat.</code>, and its card's Connect, with the project picked, connects it.</li>
 </ul>
@@ -38105,6 +38191,10 @@ async function connectFromNext(entry, useragentguid, own) {
 <td>A <code>yes</code> applied an <code>add</code> card whose <code>project</code> card still waits. <code>setupresult.next</code> names that card.</td>
 </tr>
 <tr>
+<td><code>Next: connect &lt;Title&gt; to finish. Its region is picked outside this chat.</code></td>
+<td>A <code>yes</code> applied another card of the reply while a <code>key</code> card with <code>regions</code> still waits. <code>setupresult.next</code> names that card.</td>
+</tr>
+<tr>
 <td><code>A yes cannot connect &lt;Title&gt;. Its sign-in and any app keys are entered outside this chat, never in it.</code></td>
 <td>A <code>yes</code> while only <code>connect</code> cards wait, one of them a <code>signin</code> card. Nothing was applied.</td>
 </tr>
@@ -38117,8 +38207,12 @@ async function connectFromNext(entry, useragentguid, own) {
 <td>The key was refused. Nothing was saved.</td>
 </tr>
 <tr>
+<td><code>⚠️ Not saved: &lt;Title&gt; keeps each account in one region. Pick yours on its card and enter the key there.</code></td>
+<td>A key was pasted for a <code>connect</code> card with <code>regions</code>. Nothing was saved: offer your own form, with the region first.</td>
+</tr>
+<tr>
 <td><code>That does not look like a &lt;Title&gt; key (it looks like &lt;kind&gt;), so it was not saved. Paste the &lt;Title&gt; key as your reply.</code></td>
-<td>The key pasted is another service's, and the only <code>connect</code> card waiting is a <code>key</code> card with one secret field. It comes whoever sent the key. The part in brackets is there only when Wiro knows the kind. Before a title that starts with a vowel, <code>a</code> becomes <code>an</code>, as in <code>an Apollo key</code>.</td>
+<td>The key pasted is another service's, and the only <code>connect</code> card waiting is a <code>key</code> card with one secret field. It comes whoever sent the key. The part in brackets is there only when Wiro knows the kind. Before a title that starts with a vowel, <code>a</code> becomes <code>an</code>, as in <code>an Apollo key</code>. For a card with <code>regions</code>, the line ends with <code>Enter the &lt;Title&gt; key on its card.</code> instead.</td>
 </tr>
 <tr>
 <td><code>⚠️ Not saved: &lt;Add title&gt; is still waiting. Reply "yes" to add it, or "no" to turn it down.</code></td>
@@ -39861,7 +39955,7 @@ page &lt;&gt; binary RFB 3.8 frames: noVNC draws the agent's browser, view only
 <li>Replies Wiro answers itself (<code>agenttoken: null</code>, <code>status: "agent_end"</code>) show <code>response</code> as plain text.</li>
 <li>Setup cards show the right title, body and buttons for their kind and state, <code>add</code> cards together with their <code>connect</code> cards.</li>
 <li>Apply waits for the reply to finish; Apply and Dismiss call <code>SetupCardApply</code>, and the card updates from the answer's <code>setup</code> (which can be <code>null</code>) and from later <code>version</code> 2 blocks.</li>
-<li>Each connect mode has its flow: <code>key</code> (the card's <code>fields</code> as <code>values</code>), <code>signin</code> (<code>SetupCardApply</code> with your <code>redirecturl</code> and the card's <code>fields</code> as <code>values</code>, your app's keys among them, the browser sign-in, then <code>SetupCardApply</code> again to record the card, only after <code>connector_connected=true</code>) and <code>project</code> (your project picker, then <code>SetupCardApply</code> with <code>wiroprojectguid</code>); any connector also connects on your settings screens with the <a href="/docs/agent-connectors">Agent Connectors</a> calls, account pickers included.</li>
+<li>Each connect mode has its flow: <code>key</code> (the card's <code>fields</code> as <code>values</code>), <code>signin</code> (<code>SetupCardApply</code> with your <code>redirecturl</code> and the card's <code>fields</code> as <code>values</code>, your app's keys among them, the browser sign-in, then <code>SetupCardApply</code> again to record the card, only after <code>connector_connected=true</code>) and <code>project</code> (your project picker, then <code>SetupCardApply</code> with <code>wiroprojectguid</code>); a card with <code>regions</code> asks for the region first and sends its <code>key</code> as <code>region</code>; any connector also connects on your settings screens with the <a href="/docs/agent-connectors">Agent Connectors</a> calls, account pickers included.</li>
 <li><code>next</code> from blocks, <code>SetupCardApply</code> answers, <code>setupresult</code> and webhooks turns into your own Connect buttons.</li>
 <li>Every <code>result: false</code> shows its sentence or your own words; code branches on codes and statuses, never on sentences.</li>
 <li>A change the running agent got live (<code>live: true</code>, <code>restart: "live"</code>) shows as applied with no wait. Every restart signal (<code>restarting: true</code>, <code>restart: "scheduled"</code>, and the saves that answer none) shows a restarting line until <code>UserAgent/Detail</code> reads <code>status: 4</code>, and the poll stops at <code>0</code>, <code>5</code> or <code>6</code>; Send refusals during a restart are shown as they are.</li>

@@ -173,6 +173,7 @@ The example is shortened: real help texts and tool descriptions are longer, and 
 | `sortorder`, `updatedat` | Display order and the row's last change (Unix seconds). |
 | `runs` | `agent` when the connector's tools run inside the agent, which sends their requests straight to the vendor, or `vendor` when they run on the vendor's own MCP server, which the agent sends each request to. |
 | `hosts` | Where its requests go: `{ api, site, uploads }`. `api` lists the vendor's hosts (for `vendor`, its MCP server's host), `site` is `true` when the connector also calls the site your customer connects (WordPress, WooCommerce, Shopify, Mastodon), and `uploads` lists the hosts it may upload files to. |
+| `regions` | Only on a connector whose vendor keeps each account in one of several regions, such as Amplitude: the regions to choose from, each `{ key, label, host, default }`. Show `label`, and send `key` as `region` when you connect. `host` is where that region's requests go. One of them has `default: true`: the region a new connection goes to without `region`, and the one `hosts` names. See [Connectors with regions](#connectors-with-regions). |
 
 ##### Summary rows
 
@@ -325,6 +326,8 @@ Every way goes through one call, `POST /UserAgent/ConnectorConnect`. The connect
 | `oauth` | `redirecturl` | `pending` and `authorizeUrl` |
 | `oauth` whose `credentialfields` are your app's keys (HubSpot) | those keys in `values`, and `redirecturl` | `pending` and `authorizeUrl` |
 
+A connector with `regions` also takes `region`, whichever way it connects. See [Connectors with regions](#connectors-with-regions).
+
 ### **POST** /UserAgent/ConnectorConnect
 
 | Parameter | Type | Required | Description |
@@ -336,6 +339,7 @@ Every way goes through one call, `POST /UserAgent/ConnectorConnect`. The connect
 | `redirecturl` | string | No | Sign-ins only: where the browser returns. See [The redirect URL](#the-redirect-url). |
 | `accounts` | object | No | A first account selection for a connector with [account pickers](#account-pickers), `{ <picker key>: [ids] }`, such as `{ "pages": ["123"] }`. Only its shape is checked here; [ConnectorSetAccounts](#post-useragentconnectorsetaccounts) checks every id with the vendor once the connector is connected. |
 | `wiroprojectguid` | string | No | Wiro AI Models (`wiro`) only: the id of one of your projects, from [`POST /Project/List`](/docs/projects). It becomes the agent's own Wiro project, as [`CredentialProjectBind`](/docs/agent-overview#post-useragentcredentialprojectbind) binds it. See [Wiro AI Models](#the-wiro-connector). A connector whose tools run inside the agent refuses it; one on a vendor's own MCP server ignores it. |
+| `region` | string | No | A connector with `regions` only: the `key` of the region your customer's account is in, such as `eu`. Without it, a connection stays in the region it has, and a new one goes to the `default` region. A connector without `regions` refuses it. See [Connectors with regions](#connectors-with-regions). |
 
 ### Connect with fields
 
@@ -606,6 +610,49 @@ A callback whose sign-in is unknown (no `state`, or one Wiro never issued) ends 
 - Send your own page with every sign-in, from a [setup card](/docs/agent-chat-integration#sign-in-hubspot) too. Without one, the browser comes back to Wiro's own connect-return page on wiro.ai.
 - It is used exactly as you send it, with your own query kept.
 
+### Connectors with regions
+
+Some vendors keep each account in one region, such as the US or the EU, and answer for it only there. Their connectors list those regions in `regions`, on [AgentConnector/List](#post-agentconnectorlist) and [AgentConnector/Detail](#post-agentconnectordetail). For Amplitude:
+
+```json
+"regions": [
+  { "key": "us", "label": "US", "host": "mcp.amplitude.com", "default": true },
+  { "key": "eu", "label": "EU", "host": "mcp.eu.amplitude.com", "default": false }
+]
+```
+
+Ask your customer which region their account is in before you show the fields or start the sign-in, and send that region's `key` as `region`:
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/UserAgent/ConnectorConnect" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -d '{
+    "useragentguid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "slug": "amplitude",
+    "region": "eu",
+    "redirecturl": "https://app.example.com/agents/42/connectors?slug=amplitude"
+  }'
+```
+
+A connector that takes a key gets `region` next to its `values`. For Intercom:
+
+```json
+{
+  "useragentguid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "slug": "intercom",
+  "region": "eu",
+  "values": { "token": "YOUR_INTERCOM_ACCESS_TOKEN" }
+}
+```
+
+The answer is the same as without a region: `connected`, or `pending` with `authorizeUrl` for a sign-in.
+
+- **Send `region` with every new connection.** Without it, the connection goes to the `default` region, whichever region the account is in.
+- **A connection keeps its region.** A later connect without `region` stays in it, and [ConnectorList](#post-useragentconnectorlist) shows it as `region`.
+- **Another region starts over.** The values and accounts saved for the old region are not used, so send every required field again. A sign-in to another region takes the place of a working connection only when it comes back with `connector_connected=true`. Until then, the connection works in its old region.
+- **What is refused.** A `region` that isn't one of the connector's keys, with a sentence that names them, such as `region is us or eu.`, and any `region` on a connector without `regions`, with `This connector has no regions.`
+
 ### Live Changes and Restarts
 
 A connect that changes something, a new account selection, a [permission change](#post-useragentconnectorsetpermissions) and a disconnect of a connected connector reach a running agent with no restart: `restart: "live"` in the answer, and for a sign-in, `connector_connected=true` on your page. The agent keeps running, a reply it is writing goes on, and its next message uses the change. When a change can't be applied that way, Wiro restarts the agent instead and the answer reads `restart: "scheduled"`: the agent's `status` on [`POST /UserAgent/Detail`](/docs/agent-overview#post-useragentdetail) then goes `1` (stopping), `2` (queued), `3` (starting) and back to `4` (running), in a minute or two, and a message sent meanwhile is refused with a sentence you can show. Connecting [Wiro AI Models](#the-wiro-connector) with another project restarts the agent too, as binding a project does. See [Live Changes and Restarts](/docs/agent-chat-integration#live-changes-and-restarts) for what to show. A stopped agent loads the change when it next starts.
@@ -691,6 +738,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/ConnectorList" \
 | `wiroprojectid` | Wiro AI Models (`wiro`) only: the agent's own Wiro project, the one the connector acts with, as a string, or `null` when the agent has none. See [Wiro AI Models](#the-wiro-connector). |
 | `savedvariables` | The names of the values saved for this connection, sorted. Use them to mark fields as saved; their values are never shown. |
 | `lasterror` | A short code for the last failure, such as `authorization_denied`, or `null`. Never a secret. |
+| `region` | Only on a connector with `regions`: the `key` of the region the connection is in. Until a first sign-in comes back, the region it was started for. See [Connectors with regions](#connectors-with-regions). |
 
 | `status` | Meaning | What to show |
 |----------|---------|--------------|
@@ -2089,6 +2137,7 @@ Refusals come as `result: false` with one sentence per problem in `errors`. Show
 | `ConnectorConnect` | `This connector's OAuth client is not set up yet.` | An `oauth` connector whose sign-in isn't ready on Wiro's side yet. |
 | `ConnectorConnect` | `The connector's sign-in server did not register a client. Try again later.` | The vendor's sign-in server refused to register a client for the sign-in. |
 | `ConnectorConnect` | `This connector takes no Wiro project.` | `wiroprojectguid` on a connector whose tools run inside the agent. A connector on a vendor's own MCP server without a project field ignores it. |
+| `ConnectorConnect` | `region is <keys>.`, such as `region is us or eu.`, or `This connector has no regions.` | A `region` that isn't one of the connector's keys, or one sent for a connector without `regions`. |
 | `ConnectorConnect` | `<name> comes from the agent's Wiro project: send wiroprojectguid, not a value.` | A value sent for the project field of Wiro AI Models. |
 | `ConnectorConnect` | `wiroprojectguid is required: send the id of one of your projects from Project/List. A request made with a project API key may leave it out, to use that key's own project.` | Wiro AI Models with no project, from a request without a project API key, for an agent with no project of its workspace to keep. |
 | `ConnectorConnect` | `wiroprojectguid must be a project's id from Project/List.` | A `wiroprojectguid` that isn't a project id. |
