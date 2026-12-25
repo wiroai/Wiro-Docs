@@ -14990,7 +14990,7 @@ An agent is named by its guid, which `list_my_agents` returns. See
 | `update_agent` | `agent_guid`, `title`, `description`, `timezone`, `team_session_mode`, `chat_model`, `cron_model`, `enabled_commands`, `chat_setup` (`all`, `webchat` or `off`; `null` goes back to `all`) |
 | `apply_agent_skills` | `agent_guid`, `skills`, `add_dependencies`, `idempotency_key` (only to repeat a change whose answer did not arrive) |
 | `set_agent_credentials` | `agent_guid`, `credential`, `fields` |
-| `connect_agent_connector` | `agent_guid`, `connector`, `action` (`connect` or `status`), `values`, `mode` (`sign_in` or `key`), `project_id`, `redirect_url`, `wait_seconds`, `confirm` |
+| `connect_agent_connector` | `agent_guid`, `connector`, `action` (`connect` or `status`), `values`, `mode` (`sign_in` or `key`), `region` (only for a connector with regions), `project_id`, `redirect_url`, `wait_seconds`, `confirm` |
 | `set_agent_connector_accounts` | `agent_guid`, `connector`, `accounts` (leave it out to see the choices) |
 | `disconnect_agent_connector` | `agent_guid`, `connector`, `confirm` |
 | `get_agent_connector_permissions` | `agent_guid`, `connector` |
@@ -15019,6 +15019,15 @@ ones not connected, and you connect each one after the deploy with
 chosen). `get_my_agent` also names the ones that aren't connected yet, which is
 not a fault in the setup, and any the catalog no longer offers, which can't be
 connected. See [Chosen connectors](/docs/agent-overview#chosen-connectors) for
+the API behind it.
+
+`region` on `connect_agent_connector` is the region your account is in, for a
+connector whose vendor keeps each account in one of several, such as Amplitude.
+The assistant asks you for it before a new connection: without it nothing is
+sent, and the result names the regions to choose from. A connection keeps its
+region when you connect it again. Another region starts over, with the values
+and accounts given again. See
+[Connectors with regions](/docs/agent-connectors#connectors-with-regions) for
 the API behind it.
 
 `list_projects` lists the projects of the connected project's workspace by id
