@@ -27597,6 +27597,7 @@ The return carries no slug or agent of its own, so put what your page needs in `
 | `connector_error` | What happened | What to show |
 |-------------------|---------------|--------------|
 | `authorization_denied` | Your customer declined on the vendor's page, or the vendor sent an error. | The sign-in was cancelled; offer to try again. |
+| `admin_consent_required` | The vendor lets only an administrator of your customer's company approve this access (Microsoft 365). | Ask your customer to have that administrator approve it, then start the sign-in again. |
 | `session_expired` | The sign-in took longer than 10 minutes. | Start the sign-in again. |
 | `token_exchange_failed` | The vendor did not issue tokens for the code: often your app's keys, its redirect URI, or a scope the app lacks. | Ask your customer to check the app's keys and redirect URI, then try again. |
 | `oauth_app_missing`, `oauth_app_changed` | The app keys the sign-in started with were removed or changed meanwhile. | Start the sign-in again with the current keys. |
