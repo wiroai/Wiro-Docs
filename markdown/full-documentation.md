@@ -6076,8 +6076,11 @@ Do not send `previousTaskToken` to `/v1/responses`. Direct Run clients use
 A stored response can be continued for up to 30 days by the same authenticated
 user, project, team, and model. A
 [Data Retention](/docs/data-retention#data-retention-conversations) rule that
-covers the request makes that shorter: each response is deleted when its own time
-is up, and a conversation can't go on once one of its responses is deleted.
+covers the request makes that shorter: a response is deleted when its time is up,
+and it never stays longer than the response it continues, so a conversation ends
+when its first response is deleted. With a time of `0`, right away, a response is
+not stored at all: it says `store: false`, also when the request asked for
+`store: true`.
 Expired, deleted, unstored, unavailable, or mismatched responses return
 `response_not_found`; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus
 requested output must fit the selected model's context window.
@@ -6998,7 +7001,7 @@ Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) 
 - **The same webhook can arrive more than once.** An endpoint that took the request but answered late, or with an error, receives it again on the next try, with the same body. Use the task ID (`id` in the body, `taskid` in the Run answer) together with `endtime` to handle each result once: a repeat carries the same `endtime`. If Wiro runs a task again, such as one that failed, more than one webhook can come for the same task ID, each with its own `endtime`: the one with the latest `endtime` carries the task's current result, the one `Task/Detail` returns.
 - **Redirects are not followed.** A 3xx answer counts as not delivered, so pass the final address.
 - **No authorization header from Wiro.** To check that a webhook comes from your own run, match its task ID with your records.
-- **The webhook goes out before anything is deleted.** When a [Data Retention](/docs/data-retention) rule covers the run, Wiro deletes its content only after sending the webhook, so the body has the whole result. The links to files in it stop working when the run's time is up: download the files you want to keep.
+- **The webhook goes out before anything is deleted.** When a [Data Retention](/docs/data-retention) rule covers the run, Wiro deletes its content only after sending the webhook, so the body has the whole result. The links to files in it stop working when the run's time is up: download the files you want to keep. When all 3 tries fail, the content is still deleted when its time is up, so read it with `Task/Detail` before that.
 
 The `callbackUrl` must be a public `http(s)` address. A host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook; the task still runs. When a webhook does not arrive, poll [`Task/Detail`](/docs/tasks#task-detail) with the task ID to get the result.
 
@@ -13613,7 +13616,7 @@ Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/
 **Deleted when the time is up:**
 
 - The prompt, the settings and every other value the run was given
-- The files the run was given: files sent with the run, files you uploaded with [`/File/Upload`](/docs/files), files picked from My Files, and Wiro's copy of a file you gave as a link
+- The files the run was given: files sent with the run, files you uploaded with [`/File/Upload`](/docs/files), files you picked from Uploaded Files in the dashboard, and Wiro's copy of a file you gave as a link
 - The run's answer, any other text it wrote, and the files it made
 - The values that [PII Protection](/docs/pii-protection) kept to put back in the results
 - The files you gave an agent, Studio or the Workflow Agent, and the files an agent made
@@ -13626,7 +13629,7 @@ Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/
 - Training runs and the models you trained
 - What you published
 
-A file you used in a run goes from My Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.
+A file you used in a run goes from Uploaded Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.
 
 <a id="data-retention-when"></a>
 
@@ -13641,7 +13644,7 @@ The time counts from the end of the run:
 | A file you uploaded | With the last run that used it, and at the earliest 15 minutes after that run ended, so that you can use one upload in several runs in a row |
 | The steps of a [workflow](/docs/workflows) run, and the runs of one comparison on wiro.ai | All together. The time counts from the end of the whole workflow run, or of the comparison's last run, so a later step can still read what an earlier step made |
 | An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools) | Not before the turn that answers them, for an hour at most, so that your tools have time to finish |
-| The runs of your agents and of [Studio](/docs/studio) | After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there |
+| The runs of your agents, of [Studio](/docs/studio) and of the [Workflow Agent](/docs/workflow-agent) | After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there |
 | A file you gave an agent, Studio or the [Workflow Agent](/docs/workflow-agent), or a file an agent made | After at least 3 days too, counted from the last time it was used: the message it came with, or the last run that used it |
 
 A link to a file that was opened shortly before the file was deleted can work for a few more minutes.
@@ -13703,7 +13706,7 @@ Some rules cover more than runs:
 | Your agents' conversations and their [activity logs](/docs/agent-logs) | The whole account or team, the `agent` surface or one agent | 30 days |
 | What Wiro Enterprise keeps for a team: copies of its members' chats, its log, its requests and its group chats | The whole team or the `apps` surface | 7 days |
 
-A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. A rule doesn't delete an agent's memory or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log.
+A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
 
 The messages you send [Studio](/docs/studio#post-studiomessagedeletesession) and the [Workflow Agent](/docs/workflow-agent#post-studioworkflowmessagedeletesession) stay until you delete them.
 
@@ -13733,7 +13736,7 @@ Every team member can read the team's rules with `/DataRetention/List`. A member
 
 With a short rule, read each result before it is deleted. These ways give you the whole result as soon as the run ends:
 
-- **Webhook**: send a [`callbackUrl`](/docs/model-parameters#callback-url) with the run. Wiro sends the finished run to it and deletes nothing before that.
+- **Webhook**: send a [`callbackUrl`](/docs/model-parameters#callback-url) with the run. Wiro sends the finished run to it and deletes nothing before that. When all [3 tries](/docs/model-parameters#callback-url) fail, the content still goes when its time is up, so choose a time that leaves you room to read it another way.
 - **Wait for the run**: [`/sync`](/docs/run-a-model#run-sync) answers with the finished run, and the [LLM gateway](/docs/completions-api) answers in the same request.
 - **WebSocket**: the last event of a run, [`task_postprocess_end`](/docs/websocket), carries its outputs.
 - **MCP**: `run_model` and `wait_for_task` wait for the run and return its result (see [Wiro MCP Server](/docs/wiro-mcp-server)).
@@ -13801,6 +13804,8 @@ Each turn of a conversation is a run with its own time: under a rule of 5 minute
 
 A turn that ended with tool calls waits for the turn that answers them, for an hour at most, so a tool-call round trip works under a short rule too.
 
+On `/v1/responses`, a response never stays longer than the response it continues, so a conversation there ends when its first response is deleted. With a time of `0`, right away, a response is not stored at all: it says `store: false`, also when the request asked for `store: true`.
+
 To go on with a conversation under a short rule, keep its messages on your side and send them all with every turn: in `messages`, or in `input` on `/v1/responses`. Or choose a time that is longer than your conversations last.
 
 ## **POST** /DataRetention/List
@@ -13856,7 +13861,7 @@ Returns the Data Retention rules of the call's workspace, the times the dashboar
     }
   ],
   "choices": [
-    { "keepseconds": 0, "label": "Right away" },
+    { "keepseconds": 0, "label": "right away" },
     { "keepseconds": 60, "label": "1 minute" },
     { "keepseconds": 300, "label": "5 minutes" },
     { "keepseconds": 3600, "label": "1 hour" },
@@ -13945,7 +13950,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 
 ### Response
 
-`rule` is the rule as saved, shaped like a row of `/DataRetention/List`. `earlier.runs` is the number of earlier runs the change also covers: `0` without `earlier: true`.
+`rule` is the rule as saved, shaped like a row of `/DataRetention/List`. `earlier.runs` is the number of earlier runs the change also covers: `0` without `earlier: true`. `earlier.capped` is `true` when there are more than that, because Wiro stops counting at that number.
 
 ```json
 {
@@ -13962,7 +13967,8 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
     "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
   },
   "earlier": {
-    "runs": 0
+    "runs": 0,
+    "capped": false
   }
 }
 ```
@@ -13976,7 +13982,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` rule |
 | `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule with another `target` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
-| `keepseconds must be a whole number of seconds from 0 to 315360000.` | `keepseconds` is missing, not a whole number, below `0` or above `315360000` |
+| `keepseconds is how long a run's content is kept after the run ends, in whole seconds: 0 deletes it right away, 315360000 (10 years) is the most.` | `keepseconds` is missing, not a whole number, below `0` or above `315360000` |
 | `earlier must be true or false.` | Another `earlier` |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
@@ -14023,7 +14029,8 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
     "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
   },
   "earlier": {
-    "runs": 1284
+    "runs": 1284,
+    "capped": false
   }
 }
 ```
@@ -14032,6 +14039,7 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
 |-------|-------------|
 | `replaces` | The current rule with the same `scope` and `target`, shaped like a row of `/DataRetention/List`, or `null` when there is none |
 | `earlier.runs` | How many runs the rule covers that have ended and still have their content. With `earlier: true`, `/DataRetention/Set` uses the rule for these runs too |
+| `earlier.capped` | `true` when there are more such runs than `earlier.runs`: Wiro stops counting at that number. `earlier: true` covers all of them |
 
 The errors are those of `/DataRetention/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
 
