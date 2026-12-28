@@ -30,7 +30,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and `Task/Detail` returns its result. A 2xx answer within 30 seconds counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries, repeats and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. When a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers a run of a text model, `"ai"` is the lowest level it goes at. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
@@ -59,7 +59,7 @@ See [PII Protection](https://wiro.ai/docs/pii-protection) for where your data is
 
 Task/Detail, Task/List, `/sync` and the callback tag a protected task with the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`. Any other task leaves the field out.
 
-- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`, unless a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it.
+- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`. A run of a text model that a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers goes at `"ai"` instead.
 - `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
 - `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
 - `"live"`: like `"client"`, but your client keeps the values only while its page is open, so a reload shows placeholders.
@@ -71,7 +71,7 @@ Task/Detail, Task/List, `/sync` and the callback tag a protected task with the l
 - At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
 - Each turn asks for protection itself: unless a rule covers your runs, send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
-- At `"off"`, or left out with no [PII Protection rule](/docs/pii-protection#pii-protection-rules) that covers the run, the run works as before. A rule sets `"ai"` for the runs that leave the field out, and never changes a level you send, `"off"` included.
+- Left out or `"off"`, the run works as before, unless it is a run of a text model that a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers: then it goes at `"ai"`. A rule never lowers the level you send.
 
 A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
 

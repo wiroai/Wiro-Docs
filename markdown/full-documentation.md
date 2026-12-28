@@ -1779,7 +1779,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and `Task/Detail` returns its result. A 2xx answer within 30 seconds counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries, repeats and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. When a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers a run of a text model, `"ai"` is the lowest level it goes at. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
@@ -1808,7 +1808,7 @@ See [PII Protection](https://wiro.ai/docs/pii-protection) for where your data is
 
 Task/Detail, Task/List, `/sync` and the callback tag a protected task with the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`. Any other task leaves the field out.
 
-- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`, unless a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it.
+- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`. A run of a text model that a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers goes at `"ai"` instead.
 - `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
 - `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
 - `"live"`: like `"client"`, but your client keeps the values only while its page is open, so a reload shows placeholders.
@@ -1820,7 +1820,7 @@ Task/Detail, Task/List, `/sync` and the callback tag a protected task with the l
 - At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
 - Each turn asks for protection itself: unless a rule covers your runs, send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
-- At `"off"`, or left out with no [PII Protection rule](/docs/pii-protection#pii-protection-rules) that covers the run, the run works as before. A rule sets `"ai"` for the runs that leave the field out, and never changes a level you send, `"off"` included.
+- Left out or `"off"`, the run works as before, unless it is a run of a text model that a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers: then it goes at `"ai"`. A rule never lowers the level you send.
 
 A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
 
@@ -2532,23 +2532,22 @@ On an agent, Hide from AI still lets the agent's connectors use the values, for 
 
 ## Turn it on with a rule
 
-A PII Protection rule turns on Hide from AI for runs that name no level. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
+A PII Protection rule turns on Hide from AI for every run of a text model (LLM) that it covers, also for a run that asks for no protection. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
 
 Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection), for your personal account or for the team workspace you have selected, or with the `/PiiProtection` endpoints below. A scope and target can have one rule:
 
 | Scope | `target` | What it covers |
 | --- | --- | --- |
-| `account` | None | Every run the wallet pays for. In a team, every run in the team |
+| `account` | None | The runs that you and your programs make. In a team, the runs that the team's people and programs make |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
 | `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps` | One way in, such as MCP or the LLM gateway (see [Surfaces](https://wiro.ai/docs/tasks#task-surfaces)) |
 
-- **A run that names a level keeps it.** The rule is for runs that name none, so a run sent with `"off"` runs without protection.
-- **A rule never refuses a model that takes no protection.** Such a model runs as before.
+- **A rule sets the lowest level.** A run that names no level, or `"off"`, runs at Hide from AI. A run that names `"client"` or `"live"` keeps that level: a rule never lowers the level a run asks for.
+- **A rule covers text models only.** Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send `piiprotection` with it.
 - **A rule only sets Hide from AI.** At the two browser levels the values stay in the browser, so only the browser can hide them.
-- **An image, video or audio model may draw or say the placeholder**, as in the example above. If you don't want that, give the rule to the API key or the surface your text models run with, not to the whole account.
 - **Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.** An agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection), and a message to Studio or the Workflow Agent names its level itself.
-- **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`.
+- **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`. A request that only a rule protects still gets its answer when it asks for `store: true`, and the answer says `store: false`.
 
 A new or removed rule counts for the runs that start after it. When a [Data Retention](https://wiro.ai/docs/data-retention) rule deletes a run, the values Wiro kept for it are deleted too.
 
@@ -2603,7 +2602,7 @@ Returns the PII Protection rules of the call's workspace, and how the call itsel
 | `rules[].scope` | `account`, `member`, `project` or `surface` |
 | `rules[].target` | The member's `useruuid`, the project id or the surface; `""` for `account` |
 | `rules[].targetlabel` | The member's name, the project's name or the surface's label; `null` for `account` |
-| `rules[].level` | The level the rule sets, always `"ai"` |
+| `rules[].level` | The lowest level for the runs the rule covers, always `"ai"` |
 | `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
 | `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name. A change made with an API key names the person who created the key's project |
 
@@ -2617,11 +2616,11 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | --- | --- | --- | --- |
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"` or `"surface"` |
 | `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id` or the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps`). Leave it out for `account` |
-| `level` | string | Yes | `"ai"`, the one level a rule can set |
+| `level` | string | No | `"ai"`, the one level a rule can set. Default: `"ai"` |
 
 ### Example
 
-**Hide personal data on every LLM gateway request that names no level:**
+**Hide personal data from the model on every LLM gateway request:**
 
 ```json
 {
@@ -2656,12 +2655,14 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 
 | Error | Cause |
 | --- | --- |
-| `scope must be one of account, member, project, surface.` | `scope` is missing or not one of the four scopes |
+| `scope must be one of account, member, project, surface, agent.` | `scope` is missing or is none of these |
+| `An agent's PII Protection is the agent's own setting.` | An `agent` rule: an agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection) |
 | `Member rules exist only in a team workspace.` | A `member` rule in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project` or `surface` rule |
-| `A surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule with another `target` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule whose `target` is not a surface |
+| `A PII Protection rule's surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule for `agent`, `studio`, `workflow-agent` or `workflow` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
-| `level must be ai.` | `level` is missing or another level |
+| `level must be ai: the client and live levels are chosen by the program that sends the run, which keeps the values itself.` | Another `level` |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
@@ -2675,7 +2676,7 @@ A change with an API key is also refused, with a message to try again later, whe
 
 ## **POST** /PiiProtection/Remove
 
-Removes a rule from the call's workspace. Runs that start after it go at `"off"` again when they name no level and no other rule covers them. Runs that have already started keep their protection.
+Removes a rule from the call's workspace. Runs that start after it hide personal data only when they ask for it, or when another rule covers them. Runs that have already started keep their protection.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2701,13 +2702,13 @@ The refusals for people and API keys that can't change rules are those of `/PiiP
 
 ## Code Examples
 
-Each example turns on Hide from AI for the runs of one API key that name no level and lists the rules of the workspace. The last call removes the rule again.
+Each example turns on Hide from AI for the text model runs of one API key and lists the rules of the workspace. The last call removes the rule again.
 
 ### curl
 
 ```bash
 #!/bin/bash
-# Hide personal data from the model on every run of one API key that names no level
+# Hide personal data from the model on every text model run of one API key
 
 API_KEY="YOUR_API_KEY" # its project needs Full Access
 BASE_URL="https://api.wiro.ai/v1"
@@ -2752,7 +2753,7 @@ def call(path, body):
     return data
 
 
-# 1. Hide personal data from the model on every run of one API key that names no level
+# 1. Hide personal data from the model on every text model run of one API key
 saved = call("/PiiProtection/Set", {"scope": "project", "target": "48211", "level": "ai"})
 print("Rule:", saved["rule"]["guid"])
 
@@ -2784,7 +2785,7 @@ async function call(path, body) {
 }
 
 async function main() {
-  // 1. Hide personal data from the model on every run of one API key that names no level
+  // 1. Hide personal data from the model on every text model run of one API key
   const saved = await call('/PiiProtection/Set', { scope: 'project', target: '48211', level: 'ai' });
   console.log('Rule:', saved.rule.guid);
 
@@ -2826,7 +2827,7 @@ function call(string $url, string $apiKey, array $body): array {
     return $data;
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 $saved = call($baseUrl . '/PiiProtection/Set', $apiKey, [
     'scope' => 'project',
     'target' => '48211',
@@ -2864,7 +2865,7 @@ async Task<JsonElement> Call(string path, object body)
     return data;
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 var saved = await Call("/PiiProtection/Set",
     new { scope = "project", target = "48211", level = "ai" });
 var guid = saved.GetProperty("rule").GetProperty("guid").GetString();
@@ -2934,7 +2935,7 @@ func call(path string, body map[string]string) answer {
 }
 
 func main() {
-	// 1. Hide personal data from the model on every run of one API key that names no level
+	// 1. Hide personal data from the model on every text model run of one API key
 	saved := call("/PiiProtection/Set", map[string]string{
 		"scope":  "project",
 		"target": "48211",
@@ -2980,7 +2981,7 @@ func call(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
     return answer
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 let saved = try await call("/PiiProtection/Set", [
     "scope": "project",
     "target": "48211",
@@ -3028,7 +3029,7 @@ fun call(path: String, body: Map<String, Any?>): JsonObject {
 }
 
 fun main() {
-    // 1. Hide personal data from the model on every run of one API key that names no level
+    // 1. Hide personal data from the model on every text model run of one API key
     val saved = call(
         "/PiiProtection/Set",
         mapOf("scope" to "project", "target" to "48211", "level" to "ai")
@@ -3073,7 +3074,7 @@ Future<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async 
 }
 
 Future<void> main() async {
-  // 1. Hide personal data from the model on every run of one API key that names no level
+  // 1. Hide personal data from the model on every text model run of one API key
   final saved = await call('/PiiProtection/Set', {
     'scope': 'project',
     'target': '48211',
@@ -6351,9 +6352,10 @@ Every protocol route takes the [PII Protection](/docs/pii-protection) levels:
 `"off"`, `"ai"`, `"client"` and `"live"`. The gateway passes the level to the
 run it starts, so a request at a level gets the masking a
 [Run](/docs/run-a-model#run-pii-protection) at that level gets, with the same
-checks and refusals. A request that names no level runs at `"off"`, unless a
-[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it: then
-it runs at `"ai"`. To run one request without protection, name `"off"`.
+checks and refusals. A request that names no level runs at `"off"`. When a
+[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers the
+request, `"ai"` is the lowest level: a request that names no level, or `"off"`,
+runs at `"ai"`.
 
 Name the level in either of two ways:
 
@@ -6428,7 +6430,9 @@ event that carries it, and Messages on the message and on `message_start`. At
   at `"ai"` a value then keeps its placeholder from turn to turn.
 - A protected Responses turn is never stored: `store` left out reads as
   `false`, and `store: true` gets HTTP `400` on `store`. Continue the
-  conversation by sending it again in `input`.
+  conversation by sending it again in `input`. A request that only a rule
+  protects isn't refused for `store: true`: it gets its answer, which says
+  `store: false`.
 
 A refused request runs nothing and is not billed:
 
@@ -15959,7 +15963,7 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
-With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it, and an agent message goes at the agent's own default level.
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message at the agent's own default level. When a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers a run of a text model, the run goes at `"ai"` also when `pii_protection` is left out or `"off"`.
 
 ### Workflows
 
@@ -16077,7 +16081,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
 | `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs is kept, after your confirmation |
-| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level, after your confirmation |
+| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers, after your confirmation |
 
 The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
@@ -16199,8 +16203,9 @@ managed under
 [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention).
 
 A [PII Protection rule](/docs/pii-protection#pii-protection-rules) hides personal
-data from the model in the runs that name no `pii_protection`.
-`manage_pii_protection` changes a rule after a change summary. Rules are also
+data from the model in the text model runs these tools start too, also when the
+assistant sends no `pii_protection`. `manage_pii_protection` changes a rule after
+a change summary. Rules are also
 managed under
 [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection).
 
@@ -17120,7 +17125,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
 | `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs is kept. It shows a change summary first and changes nothing until you confirm. |
-| `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level. It shows a change summary first and changes nothing until you confirm. |
+| `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides
 
@@ -17527,7 +17532,7 @@ Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Re
 
 ## Can I keep personal data away from the model?
 
-Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for the runs that send none. See [PII Protection](/docs/pii-protection).
+Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for every text model run it covers. See [PII Protection](/docs/pii-protection).
 
 ## Are generated file URLs public?
 
@@ -37888,7 +37893,7 @@ Model Access is not a team setting: it works the same way for a personal account
 Data Retention and PII Protection are not team settings either: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can:
 
 - **Choose how long the content of runs is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
-- **Hide personal data from the model** in runs that name no level, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
+- **Hide personal data from the model** in every run of a text model, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
 
 Other members can see the team's rules but can't change them.
 

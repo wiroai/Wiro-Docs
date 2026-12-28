@@ -47,23 +47,22 @@ On an agent, Hide from AI still lets the agent's connectors use the values, for 
 
 ## Turn it on with a rule
 
-A PII Protection rule turns on Hide from AI for runs that name no level. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
+A PII Protection rule turns on Hide from AI for every run of a text model (LLM) that it covers, also for a run that asks for no protection. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
 
 Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection), for your personal account or for the team workspace you have selected, or with the `/PiiProtection` endpoints below. A scope and target can have one rule:
 
 | Scope | `target` | What it covers |
 | --- | --- | --- |
-| `account` | None | Every run the wallet pays for. In a team, every run in the team |
+| `account` | None | The runs that you and your programs make. In a team, the runs that the team's people and programs make |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
 | `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps` | One way in, such as MCP or the LLM gateway (see [Surfaces](https://wiro.ai/docs/tasks#task-surfaces)) |
 
-- **A run that names a level keeps it.** The rule is for runs that name none, so a run sent with `"off"` runs without protection.
-- **A rule never refuses a model that takes no protection.** Such a model runs as before.
+- **A rule sets the lowest level.** A run that names no level, or `"off"`, runs at Hide from AI. A run that names `"client"` or `"live"` keeps that level: a rule never lowers the level a run asks for.
+- **A rule covers text models only.** Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send `piiprotection` with it.
 - **A rule only sets Hide from AI.** At the two browser levels the values stay in the browser, so only the browser can hide them.
-- **An image, video or audio model may draw or say the placeholder**, as in the example above. If you don't want that, give the rule to the API key or the surface your text models run with, not to the whole account.
 - **Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.** An agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection), and a message to Studio or the Workflow Agent names its level itself.
-- **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`.
+- **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`. A request that only a rule protects still gets its answer when it asks for `store: true`, and the answer says `store: false`.
 
 A new or removed rule counts for the runs that start after it. When a [Data Retention](https://wiro.ai/docs/data-retention) rule deletes a run, the values Wiro kept for it are deleted too.
 
@@ -118,7 +117,7 @@ Returns the PII Protection rules of the call's workspace, and how the call itsel
 | `rules[].scope` | `account`, `member`, `project` or `surface` |
 | `rules[].target` | The member's `useruuid`, the project id or the surface; `""` for `account` |
 | `rules[].targetlabel` | The member's name, the project's name or the surface's label; `null` for `account` |
-| `rules[].level` | The level the rule sets, always `"ai"` |
+| `rules[].level` | The lowest level for the runs the rule covers, always `"ai"` |
 | `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
 | `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name. A change made with an API key names the person who created the key's project |
 
@@ -132,11 +131,11 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | --- | --- | --- | --- |
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"` or `"surface"` |
 | `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id` or the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps`). Leave it out for `account` |
-| `level` | string | Yes | `"ai"`, the one level a rule can set |
+| `level` | string | No | `"ai"`, the one level a rule can set. Default: `"ai"` |
 
 ### Example
 
-**Hide personal data on every LLM gateway request that names no level:**
+**Hide personal data from the model on every LLM gateway request:**
 
 ```json
 {
@@ -171,12 +170,14 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 
 | Error | Cause |
 | --- | --- |
-| `scope must be one of account, member, project, surface.` | `scope` is missing or not one of the four scopes |
+| `scope must be one of account, member, project, surface, agent.` | `scope` is missing or is none of these |
+| `An agent's PII Protection is the agent's own setting.` | An `agent` rule: an agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection) |
 | `Member rules exist only in a team workspace.` | A `member` rule in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project` or `surface` rule |
-| `A surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule with another `target` |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule whose `target` is not a surface |
+| `A PII Protection rule's surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule for `agent`, `studio`, `workflow-agent` or `workflow` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
-| `level must be ai.` | `level` is missing or another level |
+| `level must be ai: the client and live levels are chosen by the program that sends the run, which keeps the values itself.` | Another `level` |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
@@ -190,7 +191,7 @@ A change with an API key is also refused, with a message to try again later, whe
 
 ## **POST** /PiiProtection/Remove
 
-Removes a rule from the call's workspace. Runs that start after it go at `"off"` again when they name no level and no other rule covers them. Runs that have already started keep their protection.
+Removes a rule from the call's workspace. Runs that start after it hide personal data only when they ask for it, or when another rule covers them. Runs that have already started keep their protection.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -216,13 +217,13 @@ The refusals for people and API keys that can't change rules are those of `/PiiP
 
 ## Code Examples
 
-Each example turns on Hide from AI for the runs of one API key that name no level and lists the rules of the workspace. The last call removes the rule again.
+Each example turns on Hide from AI for the text model runs of one API key and lists the rules of the workspace. The last call removes the rule again.
 
 ### curl
 
 ```bash
 #!/bin/bash
-# Hide personal data from the model on every run of one API key that names no level
+# Hide personal data from the model on every text model run of one API key
 
 API_KEY="YOUR_API_KEY" # its project needs Full Access
 BASE_URL="https://api.wiro.ai/v1"
@@ -267,7 +268,7 @@ def call(path, body):
     return data
 
 
-# 1. Hide personal data from the model on every run of one API key that names no level
+# 1. Hide personal data from the model on every text model run of one API key
 saved = call("/PiiProtection/Set", {"scope": "project", "target": "48211", "level": "ai"})
 print("Rule:", saved["rule"]["guid"])
 
@@ -299,7 +300,7 @@ async function call(path, body) {
 }
 
 async function main() {
-  // 1. Hide personal data from the model on every run of one API key that names no level
+  // 1. Hide personal data from the model on every text model run of one API key
   const saved = await call('/PiiProtection/Set', { scope: 'project', target: '48211', level: 'ai' });
   console.log('Rule:', saved.rule.guid);
 
@@ -341,7 +342,7 @@ function call(string $url, string $apiKey, array $body): array {
     return $data;
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 $saved = call($baseUrl . '/PiiProtection/Set', $apiKey, [
     'scope' => 'project',
     'target' => '48211',
@@ -379,7 +380,7 @@ async Task<JsonElement> Call(string path, object body)
     return data;
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 var saved = await Call("/PiiProtection/Set",
     new { scope = "project", target = "48211", level = "ai" });
 var guid = saved.GetProperty("rule").GetProperty("guid").GetString();
@@ -449,7 +450,7 @@ func call(path string, body map[string]string) answer {
 }
 
 func main() {
-	// 1. Hide personal data from the model on every run of one API key that names no level
+	// 1. Hide personal data from the model on every text model run of one API key
 	saved := call("/PiiProtection/Set", map[string]string{
 		"scope":  "project",
 		"target": "48211",
@@ -495,7 +496,7 @@ func call(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
     return answer
 }
 
-// 1. Hide personal data from the model on every run of one API key that names no level
+// 1. Hide personal data from the model on every text model run of one API key
 let saved = try await call("/PiiProtection/Set", [
     "scope": "project",
     "target": "48211",
@@ -543,7 +544,7 @@ fun call(path: String, body: Map<String, Any?>): JsonObject {
 }
 
 fun main() {
-    // 1. Hide personal data from the model on every run of one API key that names no level
+    // 1. Hide personal data from the model on every text model run of one API key
     val saved = call(
         "/PiiProtection/Set",
         mapOf("scope" to "project", "target" to "48211", "level" to "ai")
@@ -588,7 +589,7 @@ Future<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async 
 }
 
 Future<void> main() async {
-  // 1. Hide personal data from the model on every run of one API key that names no level
+  // 1. Hide personal data from the model on every text model run of one API key
   final saved = await call('/PiiProtection/Set', {
     'scope': 'project',
     'target': '48211',

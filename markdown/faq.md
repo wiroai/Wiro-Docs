@@ -32,7 +32,7 @@ Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Re
 
 ## Can I keep personal data away from the model?
 
-Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for the runs that send none. See [PII Protection](/docs/pii-protection).
+Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for every text model run it covers. See [PII Protection](/docs/pii-protection).
 
 ## Are generated file URLs public?
 
