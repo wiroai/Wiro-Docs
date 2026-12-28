@@ -24,7 +24,15 @@ Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the mo
 
 ## How long does Wiro keep my files?
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. See [How Long Files Are Kept](/docs/files#files-retention).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. A [Data Retention](/docs/data-retention) rule deletes the files of your runs sooner. See [How Long Files Are Kept](/docs/files#files-retention).
+
+## Can Wiro delete my prompts and results sooner?
+
+Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price.
+
+## Can I keep personal data away from the model?
+
+Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for the runs that send none. See [PII Protection](/docs/pii-protection).
 
 ## Are generated file URLs public?
 

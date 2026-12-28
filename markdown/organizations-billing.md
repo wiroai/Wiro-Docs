@@ -39,9 +39,18 @@ What the team has spent this month or today, by member, API key, surface and age
 
 Model Access is not a team setting: it works the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can allow or block single models and whole categories, such as video generation, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Model Access](https://wiro.ai/panel/controls/model-access) in the dashboard or with the `/ModelAccess` endpoints, signed in or with the API key of a project they created. Other members can see the team's rules but can't change them. A model a rule blocks is refused with error code `92`. See [Model Access](/docs/model-access).
 
+## Data Retention and PII Protection
+
+Data Retention and PII Protection are not team settings either: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can:
+
+- **Choose how long the content of runs is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
+- **Hide personal data from the model** in runs that name no level, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
+
+Other members can see the team's rules but can't change them.
+
 ## **POST** /Team/Update
 
-Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
+Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set), [`/ModelAccess/Set`](/docs/model-access#model-access-set), [`/DataRetention/Set`](/docs/data-retention#data-retention-set) and [`/PiiProtection/Set`](/docs/pii-protection#pii-protection-set).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

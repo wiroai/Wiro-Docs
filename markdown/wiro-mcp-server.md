@@ -32,7 +32,7 @@ settings and paste the URL above:
 
 ## What is MCP?
 
-[Model Context Protocol](https://modelcontextprotocol.io/) (MCP) is an open standard that lets AI assistants use external tools directly. With the Wiro MCP server, your AI assistant can find and run models, build and run workflows, create media with Studio, deploy and talk to your own agents, and check or change your spend limits and Model Access rules, all without leaving your editor or chat app.
+[Model Context Protocol](https://modelcontextprotocol.io/) (MCP) is an open standard that lets AI assistants use external tools directly. With the Wiro MCP server, your AI assistant can find and run models, build and run workflows, create media with Studio, deploy and talk to your own agents, and check or change your spend limits and your Model Access, Data Retention and PII Protection rules, all without leaving your editor or chat app.
 
 The hosted MCP server is available at `https://mcp.wiro.ai/v1`. Most apps
 connect with the browser sign-in above. Clients that send custom request
@@ -64,7 +64,7 @@ Wiro's list: write to [support@wiro.ai](mailto:support@wiro.ai) to add one.
 
 - Each connection uses one project. A personal project bills your personal wallet, a team project the team's wallet.
 - In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.
-- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
+- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access, Data Retention and PII Protection rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
 - The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 - A project with an IP whitelist can't be connected by signing in: the sign-in page shows it but doesn't let you pick it. ChatGPT and Claude call Wiro from their own servers, and apps on your computer from your address, which can change. An app on your computer can still use such a project with its API key in the app's settings (see [Setup](/docs/wiro-mcp-server#mcp-setup)), as long as your address is on the whitelist.
 
@@ -611,10 +611,10 @@ No base64 encoding needed. Your credentials are sent per-request in the Authoriz
 The MCP server calls the Wiro API with the connected project's key, whether the key is in your client's settings or you picked the project on the browser sign-in page. So the project's [Key Access](/docs/projects#key-access) applies to every tool:
 
 - **Full Access**: every tool works as this page describes.
-- **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit` and `manage_model_access` change nothing.
+- **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, the spend limits and the Model Access, Data Retention and PII Protection rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit`, `manage_model_access`, `manage_data_retention` and `manage_pii_protection` change nothing.
 - **Read Access**: the assistant can only search models, read schemas and prices, list and read saved workflows (`list_workflows`, `get_workflow`), and read the project's own tasks and the balance. It can't run workflows or follow their runs: `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run` and `list_workflow_runs` are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.
 
-A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, `manage_spend_limit` and `manage_model_access` come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
+A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, those four tools come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
 
 ### Authentication errors
 
@@ -652,7 +652,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 60 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 62 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -678,7 +678,7 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
-With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message goes at the agent's own default level.
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it, and an agent message goes at the agent's own default level.
 
 ### Workflows
 
@@ -787,16 +787,18 @@ admin can. See [Permissions and Approvals](/docs/agent-connectors#permissions-an
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and its [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 
 | Tool | What it does |
 |------|-------------|
-| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
+| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access, Data Retention and PII Protection rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
 | `check_model_access` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged |
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
+| `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs is kept, after your confirmation |
+| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level, after your confirmation |
 
-The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
+The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
 ### Account and guides
 
@@ -825,7 +827,7 @@ before a multi-step job.
 | `studio` | When to use Studio, what a turn costs, the brief, collecting the results and slow turns |
 | `agents` | Templates and plans, deploying, statuses, setup and sign-ins, an agent that does not answer, messages, plan changes, AI usage and the balance, skills and schedules, removal |
 | `billing` | Which wallet pays, what is charged and when, minimums and limits, teams, estimates and where to see past spending |
-| `controls` | Spend limits and Model Access: who can change them, scopes and surfaces, periods, how rules combine, recipes, and the refusals with codes `92` and `93` |
+| `controls` | Spend limits and Model Access, Data Retention and PII Protection rules: who can change them, scopes and surfaces, periods, how rules combine, recipes, and the refusals with codes `92` and `93` |
 
 ### Prompts
 
@@ -865,10 +867,10 @@ connecting an agent or a connector to a Wiro project with `bind_agent_project`
 or `connect_agent_connector`, and replacing a workflow's steps with `update_workflow` or
 `save_workflow_from_agent`: you see a summary of the change first, with the old
 and new value of each step input that changes. Changing a spend limit or a
-Model Access rule with `manage_spend_limit` or `manage_model_access` also waits
-for `confirm: true`: you see the old and new values first and, for a limit,
-what was spent this period. Answering an agent's approval card with
-`answer_agent_approval` and changing a connector's permissions with
+rule with `manage_spend_limit`, `manage_model_access`, `manage_data_retention`
+or `manage_pii_protection` also waits for `confirm: true`: you see the old and
+new values first and, for a limit, what was spent this period. Answering an
+agent's approval card with `answer_agent_approval` and changing a connector's permissions with
 `set_agent_connector_permissions` wait for `confirm: true` too: you see the
 exact request, or what changes for the agent, first. No tool adds funds or
 takes a card payment: funds are added in the Wiro dashboard.
@@ -876,7 +878,7 @@ takes a card payment: funds are added in the Wiro dashboard.
 The connected project decides the workspace: a personal project uses your
 personal wallet, a team project uses the team wallet. `get_account` shows which
 one, its balance and its spend limits, and `get_controls` its spend limits and
-Model Access rules in full.
+its Model Access, Data Retention and PII Protection rules in full.
 
 Calls through the hosted MCP server count toward the workspace's
 [spend limits](/docs/spend-limits) on the `mcp` surface, and calls from the Wiro
@@ -906,6 +908,20 @@ nothing was charged. `check_model_access` shows why
 the model is blocked, and `manage_model_access` changes the rule after a change
 summary. Rules are also managed under
 [Controls > Model Access](https://wiro.ai/panel/controls/model-access).
+
+The workspace's [Data Retention](/docs/data-retention) rules cover the runs these
+tools start too. When a run's time is up, its prompt, answer and files are
+deleted, and `get_task` then shows an empty result. With a short rule, download
+the files you want to keep as soon as the assistant shows them.
+`manage_data_retention` changes a rule after a change summary. Rules are also
+managed under
+[Controls > Data Retention](https://wiro.ai/panel/controls/data-retention).
+
+A [PII Protection rule](/docs/pii-protection#pii-protection-rules) hides personal
+data from the model in the runs that name no `pii_protection`.
+`manage_pii_protection` changes a rule after a change summary. Rules are also
+managed under
+[Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection).
 
 ## MCP Request and Response Contract
 
@@ -1108,6 +1124,15 @@ The assistant calls `check_model_access` with the model and shows each rule
 that applies and the one that blocks it. It changes a rule with
 `manage_model_access` only when you ask, after you agree to the change
 summary.
+
+### Delete the content of runs sooner
+
+> "Delete everything from this API key's runs one hour after they end"
+
+The assistant calls `manage_data_retention` for this connection's API key
+(`scope: "project"`). Nothing changes yet: it shows you the change summary, with
+how many of the key's earlier runs the rule could cover too, and saves the rule
+with `confirm: true` once you agree.
 
 ## How It Works
 
@@ -1491,8 +1516,11 @@ A limit or a rule is for one scope: `account`, `member` (a team member, by
 e-mail or user uuid), `project` (an API key, by its project's id or name; left
 out, the key of this connection), `surface` or `agent` (by guid or name). A
 limit can also be a department's: `group` (some of a team's members, by the
-department's name or guid). See [Spend Limits](/docs/spend-limits) and
-[Model Access](/docs/model-access) for the API behind these tools.
+department's name or guid), and a PII Protection rule is never for an `agent`. See
+[Spend Limits](/docs/spend-limits), [Model Access](/docs/model-access),
+[Data Retention](/docs/data-retention) and
+[PII Protection](/docs/pii-protection#pii-protection-rules) for the API
+behind these tools.
 
 | Tool | Main arguments |
 |------|----------------|
@@ -1500,11 +1528,14 @@ department's name or guid). See [Spend Limits](/docs/spend-limits) and
 | `check_model_access` | `model` (`owner/slug` or id), `member`, `project`, `surface`, `agent` |
 | `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
+| `manage_data_retention` | `action` (`set` or `remove`), `scope` and its target, how long the content is kept, whether earlier runs count too, `rule_guid` (to remove), `confirm` |
+| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `rule_guid` (to remove), `confirm` |
 
-Called without `confirm`, the two manage tools change nothing: they return the
+Called without `confirm`, the four manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
-`confirm: true`, as its `nextAction` shows. `update` keeps the entries of a
-rule that you don't name, and `replace` writes the whole rule again.
+`confirm: true`, as its `nextAction` shows. In `manage_model_access`, `update`
+keeps the entries of a rule that you don't name, and `replace` writes the whole
+rule again.
 
 `set` with a `group` the team doesn't have makes a new department, which needs
 `amount_usd` and `add_members`. With one it has, `set` changes only what you

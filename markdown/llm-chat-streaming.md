@@ -53,6 +53,12 @@ Wiro keeps a session's history for 30 days. Messages older than that are
 deleted, so a conversation continued after 30 days builds only on its newer
 messages.
 
+A [Data Retention](/docs/data-retention#data-retention-conversations) rule can
+make that shorter. Each turn is then deleted when its own time is up, also while
+the conversation goes on, and the next turn runs without knowing it. There is no
+error. Choose a time longer than your conversations last, or send the whole
+conversation yourself with every turn.
+
 ## Files
 
 An LLM takes its files in one field, `inputAll`, shown as Input Files on the

@@ -47,7 +47,7 @@ set persisted `status: "task_error"` with a `debugerror`, but clients must keep
 waiting until `task_postprocess_end` or `task_cancel`:
 
 - `pexit`: the process exit code. `"0"` means success, any other value means the model encountered an error. This is the most reliable indicator.
-- `outputs`: the output files array. For non-LLM models, a successful run populates this with CDN URLs. If it's empty or missing, the task likely failed.
+- `outputs`: the output files array. For non-LLM models, a successful run populates this with CDN URLs. If it's empty or missing, the task likely failed, unless its content was deleted: then [`erasetime`](/docs/data-retention#data-retention-fields) says when.
 
 > **Note:** For **LLM models**, `outputs` contains a structured entry with
 > `contenttype: "raw"` and ordered `content.segments`. The merged plain text is
@@ -138,7 +138,7 @@ Use the `chargedcost` field to track spending per task. For more details on how 
 
 ## Surfaces
 
-Every task records its surface: the way its work came in, such as an API key, MCP or Studio. Task/Detail and Task/List return it as `surface`, and Task/List can list the tasks of one surface. [Spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules use the same surfaces and decide them the same way, so a task's `surface` is the one its run counted on.
+Every task records its surface: the way its work came in, such as an API key, MCP or Studio. Task/Detail and Task/List return it as `surface`, and Task/List can list the tasks of one surface. [Spend limits](/docs/spend-limits) and the rules of [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) use the same surfaces and decide them the same way, so a task's `surface` is the one its run counted on.
 
 | `surface` | Label | Covers |
 |-----------|-------|--------|
@@ -168,7 +168,7 @@ So a model run started with an API key counts as `api`, a message to Studio sent
 
 ### Clients That Name Themselves
 
-The Wiro MCP package (`@wiro-ai/wiro-mcp`) counts as `mcp`: from 2.0.0 its command names itself with the header `x-wiro-client: wiro-mcp/<version>`. Versions before 2.0.0 send no such header, so their runs count as `api`. A client's name for itself is its own word: anyone who holds the API key can leave the header out. A spend limit or Model Access rule that must hold whoever uses a key belongs on the key itself, with scope `project`.
+The Wiro MCP package (`@wiro-ai/wiro-mcp`) counts as `mcp`: from 2.0.0 its command names itself with the header `x-wiro-client: wiro-mcp/<version>`. Versions before 2.0.0 send no such header, so their runs count as `api`. A client's name for itself is its own word: anyone who holds the API key can leave the header out. A spend limit, or a Model Access, Data Retention or PII Protection rule, that must hold whoever uses a key belongs on the key itself, with scope `project`.
 
 ### Older Tasks
 
@@ -260,6 +260,8 @@ Retrieves the current status and output of a task. You can query by either `task
     "modelslugproject": "flux-2-dev",
     "surface": "api",
     "code": null,
+    "keepseconds": null,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -290,9 +292,11 @@ Retrieves the current status and output of a task. You can query by either `task
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
 | `surface` | `string \| null` | The way the task came in, such as `"api"` (see [Surfaces](#task-surfaces)). `null` for an older task whose surface is not known for certain. |
 | `code` | `string \| null` | The [client or project code](/docs/spend-limits#codes) the work was for, from the `x-wiro-code` header of the call that started it. `null` when it had none. |
+| `keepseconds` | `number \| null` | How long the run's content is kept after the run ends, in seconds, when a [Data Retention](/docs/data-retention) rule covers it. `null` when no rule does. |
+| `erasetime` | `number \| null` | When a rule deleted the run's content, in Unix seconds. From then on `parameters` is `{}`, `debugoutput` is `""` and `outputs` is `[]` (see [What a Run Shows](/docs/data-retention#data-retention-fields)). `null` while the content is still there. |
 | `outputs` | `array` | Output files (CDN URLs) or structured LLM content (`contenttype: "raw"`). Each file also has its `id`. |
 
-> **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
+> **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. A [Data Retention](/docs/data-retention) rule deletes a run's files sooner, together with its prompt and its answer. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## **POST** /Task/List
 
@@ -343,6 +347,8 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
     "modelslugproject": "nano-banana-pro",
     "surface": "studio",
     "code": "ACME-2026",
+    "keepseconds": 2592000,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -356,7 +362,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | `string` | How many tasks match, counting every page. |
-| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` and `code` included. |
+| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface`, `code`, `keepseconds` and `erasetime` included. |
 
 ### Errors
 
@@ -386,6 +392,8 @@ Provide either `taskid` or `socketaccesstoken`. A Run Access key can kill only t
 ## **POST** /Task/InputOutputDelete
 
 Deletes the task's input and output files. Their URLs stop working right away.
+
+To have Wiro delete the content of your runs by itself, the prompt and the answer included, add a [Data Retention](/docs/data-retention) rule.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -715,6 +723,8 @@ print(response.body);
     "modelslugproject": "flux-2-dev",
     "surface": "api",
     "code": null,
+    "keepseconds": null,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",

@@ -9,46 +9,48 @@ Complete API documentation for the Wiro AI platform: run AI models through a uni
 3. [Projects](#projects)
 4. [Models](#models)
 5. [Run a Model](#run-a-model)
-6. [Direct LLM Gateway](#direct-llm-gateway)
-7. [Model Parameters](#model-parameters)
-8. [Tasks](#tasks)
-9. [LLM & Chat Streaming](#llm--chat-streaming)
-10. [WebSocket](#websocket)
-11. [Realtime Voice](#realtime-voice)
-12. [Realtime Text to Speech](#realtime-text-to-speech)
-13. [Realtime Speech to Text](#realtime-speech-to-text)
-14. [Realtime Music](#realtime-music)
-15. [Files](#files)
-16. [Concurrency Limits](#concurrency-limits)
-17. [Spend Limits](#spend-limits)
-18. [Model Access](#model-access)
-19. [Error Reference](#error-reference)
-20. [Code Examples](#code-examples)
-21. [Pricing](#pricing)
-22. [FAQ](#faq)
-23. [Wiro MCP Server](#wiro-mcp-server)
-24. [Self-Hosted MCP](#self-hosted-mcp)
-25. [Node.js Library](#nodejs-library)
-26. [n8n Wiro Integration](#n8n-wiro-integration)
-27. [Workflows](#workflows)
-28. [Workflow Agent](#workflow-agent)
-29. [Studio](#studio)
-30. [Agent Overview](#agent-overview)
-31. [Agent Builder](#agent-builder)
-32. [Agent Messaging](#agent-messaging)
-33. [Agent WebSocket](#agent-websocket)
-34. [Agent Webhooks](#agent-webhooks)
-35. [Agent Connectors](#agent-connectors)
-36. [Agent Credentials](#agent-credentials)
-37. [Agent Chat Integration](#agent-chat-integration)
-38. [Agent Skills](#agent-skills)
-39. [Agent Transactions](#agent-transactions)
-40. [Agent Logs](#agent-logs)
-41. [Agent Use Cases](#agent-use-cases)
-42. [Organizations & Teams](#organizations--teams)
-43. [Managing Teams](#managing-teams)
-44. [Team Billing & Spending](#team-billing--spending)
-45. [Team API Access](#team-api-access)
+6. [PII Protection](#pii-protection-1)
+7. [Direct LLM Gateway](#direct-llm-gateway)
+8. [Model Parameters](#model-parameters)
+9. [Tasks](#tasks)
+10. [LLM & Chat Streaming](#llm--chat-streaming)
+11. [WebSocket](#websocket)
+12. [Realtime Voice](#realtime-voice)
+13. [Realtime Text to Speech](#realtime-text-to-speech)
+14. [Realtime Speech to Text](#realtime-speech-to-text)
+15. [Realtime Music](#realtime-music)
+16. [Files](#files)
+17. [Concurrency Limits](#concurrency-limits)
+18. [Spend Limits](#spend-limits)
+19. [Model Access](#model-access)
+20. [Data Retention](#data-retention)
+21. [Error Reference](#error-reference)
+22. [Code Examples](#code-examples)
+23. [Pricing](#pricing)
+24. [FAQ](#faq)
+25. [Wiro MCP Server](#wiro-mcp-server)
+26. [Self-Hosted MCP](#self-hosted-mcp)
+27. [Node.js Library](#nodejs-library)
+28. [n8n Wiro Integration](#n8n-wiro-integration)
+29. [Workflows](#workflows)
+30. [Workflow Agent](#workflow-agent)
+31. [Studio](#studio)
+32. [Agent Overview](#agent-overview)
+33. [Agent Builder](#agent-builder)
+34. [Agent Messaging](#agent-messaging)
+35. [Agent WebSocket](#agent-websocket)
+36. [Agent Webhooks](#agent-webhooks)
+37. [Agent Connectors](#agent-connectors)
+38. [Agent Credentials](#agent-credentials)
+39. [Agent Chat Integration](#agent-chat-integration)
+40. [Agent Skills](#agent-skills)
+41. [Agent Transactions](#agent-transactions)
+42. [Agent Logs](#agent-logs)
+43. [Agent Use Cases](#agent-use-cases)
+44. [Organizations & Teams](#organizations--teams)
+45. [Managing Teams](#managing-teams)
+46. [Team Billing & Spending](#team-billing--spending)
+47. [Team API Access](#team-api-access)
 
 ---
 
@@ -875,8 +877,8 @@ A project's Key Access decides what its API key can do. Set it under **Key Acces
 
 | Level | `keyaccess` | What the key can do |
 |-------|-------------|---------------------|
-| **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, Model Access rules and projects. It is the default for every project, new and existing, so existing keys work as before |
-| **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and Model Access rules. It changes nothing that controls money, permissions or keys |
+| **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, the rules of Model Access, Data Retention and PII Protection, and projects. It is the default for every project, new and existing, so existing keys work as before |
+| **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and the rules of Model Access, Data Retention and PII Protection. It changes nothing that controls money, permissions or keys |
 | **Read Access** | `read` | Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
 
 Key Access applies wherever the project's key is used: direct API calls, the [MCP server](/docs/wiro-mcp-server#mcp-key-access), the [LLM gateway](/docs/completions-api#gateway-key-access) and the agents that run models with the project (see [The Agent's Wiro Project](/docs/agent-credentials#the-agents-wiro-project)).
@@ -893,13 +895,13 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
-| Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
+| Spend Limits, Model Access, Data Retention and PII Protection, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List`, `/PiiProtection/List` | Yes | No |
 | Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
 | Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 
 Everything else is refused to a Run Access or Read Access key. That includes:
 
-- changing Spend Limits and Model Access rules: `/SpendLimit/Set`, `/SpendLimit/Preview`, `/SpendLimit/Remove`, `/ModelAccess/Set`, `/ModelAccess/Preview` and `/ModelAccess/Remove`
+- changing Spend Limits and the rules of Model Access, Data Retention and PII Protection: `/SpendLimit/Set`, `/SpendLimit/Preview`, `/SpendLimit/Remove`, `/ModelAccess/Set`, `/ModelAccess/Preview`, `/ModelAccess/Remove`, `/DataRetention/Set`, `/DataRetention/Preview`, `/DataRetention/Remove`, `/PiiProtection/Set` and `/PiiProtection/Remove`
 - every `/Project/...` endpoint, `/Project/List` included, because it carries project keys
 - wallet transactions, payments, coupons and billing, and account settings
 - deployed agents (`/UserAgent/...`)
@@ -962,9 +964,9 @@ Two endpoints a Run Access key can call refuse some of their fields to it:
 
 For a saved workflow's file inputs, a Run Access key sends URLs, for example the `url` that `/File/Upload` returns.
 
-### Spend Limits and Model Access
+### Spend Limits and Rules
 
-A Run Access key can read [Spend Limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules with `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List` and `/ModelAccess/Check`, but it can never change them, in a personal account too. In the `List` answers, `workspace.canmanage` is `false` for it, and `caller.keyaccess` gives the calling key's level. Changing limits and rules with an API key needs a Full Access key, and the person who created the key's project must be a personal account's owner, a team admin or the organization owner.
+A Run Access key can read [Spend Limits](/docs/spend-limits) and the rules of [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) with `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List` and `/PiiProtection/List`, but it can never change them, in a personal account too. In the `List` answers, `workspace.canmanage` is `false` for it, and `caller.keyaccess` gives the calling key's level. Changing limits and rules with an API key needs a Full Access key, and the person who created the key's project must be a personal account's owner, a team admin or the organization owner.
 
 To give an agent or another automation a budget, give it the key of a project of its own with Run Access, and set the agent's [Spend Limit](/docs/spend-limits#how-spend-limits-work) and [Model Access](/docs/model-access#how-model-access-works) rules on that project (the API key scope, `project`). A project-scoped limit or rule covers everything the key starts, its saved-workflow runs included. A limit or rule scoped to a surface does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface. The agent can then spend inside the limit but can't change it.
 
@@ -1777,7 +1779,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and `Task/Detail` returns its result. A 2xx answer within 30 seconds counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries, repeats and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
@@ -1806,7 +1808,7 @@ See [PII Protection](https://wiro.ai/docs/pii-protection) for where your data is
 
 Task/Detail, Task/List, `/sync` and the callback tag a protected task with the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`. Any other task leaves the field out.
 
-- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`.
+- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`, unless a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it.
 - `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
 - `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
 - `"live"`: like `"client"`, but your client keeps the values only while its page is open, so a reload shows placeholders.
@@ -1817,8 +1819,8 @@ Task/Detail, Task/List, `/sync` and the callback tag a protected task with the l
 - A number in a tool call's arguments or result that is personal data goes to the model as a quoted placeholder and comes back as a string: `{"phone": 5321234567}` becomes `{"phone": "[PHONE_1]"}`.
 - At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
-- Each turn asks for protection itself: send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
-- Left out or `"off"`, the run works as before. A run has no agent, so there is no default or minimum level to raise it.
+- Each turn asks for protection itself: unless a rule covers your runs, send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
+- At `"off"`, or left out with no [PII Protection rule](/docs/pii-protection#pii-protection-rules) that covers the run, the run works as before. A rule sets `"ai"` for the runs that leave the field out, and never changes a level you send, `"off"` included.
 
 A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
 
@@ -2033,8 +2035,9 @@ JSON contract set on the first turn still holds after the tool round-trip.
 
 A chat continues through its `session_id`. After a turn that ended with an
 answer, run the same model again with the same `session_id` and the next
-`prompt`. Wiro keeps the earlier turns of the session for 30 days; some chat
-models also need the same `user_id` on every turn (see
+`prompt`. Wiro keeps the earlier turns of the session for 30 days, or for less
+when a [Data Retention](/docs/data-retention#data-retention-conversations) rule
+covers them; some chat models also need the same `user_id` on every turn (see
 [LLM & Chat Streaming](/docs/llm-chat-streaming)). Send the same `session_id`
 on every turn, the first one included, and leave `previousTaskToken` out.
 
@@ -2051,7 +2054,9 @@ the `socketaccesstoken` of that completed task from the same project, model and
 session. After a plain prompt turn, a request that sends `previousTaskToken`
 with the next `prompt` is refused with code `122` ("The previous task state for
 this conversation is no longer available."). Send the same `session_id` and the
-next `prompt` instead.
+next `prompt` instead. A tool-call round trip gets the same code when a
+[Data Retention](/docs/data-retention#data-retention-conversations) rule has
+deleted one of its earlier turns.
 
 For OpenAI-compatible clients, `previous_response_id` remains the preferred
 public field on `/v1/responses`; do not send `previousTaskToken` to that
@@ -2108,7 +2113,9 @@ A run at a [PII Protection](/docs/run-a-model#run-pii-protection) level above
 `"off"` also returns its PII result at the top level of the JSON, timeouts and
 errors included, as Run's own answer does: `piiprotection`, `piimasked` and,
 when they apply, `piiwarning`, `piinames` and `piiadded`. A stream sends them
-in its `start` event.
+in its `start` event. That event also has the run's `keepseconds` and
+`erasetime`, which say how long its content is kept (see
+[Data Retention](/docs/data-retention#data-retention-fields)).
 
 Add `?stream=true` or send `Accept: text/event-stream` for named generic
 events: `start`, cumulative task snapshots as `task_output`, a final `done`,
@@ -2180,6 +2187,8 @@ The typical workflow after calling the Run endpoint:
    read its outputs
 
 For real-time streaming, use the WebSocket connection with the `socketaccesstoken` returned in the run response. For simpler integrations, poll the Task Detail endpoint every few seconds.
+
+When a [Data Retention](/docs/data-retention) rule covers the run, read the result before its time is up. [Read a Result in Time](/docs/data-retention#data-retention-read-in-time) lists the ways that always give you the whole result.
 
 ## Code Examples
 
@@ -2518,6 +2527,572 @@ An image, video or audio model may draw or say the placeholder, as here: it neve
 | Live Only (`"live"`) | Placeholders | Placeholders only | The values while the page is open, placeholders after a reload |
 
 On an agent, Hide from AI still lets the agent's connectors use the values, for example to send an email. At the two browser levels the agent cannot use them; send a value it should use at Hide from AI.
+
+<a id="pii-protection-rules"></a>
+
+## Turn it on with a rule
+
+A PII Protection rule turns on Hide from AI for runs that name no level. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
+
+Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection), for your personal account or for the team workspace you have selected, or with the `/PiiProtection` endpoints below. A scope and target can have one rule:
+
+| Scope | `target` | What it covers |
+| --- | --- | --- |
+| `account` | None | Every run the wallet pays for. In a team, every run in the team |
+| `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
+| `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps` | One way in, such as MCP or the LLM gateway (see [Surfaces](https://wiro.ai/docs/tasks#task-surfaces)) |
+
+- **A run that names a level keeps it.** The rule is for runs that name none, so a run sent with `"off"` runs without protection.
+- **A rule never refuses a model that takes no protection.** Such a model runs as before.
+- **A rule only sets Hide from AI.** At the two browser levels the values stay in the browser, so only the browser can hide them.
+- **An image, video or audio model may draw or say the placeholder**, as in the example above. If you don't want that, give the rule to the API key or the surface your text models run with, not to the whole account.
+- **Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.** An agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection), and a message to Studio or the Workflow Agent names its level itself.
+- **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`.
+
+A new or removed rule counts for the runs that start after it. When a [Data Retention](https://wiro.ai/docs/data-retention) rule deletes a run, the values Wiro kept for it are deleted too.
+
+### Who can change rules
+
+A personal account's owner, and in a team a team admin or the organization owner. Every team member can read the team's rules with `/PiiProtection/List`. A deployed agent's own calls to the `/PiiProtection` endpoints are refused with HTTP `403`, reads included.
+
+`/PiiProtection/Set` and `/PiiProtection/Remove` work in the dashboard, with a signed-in user's Bearer token (in a team, with the team's guid in the `x-team-guid` header) and with a Full Access API key, which acts as the person who created its project, in that project's workspace. A Run Access key can read rules but not change them, and a Read Access key can't call these endpoints (see [Key Access](https://wiro.ai/docs/projects#key-access)). Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Each change is recorded with who made it and how.
+
+<a id="pii-protection-list"></a>
+
+## **POST** /PiiProtection/List
+
+Returns the PII Protection rules of the call's workspace, and how the call itself counts. Any team member can call it, and it works with a Full Access or Run Access API key. Send an empty body: `{}`.
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "workspace": {
+    "type": "team",
+    "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
+    "canmanage": true
+  },
+  "caller": {
+    "surface": "api",
+    "projectid": "48211",
+    "keyaccess": "full"
+  },
+  "rules": [
+    {
+      "guid": "3c9d2f71-6a80-4e5b-b14d-97f0a3c8e265",
+      "scope": "surface",
+      "target": "llm-gateway",
+      "targetlabel": "the LLM gateway",
+      "level": "ai",
+      "createdat": 1798502400,
+      "updatedat": 1798502400,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+    }
+  ]
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `workspace` | The workspace the call works in: `type` (`team` or `personal`), `teamguid` (`null` for a personal account) and `canmanage`, whether the caller can change rules here |
+| `caller` | How the call itself counts: its `surface`, and the `projectid` and `keyaccess` of the API key it used, both `null` without a key |
+| `rules[].guid` | The rule's guid, for `/PiiProtection/Remove` |
+| `rules[].scope` | `account`, `member`, `project` or `surface` |
+| `rules[].target` | The member's `useruuid`, the project id or the surface; `""` for `account` |
+| `rules[].targetlabel` | The member's name, the project's name or the surface's label; `null` for `account` |
+| `rules[].level` | The level the rule sets, always `"ai"` |
+| `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
+| `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name. A change made with an API key names the person who created the key's project |
+
+<a id="pii-protection-set"></a>
+
+## **POST** /PiiProtection/Set
+
+Adds a rule to the call's workspace, or replaces the rule with the same `scope` and `target`. Only the people who can change rules can call it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `scope` | string | Yes | `"account"`, `"member"`, `"project"` or `"surface"` |
+| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id` or the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps`). Leave it out for `account` |
+| `level` | string | Yes | `"ai"`, the one level a rule can set |
+
+### Example
+
+**Hide personal data on every LLM gateway request that names no level:**
+
+```json
+{
+  "scope": "surface",
+  "target": "llm-gateway",
+  "level": "ai"
+}
+```
+
+### Response
+
+`rule` is the rule as saved, shaped like a row of `/PiiProtection/List`:
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "rule": {
+    "guid": "3c9d2f71-6a80-4e5b-b14d-97f0a3c8e265",
+    "scope": "surface",
+    "target": "llm-gateway",
+    "targetlabel": "the LLM gateway",
+    "level": "ai",
+    "createdat": 1798502400,
+    "updatedat": 1798502400,
+    "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+  }
+}
+```
+
+### Errors
+
+| Error | Cause |
+| --- | --- |
+| `scope must be one of account, member, project, surface.` | `scope` is missing or not one of the four scopes |
+| `Member rules exist only in a team workspace.` | A `member` rule in a personal account |
+| `target is required for this scope.` | No `target` for a `member`, `project` or `surface` rule |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule with another `target` |
+| `target must be a project id.` | A `project` rule whose `target` is not a project id |
+| `level must be ai.` | `level` is missing or another level |
+| `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
+| `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
+| `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
+| `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /PiiProtection/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](https://wiro.ai/docs/projects#key-access-refusal)) |
+| `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
+| `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
+
+A change with an API key is also refused, with a message to try again later, when API keys have changed this workspace's spend limits and rules 60 times in the last hour.
+
+<a id="pii-protection-remove"></a>
+
+## **POST** /PiiProtection/Remove
+
+Removes a rule from the call's workspace. Runs that start after it go at `"off"` again when they name no level and no other rule covers them. Runs that have already started keep their protection.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `guid` | string | Yes | The rule's `guid` from `/PiiProtection/List` |
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": []
+}
+```
+
+### Errors
+
+| Error | Cause |
+| --- | --- |
+| `guid is required.` | No `guid` was sent |
+| `Rule not found in this workspace.` | The guid is not a rule of the call's workspace, or it was already removed |
+
+The refusals for people and API keys that can't change rules are those of `/PiiProtection/Set`.
+
+## Code Examples
+
+Each example turns on Hide from AI for the runs of one API key that name no level and lists the rules of the workspace. The last call removes the rule again.
+
+### curl
+
+```bash
+#!/bin/bash
+# Hide personal data from the model on every run of one API key that names no level
+
+API_KEY="YOUR_API_KEY" # its project needs Full Access
+BASE_URL="https://api.wiro.ai/v1"
+
+# 1. Save the rule
+curl -s -X POST "$BASE_URL/PiiProtection/Set" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{"scope": "project", "target": "48211", "level": "ai"}'
+
+# 2. List the rules of the workspace
+curl -s -X POST "$BASE_URL/PiiProtection/List" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{}'
+
+# 3. Remove the rule again, by its guid
+curl -s -X POST "$BASE_URL/PiiProtection/Remove" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{"guid": "3c9d2f71-6a80-4e5b-b14d-97f0a3c8e265"}'
+```
+
+### Python
+
+```python
+import requests
+
+API_KEY = "YOUR_API_KEY"  # its project needs Full Access
+BASE_URL = "https://api.wiro.ai/v1"
+
+
+def call(path, body):
+    response = requests.post(
+        f"{BASE_URL}{path}",
+        headers={"x-api-key": API_KEY, "Content-Type": "application/json"},
+        json=body,
+    )
+    data = response.json()
+    if data.get("result") is not True:
+        raise RuntimeError(f"{path} was refused: {data.get('errors')}")
+    return data
+
+
+# 1. Hide personal data from the model on every run of one API key that names no level
+saved = call("/PiiProtection/Set", {"scope": "project", "target": "48211", "level": "ai"})
+print("Rule:", saved["rule"]["guid"])
+
+# 2. List the rules of the workspace
+for row in call("/PiiProtection/List", {})["rules"]:
+    print(row["scope"], row["target"], row["level"])
+
+# 3. Remove the rule again
+call("/PiiProtection/Remove", {"guid": saved["rule"]["guid"]})
+```
+
+### Node.js
+
+```javascript
+const axios = require('axios');
+
+const API_KEY = 'YOUR_API_KEY'; // its project needs Full Access
+const BASE_URL = 'https://api.wiro.ai/v1';
+
+async function call(path, body) {
+  const { data } = await axios.post(`${BASE_URL}${path}`, body, {
+    headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json' },
+    validateStatus: () => true
+  });
+  if (data.result !== true) {
+    throw new Error(`${path} was refused: ${JSON.stringify(data.errors)}`);
+  }
+  return data;
+}
+
+async function main() {
+  // 1. Hide personal data from the model on every run of one API key that names no level
+  const saved = await call('/PiiProtection/Set', { scope: 'project', target: '48211', level: 'ai' });
+  console.log('Rule:', saved.rule.guid);
+
+  // 2. List the rules of the workspace
+  const { rules } = await call('/PiiProtection/List', {});
+  rules.forEach((row) => console.log(row.scope, row.target, row.level));
+
+  // 3. Remove the rule again
+  await call('/PiiProtection/Remove', { guid: saved.rule.guid });
+}
+
+main().catch((error) => console.error(error.message));
+```
+
+### PHP
+
+```php
+<?php
+$apiKey = 'YOUR_API_KEY'; // its project needs Full Access
+$baseUrl = 'https://api.wiro.ai/v1';
+
+function call(string $url, string $apiKey, array $body): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'x-api-key: ' . $apiKey,
+        ],
+        CURLOPT_POSTFIELDS => json_encode((object) $body),
+    ]);
+    $data = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    if (($data['result'] ?? false) !== true) {
+        throw new RuntimeException($url . ' was refused: ' . json_encode($data['errors'] ?? null));
+    }
+    return $data;
+}
+
+// 1. Hide personal data from the model on every run of one API key that names no level
+$saved = call($baseUrl . '/PiiProtection/Set', $apiKey, [
+    'scope' => 'project',
+    'target' => '48211',
+    'level' => 'ai',
+]);
+echo "Rule: {$saved['rule']['guid']}\n";
+
+// 2. List the rules of the workspace
+foreach (call($baseUrl . '/PiiProtection/List', $apiKey, [])['rules'] as $row) {
+    echo "{$row['scope']} {$row['target']} {$row['level']}\n";
+}
+
+// 3. Remove the rule again
+call($baseUrl . '/PiiProtection/Remove', $apiKey, ['guid' => $saved['rule']['guid']]);
+```
+
+### C#
+
+```csharp
+using System.Net.Http.Json;
+using System.Text.Json;
+
+var apiKey = "YOUR_API_KEY"; // its project needs Full Access
+var baseUrl = "https://api.wiro.ai/v1";
+
+using var http = new HttpClient();
+http.DefaultRequestHeaders.Add("x-api-key", apiKey);
+
+async Task<JsonElement> Call(string path, object body)
+{
+    var response = await http.PostAsJsonAsync(baseUrl + path, body);
+    var data = await response.Content.ReadFromJsonAsync<JsonElement>();
+    if (!data.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.True)
+        throw new Exception($"{path} was refused: {data}");
+    return data;
+}
+
+// 1. Hide personal data from the model on every run of one API key that names no level
+var saved = await Call("/PiiProtection/Set",
+    new { scope = "project", target = "48211", level = "ai" });
+var guid = saved.GetProperty("rule").GetProperty("guid").GetString();
+Console.WriteLine($"Rule: {guid}");
+
+// 2. List the rules of the workspace
+var list = await Call("/PiiProtection/List", new { });
+foreach (var row in list.GetProperty("rules").EnumerateArray())
+    Console.WriteLine($"{row.GetProperty("scope")} {row.GetProperty("target")} {row.GetProperty("level")}");
+
+// 3. Remove the rule again
+await Call("/PiiProtection/Remove", new { guid });
+```
+
+### Go
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+)
+
+const (
+	apiKey  = "YOUR_API_KEY" // its project needs Full Access
+	baseURL = "https://api.wiro.ai/v1"
+)
+
+type rule struct {
+	GUID   string `json:"guid"`
+	Scope  string `json:"scope"`
+	Target string `json:"target"`
+	Level  string `json:"level"`
+}
+
+type answer struct {
+	Result bool            `json:"result"`
+	Errors json.RawMessage `json:"errors"`
+	Rule   rule            `json:"rule"`
+	Rules  []rule          `json:"rules"`
+}
+
+func call(path string, body map[string]string) answer {
+	payload, _ := json.Marshal(body)
+	req, _ := http.NewRequest("POST", baseURL+path, bytes.NewBuffer(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", apiKey)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	var data answer
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		log.Fatal(err)
+	}
+	if !data.Result {
+		log.Fatalf("%s was refused: %s", path, data.Errors)
+	}
+	return data
+}
+
+func main() {
+	// 1. Hide personal data from the model on every run of one API key that names no level
+	saved := call("/PiiProtection/Set", map[string]string{
+		"scope":  "project",
+		"target": "48211",
+		"level":  "ai",
+	})
+	fmt.Println("Rule:", saved.Rule.GUID)
+
+	// 2. List the rules of the workspace
+	for _, row := range call("/PiiProtection/List", map[string]string{}).Rules {
+		fmt.Println(row.Scope, row.Target, row.Level)
+	}
+
+	// 3. Remove the rule again
+	call("/PiiProtection/Remove", map[string]string{"guid": saved.Rule.GUID})
+}
+```
+
+### Swift
+
+```swift
+import Foundation
+
+let apiKey = "YOUR_API_KEY" // its project needs Full Access
+let baseUrl = "https://api.wiro.ai/v1"
+
+struct Refused: Error {
+    let path: String
+    let errors: String
+}
+
+func call(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
+    var request = URLRequest(url: URL(string: baseUrl + path)!)
+    request.httpMethod = "POST"
+    request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.addValue(apiKey, forHTTPHeaderField: "x-api-key")
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+    let (data, _) = try await URLSession.shared.data(for: request)
+    let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    guard answer["result"] as? Bool == true else {
+        throw Refused(path: path, errors: String(describing: answer["errors"] ?? ""))
+    }
+    return answer
+}
+
+// 1. Hide personal data from the model on every run of one API key that names no level
+let saved = try await call("/PiiProtection/Set", [
+    "scope": "project",
+    "target": "48211",
+    "level": "ai"
+])
+let guid = (saved["rule"] as? [String: Any])?["guid"] as? String ?? ""
+print("Rule: \(guid)")
+
+// 2. List the rules of the workspace
+let list = try await call("/PiiProtection/List", [:])
+for row in list["rules"] as? [[String: Any]] ?? [] {
+    print(row["scope"] ?? "", row["target"] ?? "", row["level"] ?? "")
+}
+
+// 3. Remove the rule again
+_ = try await call("/PiiProtection/Remove", ["guid": guid])
+```
+
+### Kotlin
+
+```kotlin
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+
+val apiKey = "YOUR_API_KEY" // its project needs Full Access
+val baseUrl = "https://api.wiro.ai/v1"
+val client: HttpClient = HttpClient.newHttpClient()
+val gson = Gson()
+
+fun call(path: String, body: Map<String, Any?>): JsonObject {
+    val request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + path))
+        .header("Content-Type", "application/json")
+        .header("x-api-key", apiKey)
+        .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+        .build()
+    val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+    val data = gson.fromJson(response.body(), JsonObject::class.java)
+    check(data.get("result")?.asBoolean == true) { "$path was refused: ${data.get("errors")}" }
+    return data
+}
+
+fun main() {
+    // 1. Hide personal data from the model on every run of one API key that names no level
+    val saved = call(
+        "/PiiProtection/Set",
+        mapOf("scope" to "project", "target" to "48211", "level" to "ai")
+    )
+    val guid = saved.getAsJsonObject("rule").get("guid").asString
+    println("Rule: $guid")
+
+    // 2. List the rules of the workspace
+    call("/PiiProtection/List", emptyMap()).getAsJsonArray("rules").forEach {
+        val row = it.asJsonObject
+        println("${row.get("scope").asString} ${row.get("target").asString} ${row.get("level").asString}")
+    }
+
+    // 3. Remove the rule again
+    call("/PiiProtection/Remove", mapOf("guid" to guid))
+}
+```
+
+### Dart
+
+```dart
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+const apiKey = 'YOUR_API_KEY'; // its project needs Full Access
+const baseUrl = 'https://api.wiro.ai/v1';
+
+Future<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl$path'),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+    },
+    body: jsonEncode(body),
+  );
+  final data = jsonDecode(response.body) as Map<String, dynamic>;
+  if (data['result'] != true) {
+    throw Exception('$path was refused: ${data['errors']}');
+  }
+  return data;
+}
+
+Future<void> main() async {
+  // 1. Hide personal data from the model on every run of one API key that names no level
+  final saved = await call('/PiiProtection/Set', {
+    'scope': 'project',
+    'target': '48211',
+    'level': 'ai',
+  });
+  print('Rule: ${saved['rule']['guid']}');
+
+  // 2. List the rules of the workspace
+  final list = await call('/PiiProtection/List', {});
+  for (final row in list['rules']) {
+    print('${row['scope']} ${row['target']} ${row['level']}');
+  }
+
+  // 3. Remove the rule again
+  await call('/PiiProtection/Remove', {'guid': saved['rule']['guid']});
+}
+```
+
+---
 
 # Direct LLM Gateway
 
@@ -5101,7 +5676,9 @@ Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion
 use the same storage as `File/Upload`, `File/List`, and `File/Delete` on
 `api.wiro.ai`. Like every upload, Wiro keeps these files for 1 month: a file
 that nobody has used for 1 month is deleted (see
-[How Long Files Are Kept](/docs/files#files-retention)).
+[How Long Files Are Kept](/docs/files#files-retention)). A
+[Data Retention](/docs/data-retention) rule deletes a file sooner, with the last
+request that used it.
 
 The supported routes are:
 
@@ -5466,8 +6043,8 @@ an incomplete response. Native `usage` can be absent.
 
 `store` defaults to `true` for OpenAI compatibility. Set `store: false` for a
 one-off response that will not be used as `previous_response_id`. A request
-with a [PII Protection](/docs/completions-api#gateway-pii-protection) level above `"off"`
-is never stored.
+with a [PII Protection](/docs/completions-api#gateway-pii-protection) level above `"off"`,
+its own or one a rule sets, is never stored.
 
 Use the ID of a stored `completed` or `incomplete` response as
 `previous_response_id`. Never execute partial tool calls from an incomplete
@@ -5496,9 +6073,12 @@ Do not send `previousTaskToken` to `/v1/responses`. Direct Run clients use
 `previous_response_id` continuation instead.
 
 A stored response can be continued for up to 30 days by the same authenticated
-user, project, team, and model. Expired, unstored, unavailable, or mismatched
-responses return `response_not_found`; failed and cancelled responses are not
-continuable. Chains are limited to 32 responses, and the conversation plus
+user, project, team, and model. A
+[Data Retention](/docs/data-retention#data-retention-conversations) rule that
+covers the request makes that shorter: each response is deleted when its own time
+is up, and a conversation can't go on once one of its responses is deleted.
+Expired, deleted, unstored, unavailable, or mismatched responses return
+`response_not_found`; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus
 requested output must fit the selected model's context window.
 
 `store` is not accepted on `/v1/chat/completions`; these persistence rules apply
@@ -5771,7 +6351,9 @@ Every protocol route takes the [PII Protection](/docs/pii-protection) levels:
 `"off"`, `"ai"`, `"client"` and `"live"`. The gateway passes the level to the
 run it starts, so a request at a level gets the masking a
 [Run](/docs/run-a-model#run-pii-protection) at that level gets, with the same
-checks and refusals. A request that names no level runs at `"off"`.
+checks and refusals. A request that names no level runs at `"off"`, unless a
+[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it: then
+it runs at `"ai"`. To run one request without protection, name `"off"`.
 
 Name the level in either of two ways:
 
@@ -5840,8 +6422,8 @@ event that carries it, and Messages on the message and on `message_start`. At
   lists once the values Wiro masked in transit. Keep them: Wiro does not. The
   steps are in
   [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
-- Each request asks for protection itself: send the level on every turn, or
-  that turn's text reaches the model as it is.
+- Each request asks for protection itself: unless a rule covers your requests,
+  send the level on every turn, or that turn's text reaches the model as it is.
 - Send the same `session_id` on every turn of a Chat or Messages conversation:
   at `"ai"` a value then keeps its placeholder from turn to turn.
 - A protected Responses turn is never stored: `store` left out reads as
@@ -5853,7 +6435,7 @@ A refused request runs nothing and is not billed:
 | Refusal | HTTP | `code` and `param` |
 | --- | --- | --- |
 | A level, `piimap` or `piinew` that is not valid | `400` | `invalid_parameter` on that field (`invalid_header` for the header) |
-| A model that does not take PII Protection | `400` | `unsupported_parameter` on `piiprotection` |
+| A level on a model that does not take PII Protection | `400` | `unsupported_parameter` on `piiprotection` |
 | More than 2,000,000 characters of text, or more than 5,000 separate texts | `400` | `context_length_exceeded` |
 | Messages Wiro could not read | `400` | `invalid_request` on `messages` (`input` on Responses) |
 | PII Protection could not be applied | `503` | `pii_protection_unavailable`; send the request again |
@@ -6412,6 +6994,7 @@ Wiro sends a `POST` request with a JSON body (`Content-Type: application/json`) 
 - **The same webhook can arrive more than once.** An endpoint that took the request but answered late, or with an error, receives it again on the next try, with the same body. Use the task ID (`id` in the body, `taskid` in the Run answer) together with `endtime` to handle each result once: a repeat carries the same `endtime`. If Wiro runs a task again, such as one that failed, more than one webhook can come for the same task ID, each with its own `endtime`: the one with the latest `endtime` carries the task's current result, the one `Task/Detail` returns.
 - **Redirects are not followed.** A 3xx answer counts as not delivered, so pass the final address.
 - **No authorization header from Wiro.** To check that a webhook comes from your own run, match its task ID with your records.
+- **The webhook goes out before anything is deleted.** When a [Data Retention](/docs/data-retention) rule covers the run, Wiro deletes its content only after sending the webhook, so the body has the whole result. The links to files in it stop working when the run's time is up: download the files you want to keep.
 
 The `callbackUrl` must be a public `http(s)` address. A host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook; the task still runs. When a webhook does not arrive, poll [`Task/Detail`](/docs/tasks#task-detail) with the task ID to get the result.
 
@@ -6466,7 +7049,7 @@ set persisted `status: "task_error"` with a `debugerror`, but clients must keep
 waiting until `task_postprocess_end` or `task_cancel`:
 
 - `pexit`: the process exit code. `"0"` means success, any other value means the model encountered an error. This is the most reliable indicator.
-- `outputs`: the output files array. For non-LLM models, a successful run populates this with CDN URLs. If it's empty or missing, the task likely failed.
+- `outputs`: the output files array. For non-LLM models, a successful run populates this with CDN URLs. If it's empty or missing, the task likely failed, unless its content was deleted: then [`erasetime`](/docs/data-retention#data-retention-fields) says when.
 
 > **Note:** For **LLM models**, `outputs` contains a structured entry with
 > `contenttype: "raw"` and ordered `content.segments`. The merged plain text is
@@ -6557,7 +7140,7 @@ Use the `chargedcost` field to track spending per task. For more details on how 
 
 ## Surfaces
 
-Every task records its surface: the way its work came in, such as an API key, MCP or Studio. Task/Detail and Task/List return it as `surface`, and Task/List can list the tasks of one surface. [Spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules use the same surfaces and decide them the same way, so a task's `surface` is the one its run counted on.
+Every task records its surface: the way its work came in, such as an API key, MCP or Studio. Task/Detail and Task/List return it as `surface`, and Task/List can list the tasks of one surface. [Spend limits](/docs/spend-limits) and the rules of [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) use the same surfaces and decide them the same way, so a task's `surface` is the one its run counted on.
 
 | `surface` | Label | Covers |
 |-----------|-------|--------|
@@ -6587,7 +7170,7 @@ So a model run started with an API key counts as `api`, a message to Studio sent
 
 ### Clients That Name Themselves
 
-The Wiro MCP package (`@wiro-ai/wiro-mcp`) counts as `mcp`: from 2.0.0 its command names itself with the header `x-wiro-client: wiro-mcp/<version>`. Versions before 2.0.0 send no such header, so their runs count as `api`. A client's name for itself is its own word: anyone who holds the API key can leave the header out. A spend limit or Model Access rule that must hold whoever uses a key belongs on the key itself, with scope `project`.
+The Wiro MCP package (`@wiro-ai/wiro-mcp`) counts as `mcp`: from 2.0.0 its command names itself with the header `x-wiro-client: wiro-mcp/<version>`. Versions before 2.0.0 send no such header, so their runs count as `api`. A client's name for itself is its own word: anyone who holds the API key can leave the header out. A spend limit, or a Model Access, Data Retention or PII Protection rule, that must hold whoever uses a key belongs on the key itself, with scope `project`.
 
 ### Older Tasks
 
@@ -6679,6 +7262,8 @@ Retrieves the current status and output of a task. You can query by either `task
     "modelslugproject": "flux-2-dev",
     "surface": "api",
     "code": null,
+    "keepseconds": null,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -6709,9 +7294,11 @@ Retrieves the current status and output of a task. You can query by either `task
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
 | `surface` | `string \| null` | The way the task came in, such as `"api"` (see [Surfaces](#task-surfaces)). `null` for an older task whose surface is not known for certain. |
 | `code` | `string \| null` | The [client or project code](/docs/spend-limits#codes) the work was for, from the `x-wiro-code` header of the call that started it. `null` when it had none. |
+| `keepseconds` | `number \| null` | How long the run's content is kept after the run ends, in seconds, when a [Data Retention](/docs/data-retention) rule covers it. `null` when no rule does. |
+| `erasetime` | `number \| null` | When a rule deleted the run's content, in Unix seconds. From then on `parameters` is `{}`, `debugoutput` is `""` and `outputs` is `[]` (see [What a Run Shows](/docs/data-retention#data-retention-fields)). `null` while the content is still there. |
 | `outputs` | `array` | Output files (CDN URLs) or structured LLM content (`contenttype: "raw"`). Each file also has its `id`. |
 
-> **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
+> **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. A [Data Retention](/docs/data-retention) rule deletes a run's files sooner, together with its prompt and its answer. See [How Long Files Are Kept](/docs/files#files-retention).
 
 ## **POST** /Task/List
 
@@ -6762,6 +7349,8 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
     "modelslugproject": "nano-banana-pro",
     "surface": "studio",
     "code": "ACME-2026",
+    "keepseconds": 2592000,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -6775,7 +7364,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | `string` | How many tasks match, counting every page. |
-| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` and `code` included. |
+| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface`, `code`, `keepseconds` and `erasetime` included. |
 
 ### Errors
 
@@ -6805,6 +7394,8 @@ Provide either `taskid` or `socketaccesstoken`. A Run Access key can kill only t
 ## **POST** /Task/InputOutputDelete
 
 Deletes the task's input and output files. Their URLs stop working right away.
+
+To have Wiro delete the content of your runs by itself, the prompt and the answer included, add a [Data Retention](/docs/data-retention) rule.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -7134,6 +7725,8 @@ print(response.body);
     "modelslugproject": "flux-2-dev",
     "surface": "api",
     "code": null,
+    "keepseconds": null,
+    "erasetime": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -7200,6 +7793,12 @@ value may contain up to 256 UTF-8 bytes; a UUID is allowed but not required.
 Wiro keeps a session's history for 30 days. Messages older than that are
 deleted, so a conversation continued after 30 days builds only on its newer
 messages.
+
+A [Data Retention](/docs/data-retention#data-retention-conversations) rule can
+make that shorter. Each turn is then deleted when its own time is up, also while
+the conversation goes on, and the next turn runs without knowing it. There is no
+error. Choose a time longer than your conversations last, or send the whole
+conversation yourself with every turn.
 
 ## Files
 
@@ -10654,6 +11253,8 @@ Uploads a file using `multipart/form-data`. You can optionally assign it to a fo
 
 **Run Access keys:** the file goes to your default upload folder, as when `folderid` is left out. A Run Access key can't send `folderid` or upload a ZIP archive: the call is refused with code `0` and a message that says so (see [Key Access](/docs/projects#key-access-field-limits)). To give a saved workflow a file input with a Run Access key, pass the `url` this endpoint returns.
 
+**How long an upload is kept:** 1 month after its last use, or less when a [Data Retention](/docs/data-retention) rule covers a run that uses it (see [How Long Files Are Kept](/docs/files#files-retention)).
+
 ### Response
 
 ```json
@@ -10689,6 +11290,8 @@ You don't always need to upload files first. Most models take a public URL in pl
 ## How Long Files Are Kept
 
 Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
+
+A [Data Retention](/docs/data-retention) rule deletes files sooner by itself. When a run's time is up, the files the run was given and the files it made are deleted, files you uploaded with `/File/Upload` included. An upload goes with the last run that used it, at the earliest 15 minutes after that run ended. An upload you never used in a run follows the 1 month above.
 
 ## Code Examples
 
@@ -11854,7 +12457,7 @@ Every team member can read the team's limits and spending with `/SpendLimit/List
 - **With an API key**, the key's project needs Full Access (see [Key Access](/docs/projects#key-access)), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read limits but not change them. A Run Access or Read Access key gets HTTP `403` from these three endpoints, in a personal account too; a Run Access key can still read limits with `/SpendLimit/List` and `/SpendLimit/Usage`.
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
-`/SpendLimit/List` and `/SpendLimit/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.
+`/SpendLimit/List` and `/SpendLimit/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Preview does not count. Each change is recorded with who made it and how.
 
 ## Client and Project Codes
 
@@ -12132,7 +12735,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | `A team can have at most 100 departments.` | A new department in a team that already has 100 |
 | `That API key's project is not in this workspace.` | A `project` limit for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` limit for an agent of another workspace |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
+| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
 
 <a id="spend-limit-preview"></a>
 
@@ -12230,7 +12833,7 @@ Removes a spend limit from the call's workspace. Removing a department's limit d
 | `Only a team admin or the organization owner can change this limit.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this limit.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
+| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
 
 ## **POST** /SpendLimit/Usage
 
@@ -12550,7 +13153,7 @@ Every team member can read the team's rules with `/ModelAccess/List` and `/Model
 - **With an API key**, the key's project needs Full Access (see [Key Access](/docs/projects#key-access)), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them. A Run Access or Read Access key gets HTTP `403` from these three endpoints, in a personal account too; a Run Access key can still read rules with `/ModelAccess/List` and `/ModelAccess/Check`.
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
-`/ModelAccess/List` and `/ModelAccess/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.
+`/ModelAccess/List` and `/ModelAccess/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Preview does not count. Each change is recorded with who made it and how.
 
 ## **POST** /ModelAccess/List
 
@@ -12761,7 +13364,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` rule for an agent of another workspace |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
+| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
 
 <a id="model-access-preview"></a>
 
@@ -12865,7 +13468,7 @@ Removes a rule from the call's workspace. The people who can change rules can re
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /ModelAccess/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
+| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
 
 ## **POST** /ModelAccess/Check
 
@@ -12987,6 +13590,920 @@ Each applicable rule comes back shaped like a row of `/ModelAccess/List`, with w
 
 ---
 
+# Data Retention
+
+Choose how long Wiro keeps what your runs were given and what they made: for a whole account or team, one team member, one API key, a surface such as the LLM gateway, or one agent.
+
+## How Data Retention Works
+
+A Data Retention rule says how long Wiro keeps the content of a run after the run ends. When the time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run itself stays in your history with its model, time, status and price, so your usage and spending still add up.
+
+Rules work the same way for a personal account's wallet and for a team's wallet. The rules of the workspace a run starts in apply: a team project's API key runs in its team, a personal project's key in your personal account, and the dashboard in the workspace you have selected.
+
+Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention), for your personal account or for the team workspace you have selected, or with the `/DataRetention` endpoints below. Without a rule nothing changes: Wiro keeps [files for 1 month](/docs/files#files-retention) and the earlier turns of an [LLM session for 30 days](/docs/llm-chat-streaming#llm-session). A rule can make these times shorter, not longer: with a rule of 90 days, files still go after 1 month.
+
+<a id="data-retention-what"></a>
+
+### What Goes and What Stays
+
+**Deleted when the time is up:**
+
+- The prompt, the settings and every other value the run was given
+- The files the run was given: files sent with the run, files you uploaded with [`/File/Upload`](/docs/files), files picked from My Files, and Wiro's copy of a file you gave as a link
+- The run's answer, any other text it wrote, and the files it made
+- The values that [PII Protection](/docs/pii-protection) kept to put back in the results
+- The files you gave an agent, Studio or the Workflow Agent, and the files an agent made
+
+**A rule does not delete:**
+
+- The run's line in your history, with its model, time, status and price
+- Files you uploaded and never used in a run
+- Saved [workflows](/docs/workflows) and their files
+- Training runs and the models you trained
+- What you published
+
+A file you used in a run goes from My Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.
+
+<a id="data-retention-when"></a>
+
+### When It Happens
+
+The time counts from the end of the run:
+
+| What | When it is deleted |
+|------|--------------------|
+| A run whose time is `0`, right away | About half a minute after the run ended |
+| A run with a [`callbackUrl`](/docs/model-parameters#callback-url) | Not before Wiro has sent the webhook |
+| A file you uploaded | With the last run that used it, and at the earliest 15 minutes after that run ended, so that you can use one upload in several runs in a row |
+| The steps of a [workflow](/docs/workflows) run, and the runs of one comparison on wiro.ai | All together. The time counts from the end of the whole workflow run, or of the comparison's last run, so a later step can still read what an earlier step made |
+| An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools) | Not before the turn that answers them, for an hour at most, so that your tools have time to finish |
+| The runs of your agents and of [Studio](/docs/studio) | After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there |
+| A file you gave an agent, Studio or the [Workflow Agent](/docs/workflow-agent), or a file an agent made | After at least 3 days too, counted from the last time it was used: the message it came with, or the last run that used it |
+
+A link to a file that was opened shortly before the file was deleted can work for a few more minutes.
+
+<a id="data-retention-scopes"></a>
+
+### What a Rule Covers
+
+Each rule covers one scope, the same scopes as [Model Access](/docs/model-access). A scope and target can have one rule:
+
+| Scope | `target` | What it covers |
+|-------|----------|----------------|
+| `account` | None | Every run the wallet pays for. In a team, every run in the team |
+| `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
+| `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in, such as MCP or the LLM gateway (see [Surfaces](/docs/tasks#task-surfaces)) |
+| `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: the models it runs through Wiro, the files you give it, the files it makes and [its conversations](#data-retention-records) |
+
+A `project` rule covers everything its key starts, its saved-workflow runs included, while a `surface` rule does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
+
+<a id="data-retention-shortest"></a>
+
+### When Several Rules Apply
+
+A run can meet several rules of its wallet: the whole account's, the member's in a team, the API key's, the surface's and the agent's. Every rule that applies counts, and the shortest time wins:
+
+| The rules | A run with the Production key is kept for |
+|-----------|-------------------------------------------|
+| Whole account: 30 days | 30 days |
+| Whole account: 30 days. Production key: 5 minutes | 5 minutes |
+| Whole account: 5 minutes. Production key: 30 days | 5 minutes |
+
+So a rule can shorten what a wider rule allows, but never lengthen it. "5 minutes for everything, but keep this one project" is not possible: leave out the account's rule, and give a rule of its own to each API key whose runs should go.
+
+<a id="data-retention-changes"></a>
+
+### Changing a Rule
+
+A run keeps the time it started with, and shows it as [`keepseconds`](#data-retention-fields). When you change the rules:
+
+- **A new rule or a shorter time** counts for the runs that start after it. To use it for your earlier runs too, send `earlier: true` with [`/DataRetention/Set`](#data-retention-set), or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. [`/DataRetention/Preview`](#data-retention-preview) counts these runs first.
+- **A longer time** counts at once, also for the runs whose content is still there.
+- **Removing a rule** keeps the content of the runs that were still waiting, unless another rule covers them.
+
+<a id="data-retention-providers"></a>
+
+### Model Providers
+
+Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider.
+
+<a id="data-retention-records"></a>
+
+### Agents' Conversations and Other Records
+
+Some rules cover more than runs:
+
+| What | Covered by a rule for | Kept for at least |
+|------|-----------------------|-------------------|
+| Your agents' conversations and their [activity logs](/docs/agent-logs) | The whole account or team, the `agent` surface or one agent | 30 days |
+| What Wiro Enterprise keeps for a team: copies of its members' chats, its log, its requests and its group chats | The whole team or the `apps` surface | 7 days |
+
+A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. A rule doesn't delete an agent's memory or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log.
+
+The messages you send [Studio](/docs/studio#post-studiomessagedeletesession) and the [Workflow Agent](/docs/workflow-agent#post-studioworkflowmessagedeletesession) stay until you delete them.
+
+<a id="data-retention-who"></a>
+
+### Who Can Change Rules
+
+- **Personal account**: its owner
+- **Team**: a team admin or the organization owner. The person who created the team is one of its admins
+
+Every team member can read the team's rules with `/DataRetention/List`. A member who is not an admin can't change any rule: not their own member rule, and not the rules of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/DataRetention` endpoints are refused with HTTP `403`, reads included. A Run Access key can read rules but can't change any rule, in a personal account too, and a Read Access key can't call the `/DataRetention` endpoints (see [Key Access](/docs/projects#key-access)).
+
+<a id="data-retention-api"></a>
+
+### Changing Rules With the API
+
+`/DataRetention/Set`, `/DataRetention/Remove` and `/DataRetention/Preview` work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:
+
+- **With an API key**, the key's project needs Full Access (see [Key Access](/docs/projects#key-access)), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them. A Run Access or Read Access key gets HTTP `403` from these three endpoints, in a personal account too; a Run Access key can still read rules with `/DataRetention/List`.
+- **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
+
+`/DataRetention/List` returns the `workspace` it works in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Preview does not count. Each change is recorded with who made it and how.
+
+<a id="data-retention-read-in-time"></a>
+
+## Read a Result in Time
+
+With a short rule, read each result before it is deleted. These ways give you the whole result as soon as the run ends:
+
+- **Webhook**: send a [`callbackUrl`](/docs/model-parameters#callback-url) with the run. Wiro sends the finished run to it and deletes nothing before that.
+- **Wait for the run**: [`/sync`](/docs/run-a-model#run-sync) answers with the finished run, and the [LLM gateway](/docs/completions-api) answers in the same request.
+- **WebSocket**: the last event of a run, [`task_postprocess_end`](/docs/websocket), carries its outputs.
+- **MCP**: `run_model` and `wait_for_task` wait for the run and return its result (see [Wiro MCP Server](/docs/wiro-mcp-server)).
+
+If you read results with [`/Task/Detail`](/docs/tasks#task-detail) instead, ask more often than the rule's time. After the content is deleted it answers with an empty result.
+
+All of these give you links to the files a run made, not the files. Download a file as soon as you have its link. With the time `0` you have only about half a minute for that, so give the API keys whose runs make files 5 minutes or more.
+
+<a id="data-retention-fields"></a>
+
+## What a Run Shows
+
+[`/Task/Detail`](/docs/tasks#task-detail), [`/Task/List`](/docs/tasks#task-list) and the `start` event of [`/sync`](/docs/run-a-model#run-sync) have two fields for this on every run:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `keepseconds` | `number \| null` | How long this run's content is kept after the run ends, in seconds. `null` when no rule covers the run. It says what really happens: an agent's run under a rule of 5 minutes shows `259200`, which is 3 days |
+| `erasetime` | `number \| null` | When the content was deleted, in Unix seconds. `null` while the content is still there |
+
+A [workflow run](/docs/workflows#post-workflowrundetail) has the same two fields.
+
+After the content is deleted, `parameters` is `{}`, `debugoutput` is `""` and `outputs` is `[]`. The rest of the run stays, and `/Task/Detail` answers for example:
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "total": "1",
+  "tasklist": [{
+    "id": "534574",
+    "socketaccesstoken": "eDcCm5yyUfIvMFspTwww49OUfgXkQt",
+    "parameters": {},
+    "status": "task_postprocess_end",
+    "pexit": "0",
+    "debugoutput": "",
+    "starttime": "1798502409",
+    "endtime": "1798502415",
+    "elapsedseconds": "6.0000",
+    "totalcost": "0.003510000000",
+    "modelslugowner": "wiro",
+    "modelslugproject": "flux-2-dev",
+    "surface": "api",
+    "code": null,
+    "keepseconds": 300,
+    "erasetime": 1798502718,
+    "outputs": []
+  }]
+}
+```
+
+A run whose content was deleted is not a failed run: its `status` and `pexit` stay as they were. Look at `erasetime` before you read an empty `outputs` as a failure.
+
+<a id="data-retention-conversations"></a>
+
+## Conversations With an LLM
+
+Each turn of a conversation is a run with its own time: under a rule of 5 minutes, a turn is deleted 5 minutes after it ended, also while the conversation goes on. A later turn can't continue a deleted one:
+
+| You continue with | When an earlier turn is deleted |
+|-------------------|---------------------------------|
+| `session_id` on [Run](/docs/llm-chat-streaming#llm-session) | The next turn runs, but the model no longer knows the deleted turns. There is no error |
+| `previousTaskToken` on [Run](/docs/run-a-model#run-llm-tools) | The run is refused with code `122` |
+| `previous_response_id` on [`/v1/responses`](/docs/completions-api#gateway-responses) of the LLM gateway | The request is refused with `response_not_found`. `GET /v1/responses/{response_id}` answers the same for a deleted response |
+| `messages` on [`/v1/chat/completions`](/docs/completions-api#gateway-chat) and [`/v1/messages`](/docs/completions-api#gateway-anthropic) of the LLM gateway | Nothing changes: every request carries the whole conversation itself. A `session_id` there doesn't bring deleted turns back |
+
+A turn that ended with tool calls waits for the turn that answers them, for an hour at most, so a tool-call round trip works under a short rule too.
+
+To go on with a conversation under a short rule, keep its messages on your side and send them all with every turn: in `messages`, or in `input` on `/v1/responses`. Or choose a time that is longer than your conversations last.
+
+## **POST** /DataRetention/List
+
+Returns the Data Retention rules of the call's workspace, the times the dashboard offers, and how the call itself counts. A team project's API key reads its team, a personal project's key your personal account, and the dashboard the workspace you have selected (see [Changing Rules With the API](#data-retention-api)). Any team member can call it, and it works with a Full Access or Run Access API key. Send an empty body: `{}`.
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "workspace": {
+    "type": "team",
+    "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
+    "canmanage": true
+  },
+  "caller": {
+    "surface": "api",
+    "projectid": "48211",
+    "keyaccess": "full"
+  },
+  "rules": [
+    {
+      "guid": "5d0f7c1e-93a2-4b6c-8f15-2e7a9c4b1d30",
+      "scope": "account",
+      "target": "",
+      "targetlabel": null,
+      "keepseconds": 2592000,
+      "createdat": 1798502400,
+      "updatedat": 1798502400,
+      "updatedby": { "useruuid": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f", "label": "the organization owner" }
+    },
+    {
+      "guid": "b82e4f60-1c7d-4a95-a3e8-6f0d9b2c5714",
+      "scope": "project",
+      "target": "48211",
+      "targetlabel": "Production",
+      "keepseconds": 300,
+      "createdat": 1798506000,
+      "updatedat": 1798509600,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+    },
+    {
+      "guid": "e6a13b97-48d0-4f2e-9c71-d05b8e3f6a42",
+      "scope": "surface",
+      "target": "llm-gateway",
+      "targetlabel": "the LLM gateway",
+      "keepseconds": 0,
+      "createdat": 1798513200,
+      "updatedat": 1798513200,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+    }
+  ],
+  "choices": [
+    { "keepseconds": 0, "label": "Right away" },
+    { "keepseconds": 60, "label": "1 minute" },
+    { "keepseconds": 300, "label": "5 minutes" },
+    { "keepseconds": 3600, "label": "1 hour" },
+    { "keepseconds": 86400, "label": "1 day" },
+    { "keepseconds": 604800, "label": "7 days" },
+    { "keepseconds": 2592000, "label": "30 days" },
+    { "keepseconds": 7776000, "label": "90 days" },
+    { "keepseconds": 31536000, "label": "1 year" }
+  ],
+  "agentkeepseconds": 259200
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `workspace.type` | `team` or `personal` |
+| `workspace.teamguid` | The team's guid, or `null` for a personal account |
+| `workspace.canmanage` | Whether the caller can change rules in this workspace: `true` for a personal account's owner, a team admin and the organization owner, also with the Full Access API key of a project they created; `false` for other team members and their keys, and for a Run Access key |
+| `caller.surface` | The surface this call counts on, such as `api` for a call with an API key (see [Surfaces](/docs/tasks#task-surfaces)) |
+| `caller.projectid` | The project id of the API key the call used, or `null` without a key |
+| `caller.keyaccess` | The [Key Access](/docs/projects#key-access) of the API key the call used: `full` or `run`; `null` for a signed-in call without a key |
+| `rules[].guid` | The rule's guid, for `/DataRetention/Remove` |
+| `rules[].scope` | `account`, `member`, `project`, `surface` or `agent` |
+| `rules[].target` | The member's `useruuid`, the project id, the surface or the agent's guid; `""` for `account` |
+| `rules[].targetlabel` | The member's name, the project's name, the agent's title or the surface's label; `null` for `account` |
+| `rules[].keepseconds` | How long the content is kept after a run ends, in seconds. `0` is right away |
+| `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
+| `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name, or their email when they have no name. In a team, the owner of its organization who is not a member of the team is labeled `the organization owner`, and someone who has left the team has a `null` label. A change made with an API key names the person who created the key's project |
+| `choices` | The times the dashboard offers, each with its `keepseconds` and `label`. With the API a rule can have any whole number of seconds up to 10 years |
+| `agentkeepseconds` | The shortest time for the runs and files of agents, Studio and the Workflow Agent, in seconds: `259200`, which is 3 days |
+
+<a id="data-retention-set"></a>
+
+## **POST** /DataRetention/Set
+
+Adds a rule to the call's workspace, or replaces the rule with the same `scope` and `target`. Only the people who can change rules can call it (see [Who Can Change Rules](#data-retention-who)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send it to [`/DataRetention/Preview`](#data-retention-preview).
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [What a Rule Covers](#data-retention-scopes) |
+| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
+| `keepseconds` | number | Yes | How long the content is kept after a run ends: a whole number of seconds from `0`, right away, to `315360000`, which is 10 years. A run of an agent, Studio or the Workflow Agent is kept for at least `259200`, which is 3 days |
+| `earlier` | boolean | No | `true` uses the rule for earlier runs too: every run it covers that has ended and still has its content. Default: `false` |
+
+### Examples
+
+**Keep the whole account or team's content for 30 days:**
+
+```json
+{
+  "scope": "account",
+  "keepseconds": 2592000
+}
+```
+
+**Delete the content of one API key's runs 5 minutes after they end:**
+
+```json
+{
+  "scope": "project",
+  "target": "48211",
+  "keepseconds": 300
+}
+```
+
+**Delete the content of LLM gateway requests right away:**
+
+```json
+{
+  "scope": "surface",
+  "target": "llm-gateway",
+  "keepseconds": 0
+}
+```
+
+**Keep one agent's content for 7 days, its earlier runs included:**
+
+```json
+{
+  "scope": "agent",
+  "target": "6e4bbd6f-6b73-4421-adae-e9599ba2e317",
+  "keepseconds": 604800,
+  "earlier": true
+}
+```
+
+### Response
+
+`rule` is the rule as saved, shaped like a row of `/DataRetention/List`. `earlier.runs` is the number of earlier runs the change also covers: `0` without `earlier: true`.
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "rule": {
+    "guid": "b82e4f60-1c7d-4a95-a3e8-6f0d9b2c5714",
+    "scope": "project",
+    "target": "48211",
+    "targetlabel": "Production",
+    "keepseconds": 300,
+    "createdat": 1798506000,
+    "updatedat": 1798509600,
+    "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+  },
+  "earlier": {
+    "runs": 0
+  }
+}
+```
+
+### Errors
+
+| Error | Cause |
+|-------|-------|
+| `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
+| `Member rules exist only in a team workspace.` | A `member` rule in a personal account |
+| `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` rule |
+| `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule with another `target` |
+| `target must be a project id.` | A `project` rule whose `target` is not a project id |
+| `keepseconds must be a whole number of seconds from 0 to 315360000.` | `keepseconds` is missing, not a whole number, below `0` or above `315360000` |
+| `earlier must be true or false.` | Another `earlier` |
+| `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
+| `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
+| `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
+| `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /DataRetention/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
+| `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
+| `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
+| `That agent is not in this workspace.` | An `agent` rule for an agent of another workspace |
+
+A change with an API key is also refused, with a message to try again later, when API keys have changed this workspace's spend limits and rules 60 times in the last hour.
+
+<a id="data-retention-preview"></a>
+
+## **POST** /DataRetention/Preview
+
+Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`, `target` and `keepseconds` and checks them the same way, so only the people who can change rules can call it. Use it to see the rule the change would replace and how many of your earlier runs it could also cover.
+
+### Example
+
+**Delete the content of one API key's runs 5 minutes after they end:**
+
+```json
+{
+  "scope": "project",
+  "target": "48211",
+  "keepseconds": 300
+}
+```
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "replaces": {
+    "guid": "b82e4f60-1c7d-4a95-a3e8-6f0d9b2c5714",
+    "scope": "project",
+    "target": "48211",
+    "targetlabel": "Production",
+    "keepseconds": 604800,
+    "createdat": 1798506000,
+    "updatedat": 1798506000,
+    "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
+  },
+  "earlier": {
+    "runs": 1284
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `replaces` | The current rule with the same `scope` and `target`, shaped like a row of `/DataRetention/List`, or `null` when there is none |
+| `earlier.runs` | How many runs the rule covers that have ended and still have their content. With `earlier: true`, `/DataRetention/Set` uses the rule for these runs too |
+
+The errors are those of `/DataRetention/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
+
+## **POST** /DataRetention/Remove
+
+Removes a rule from the call's workspace. The content of runs that were still waiting for their deletion is then kept, unless another rule covers them. Content that is already deleted can't be brought back. The people who can change rules can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `guid` | string | Yes | The rule's `guid` from `/DataRetention/List` |
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": []
+}
+```
+
+### Errors
+
+| Error | Cause |
+|-------|-------|
+| `guid is required.` | No `guid` was sent |
+| `Rule not found in this workspace.` | The guid is not a rule of the call's workspace, or it was already removed |
+| `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
+| `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
+| `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
+| `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /DataRetention/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
+
+A removal with an API key counts toward the same 60 changes in any hour as `/DataRetention/Set`.
+
+## Code Examples
+
+Each example checks a rule that deletes the content of one API key's runs 5 minutes after they end, saves it and lists the rules of the workspace. The last call removes the rule again.
+
+### curl
+
+```bash
+#!/bin/bash
+# Delete the content of one API key's runs 5 minutes after they end
+
+API_KEY="YOUR_API_KEY" # its project needs Full Access
+BASE_URL="https://api.wiro.ai/v1"
+
+# 1. Check the rule first: this changes nothing
+curl -s -X POST "$BASE_URL/DataRetention/Preview" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{"scope": "project", "target": "48211", "keepseconds": 300}'
+
+# 2. Save it. With "earlier": true it also covers the runs that have already ended
+curl -s -X POST "$BASE_URL/DataRetention/Set" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{"scope": "project", "target": "48211", "keepseconds": 300, "earlier": false}'
+
+# 3. List the rules of the workspace
+curl -s -X POST "$BASE_URL/DataRetention/List" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{}'
+
+# 4. Remove the rule again, by its guid
+curl -s -X POST "$BASE_URL/DataRetention/Remove" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $API_KEY" \
+  -d '{"guid": "b82e4f60-1c7d-4a95-a3e8-6f0d9b2c5714"}'
+```
+
+### Python
+
+```python
+import requests
+
+API_KEY = "YOUR_API_KEY"  # its project needs Full Access
+BASE_URL = "https://api.wiro.ai/v1"
+
+
+def call(path, body):
+    response = requests.post(
+        f"{BASE_URL}{path}",
+        headers={"x-api-key": API_KEY, "Content-Type": "application/json"},
+        json=body,
+    )
+    data = response.json()
+    if data.get("result") is not True:
+        raise RuntimeError(f"{path} was refused: {data.get('errors')}")
+    return data
+
+
+# Delete the content of one API key's runs 5 minutes after they end
+rule = {"scope": "project", "target": "48211", "keepseconds": 300}
+
+# 1. Check the rule first: this changes nothing
+preview = call("/DataRetention/Preview", rule)
+print("Earlier runs it could also cover:", preview["earlier"]["runs"])
+
+# 2. Save it. With "earlier": True it also covers the runs that have already ended
+saved = call("/DataRetention/Set", {**rule, "earlier": False})
+print("Rule:", saved["rule"]["guid"])
+
+# 3. List the rules of the workspace
+for row in call("/DataRetention/List", {})["rules"]:
+    print(row["scope"], row["target"], row["keepseconds"])
+
+# 4. Remove the rule again
+call("/DataRetention/Remove", {"guid": saved["rule"]["guid"]})
+```
+
+### Node.js
+
+```javascript
+const axios = require('axios');
+
+const API_KEY = 'YOUR_API_KEY'; // its project needs Full Access
+const BASE_URL = 'https://api.wiro.ai/v1';
+
+async function call(path, body) {
+  const { data } = await axios.post(`${BASE_URL}${path}`, body, {
+    headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json' },
+    validateStatus: () => true
+  });
+  if (data.result !== true) {
+    throw new Error(`${path} was refused: ${JSON.stringify(data.errors)}`);
+  }
+  return data;
+}
+
+async function main() {
+  // Delete the content of one API key's runs 5 minutes after they end
+  const rule = { scope: 'project', target: '48211', keepseconds: 300 };
+
+  // 1. Check the rule first: this changes nothing
+  const preview = await call('/DataRetention/Preview', rule);
+  console.log('Earlier runs it could also cover:', preview.earlier.runs);
+
+  // 2. Save it. With earlier: true it also covers the runs that have already ended
+  const saved = await call('/DataRetention/Set', { ...rule, earlier: false });
+  console.log('Rule:', saved.rule.guid);
+
+  // 3. List the rules of the workspace
+  const { rules } = await call('/DataRetention/List', {});
+  rules.forEach((row) => console.log(row.scope, row.target, row.keepseconds));
+
+  // 4. Remove the rule again
+  await call('/DataRetention/Remove', { guid: saved.rule.guid });
+}
+
+main().catch((error) => console.error(error.message));
+```
+
+### PHP
+
+```php
+<?php
+$apiKey = 'YOUR_API_KEY'; // its project needs Full Access
+$baseUrl = 'https://api.wiro.ai/v1';
+
+function call(string $url, string $apiKey, array $body): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'x-api-key: ' . $apiKey,
+        ],
+        CURLOPT_POSTFIELDS => json_encode((object) $body),
+    ]);
+    $data = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    if (($data['result'] ?? false) !== true) {
+        throw new RuntimeException($url . ' was refused: ' . json_encode($data['errors'] ?? null));
+    }
+    return $data;
+}
+
+// Delete the content of one API key's runs 5 minutes after they end
+$rule = ['scope' => 'project', 'target' => '48211', 'keepseconds' => 300];
+
+// 1. Check the rule first: this changes nothing
+$preview = call($baseUrl . '/DataRetention/Preview', $apiKey, $rule);
+echo "Earlier runs it could also cover: {$preview['earlier']['runs']}\n";
+
+// 2. Save it. With 'earlier' => true it also covers the runs that have already ended
+$saved = call($baseUrl . '/DataRetention/Set', $apiKey, $rule + ['earlier' => false]);
+echo "Rule: {$saved['rule']['guid']}\n";
+
+// 3. List the rules of the workspace
+foreach (call($baseUrl . '/DataRetention/List', $apiKey, [])['rules'] as $row) {
+    echo "{$row['scope']} {$row['target']} {$row['keepseconds']}\n";
+}
+
+// 4. Remove the rule again
+call($baseUrl . '/DataRetention/Remove', $apiKey, ['guid' => $saved['rule']['guid']]);
+```
+
+### C#
+
+```csharp
+using System.Net.Http.Json;
+using System.Text.Json;
+
+var apiKey = "YOUR_API_KEY"; // its project needs Full Access
+var baseUrl = "https://api.wiro.ai/v1";
+
+using var http = new HttpClient();
+http.DefaultRequestHeaders.Add("x-api-key", apiKey);
+
+async Task<JsonElement> Call(string path, object body)
+{
+    var response = await http.PostAsJsonAsync(baseUrl + path, body);
+    var data = await response.Content.ReadFromJsonAsync<JsonElement>();
+    if (!data.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.True)
+        throw new Exception($"{path} was refused: {data}");
+    return data;
+}
+
+// Delete the content of one API key's runs 5 minutes after they end
+// 1. Check the rule first: this changes nothing
+var preview = await Call("/DataRetention/Preview",
+    new { scope = "project", target = "48211", keepseconds = 300 });
+Console.WriteLine($"Earlier runs it could also cover: {preview.GetProperty("earlier").GetProperty("runs")}");
+
+// 2. Save it. With earlier = true it also covers the runs that have already ended
+var saved = await Call("/DataRetention/Set",
+    new { scope = "project", target = "48211", keepseconds = 300, earlier = false });
+var guid = saved.GetProperty("rule").GetProperty("guid").GetString();
+Console.WriteLine($"Rule: {guid}");
+
+// 3. List the rules of the workspace
+var list = await Call("/DataRetention/List", new { });
+foreach (var row in list.GetProperty("rules").EnumerateArray())
+    Console.WriteLine($"{row.GetProperty("scope")} {row.GetProperty("target")} {row.GetProperty("keepseconds")}");
+
+// 4. Remove the rule again
+await Call("/DataRetention/Remove", new { guid });
+```
+
+### Go
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+)
+
+const (
+	apiKey  = "YOUR_API_KEY" // its project needs Full Access
+	baseURL = "https://api.wiro.ai/v1"
+)
+
+type rule struct {
+	GUID        string `json:"guid"`
+	Scope       string `json:"scope"`
+	Target      string `json:"target"`
+	KeepSeconds int    `json:"keepseconds"`
+}
+
+type answer struct {
+	Result  bool            `json:"result"`
+	Errors  json.RawMessage `json:"errors"`
+	Rule    rule            `json:"rule"`
+	Rules   []rule          `json:"rules"`
+	Earlier struct {
+		Runs int `json:"runs"`
+	} `json:"earlier"`
+}
+
+func call(path string, body map[string]interface{}) answer {
+	payload, _ := json.Marshal(body)
+	req, _ := http.NewRequest("POST", baseURL+path, bytes.NewBuffer(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", apiKey)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	var data answer
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		log.Fatal(err)
+	}
+	if !data.Result {
+		log.Fatalf("%s was refused: %s", path, data.Errors)
+	}
+	return data
+}
+
+func main() {
+	// Delete the content of one API key's runs 5 minutes after they end
+	body := map[string]interface{}{"scope": "project", "target": "48211", "keepseconds": 300}
+
+	// 1. Check the rule first: this changes nothing
+	preview := call("/DataRetention/Preview", body)
+	fmt.Println("Earlier runs it could also cover:", preview.Earlier.Runs)
+
+	// 2. Save it. With "earlier": true it also covers the runs that have already ended
+	body["earlier"] = false
+	saved := call("/DataRetention/Set", body)
+	fmt.Println("Rule:", saved.Rule.GUID)
+
+	// 3. List the rules of the workspace
+	for _, row := range call("/DataRetention/List", map[string]interface{}{}).Rules {
+		fmt.Println(row.Scope, row.Target, row.KeepSeconds)
+	}
+
+	// 4. Remove the rule again
+	call("/DataRetention/Remove", map[string]interface{}{"guid": saved.Rule.GUID})
+}
+```
+
+### Swift
+
+```swift
+import Foundation
+
+let apiKey = "YOUR_API_KEY" // its project needs Full Access
+let baseUrl = "https://api.wiro.ai/v1"
+
+struct Refused: Error {
+    let path: String
+    let errors: String
+}
+
+func call(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
+    var request = URLRequest(url: URL(string: baseUrl + path)!)
+    request.httpMethod = "POST"
+    request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.addValue(apiKey, forHTTPHeaderField: "x-api-key")
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+    let (data, _) = try await URLSession.shared.data(for: request)
+    let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    guard answer["result"] as? Bool == true else {
+        throw Refused(path: path, errors: String(describing: answer["errors"] ?? ""))
+    }
+    return answer
+}
+
+// Delete the content of one API key's runs 5 minutes after they end
+var rule: [String: Any] = ["scope": "project", "target": "48211", "keepseconds": 300]
+
+// 1. Check the rule first: this changes nothing
+let preview = try await call("/DataRetention/Preview", rule)
+let earlier = preview["earlier"] as? [String: Any]
+print("Earlier runs it could also cover: \(earlier?["runs"] ?? 0)")
+
+// 2. Save it. With "earlier": true it also covers the runs that have already ended
+rule["earlier"] = false
+let saved = try await call("/DataRetention/Set", rule)
+let guid = (saved["rule"] as? [String: Any])?["guid"] as? String ?? ""
+print("Rule: \(guid)")
+
+// 3. List the rules of the workspace
+let list = try await call("/DataRetention/List", [:])
+for row in list["rules"] as? [[String: Any]] ?? [] {
+    print(row["scope"] ?? "", row["target"] ?? "", row["keepseconds"] ?? 0)
+}
+
+// 4. Remove the rule again
+_ = try await call("/DataRetention/Remove", ["guid": guid])
+```
+
+### Kotlin
+
+```kotlin
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+
+val apiKey = "YOUR_API_KEY" // its project needs Full Access
+val baseUrl = "https://api.wiro.ai/v1"
+val client: HttpClient = HttpClient.newHttpClient()
+val gson = Gson()
+
+fun call(path: String, body: Map<String, Any?>): JsonObject {
+    val request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + path))
+        .header("Content-Type", "application/json")
+        .header("x-api-key", apiKey)
+        .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+        .build()
+    val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+    val data = gson.fromJson(response.body(), JsonObject::class.java)
+    check(data.get("result")?.asBoolean == true) { "$path was refused: ${data.get("errors")}" }
+    return data
+}
+
+fun main() {
+    // Delete the content of one API key's runs 5 minutes after they end
+    val rule = mapOf("scope" to "project", "target" to "48211", "keepseconds" to 300)
+
+    // 1. Check the rule first: this changes nothing
+    val preview = call("/DataRetention/Preview", rule)
+    println("Earlier runs it could also cover: ${preview.getAsJsonObject("earlier").get("runs").asInt}")
+
+    // 2. Save it. With "earlier" to true it also covers the runs that have already ended
+    val saved = call("/DataRetention/Set", rule + ("earlier" to false))
+    val guid = saved.getAsJsonObject("rule").get("guid").asString
+    println("Rule: $guid")
+
+    // 3. List the rules of the workspace
+    call("/DataRetention/List", emptyMap()).getAsJsonArray("rules").forEach {
+        val row = it.asJsonObject
+        println("${row.get("scope").asString} ${row.get("target").asString} ${row.get("keepseconds").asInt}")
+    }
+
+    // 4. Remove the rule again
+    call("/DataRetention/Remove", mapOf("guid" to guid))
+}
+```
+
+### Dart
+
+```dart
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+const apiKey = 'YOUR_API_KEY'; // its project needs Full Access
+const baseUrl = 'https://api.wiro.ai/v1';
+
+Future<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl$path'),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+    },
+    body: jsonEncode(body),
+  );
+  final data = jsonDecode(response.body) as Map<String, dynamic>;
+  if (data['result'] != true) {
+    throw Exception('$path was refused: ${data['errors']}');
+  }
+  return data;
+}
+
+Future<void> main() async {
+  // Delete the content of one API key's runs 5 minutes after they end
+  final rule = {'scope': 'project', 'target': '48211', 'keepseconds': 300};
+
+  // 1. Check the rule first: this changes nothing
+  final preview = await call('/DataRetention/Preview', rule);
+  print('Earlier runs it could also cover: ${preview['earlier']['runs']}');
+
+  // 2. Save it. With 'earlier': true it also covers the runs that have already ended
+  final saved = await call('/DataRetention/Set', {...rule, 'earlier': false});
+  print('Rule: ${saved['rule']['guid']}');
+
+  // 3. List the rules of the workspace
+  final list = await call('/DataRetention/List', {});
+  for (final row in list['rules']) {
+    print('${row['scope']} ${row['target']} ${row['keepseconds']}');
+  }
+
+  // 4. Remove the rule again
+  await call('/DataRetention/Remove', {'guid': saved['rule']['guid']});
+}
+```
+
+---
+
 # Error Reference
 
 Understand API error responses, error codes, and how to handle them.
@@ -13027,7 +14544,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `110` | Plan Payment Not Finished | The wallet paid for an agent plan (`Deploy`, `CreateSubscriptionCheckout`, `RenewSubscription` or `UpgradeTier`), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See [Agent Overview](/docs/agent-overview#error-messages) |
 | `120` | Invalid Request Parameter | Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, a file at a URL could not be downloaded, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
 | `121` | Request Too Large | An LLM request's messages, tools or tool outputs are over Run's size limits, in bytes or in how many items they hold. The message names the parameter, and the limit when it can. Send less |
-| `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
+| `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request, for example because a [Data Retention](/docs/data-retention#data-retention-conversations) rule deleted it. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
 
 ## Authentication Errors
 
@@ -13796,7 +15313,7 @@ settings and paste the URL above:
 
 ## What is MCP?
 
-[Model Context Protocol](https://modelcontextprotocol.io/) (MCP) is an open standard that lets AI assistants use external tools directly. With the Wiro MCP server, your AI assistant can find and run models, build and run workflows, create media with Studio, deploy and talk to your own agents, and check or change your spend limits and Model Access rules, all without leaving your editor or chat app.
+[Model Context Protocol](https://modelcontextprotocol.io/) (MCP) is an open standard that lets AI assistants use external tools directly. With the Wiro MCP server, your AI assistant can find and run models, build and run workflows, create media with Studio, deploy and talk to your own agents, and check or change your spend limits and your Model Access, Data Retention and PII Protection rules, all without leaving your editor or chat app.
 
 The hosted MCP server is available at `https://mcp.wiro.ai/v1`. Most apps
 connect with the browser sign-in above. Clients that send custom request
@@ -13828,7 +15345,7 @@ Wiro's list: write to [support@wiro.ai](mailto:support@wiro.ai) to add one.
 
 - Each connection uses one project. A personal project bills your personal wallet, a team project the team's wallet.
 - In a team, members can connect the projects they created. Team admins and the organization owner can connect any project of the team.
-- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
+- The connection acts as the person who created the project. Its Controls tools change spend limits and Model Access, Data Retention and PII Protection rules only when the project has Full Access and that person can change them: a personal account's owner, or in a team a team admin or the organization owner.
 - The project's Key Access decides which tools work: pick a project with Run Access or Read Access to give an app less (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 - A project with an IP whitelist can't be connected by signing in: the sign-in page shows it but doesn't let you pick it. ChatGPT and Claude call Wiro from their own servers, and apps on your computer from your address, which can change. An app on your computer can still use such a project with its API key in the app's settings (see [Setup](/docs/wiro-mcp-server#mcp-setup)), as long as your address is on the whitelist.
 
@@ -14375,10 +15892,10 @@ No base64 encoding needed. Your credentials are sent per-request in the Authoriz
 The MCP server calls the Wiro API with the connected project's key, whether the key is in your client's settings or you picked the project on the browser sign-in page. So the project's [Key Access](/docs/projects#key-access) applies to every tool:
 
 - **Full Access**: every tool works as this page describes.
-- **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, spend limits and Model Access rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit` and `manage_model_access` change nothing.
+- **Run Access**: the assistant can search models, read schemas and prices, run models and saved workflows, follow and cancel its tasks, upload files, and read the balance, the spend limits and the Model Access, Data Retention and PII Protection rules. The tools for projects and for your own agents are refused, even the ones that only read, such as `list_projects`, `list_my_agents` and `get_my_agent`. So are the tools that create, change, clone or delete workflows, and the Studio and Workflow Agent tools. `manage_spend_limit`, `manage_model_access`, `manage_data_retention` and `manage_pii_protection` change nothing.
 - **Read Access**: the assistant can only search models, read schemas and prices, list and read saved workflows (`list_workflows`, `get_workflow`), and read the project's own tasks and the balance. It can't run workflows or follow their runs: `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run` and `list_workflow_runs` are refused, like the tools that create, change, clone or delete workflows. The tools that work at every level, listed below, work too.
 
-A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, `manage_spend_limit` and `manage_model_access` come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
+A refused tool comes back as a tool error whose text names the key's level and what it can't do, usually in the API's own words. `get_account` and `get_controls` show the key's level in a **Key Access** line; for a Run Access or Read Access key their structured output also carries `keyAccess` (`run` or `read`). With Run Access or Read Access, those four tools come back without an error, headed `Not changed`: they say the project's key can't change them and that only someone signed in to wiro.ai can change its Key Access. Asked for recent transactions, `get_account` says in one line that the key can't list them. With Read Access, `get_account` also says the key can't see the spend limits, and `get_controls` that it can't read the limits or the rules. With Run Access in a team, `get_controls` names the team but can't list its members. `search_docs` and `get_playbook` don't use the key, and the agent catalog tools (`list_agent_templates`, `get_agent_template`, `list_agent_skills`, and `list_agent_connectors` without `agent_guid`) read public data, so they work at every level.
 
 ### Authentication errors
 
@@ -14416,7 +15933,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 60 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 62 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -14442,7 +15959,7 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
-With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message goes at the agent's own default level.
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it, and an agent message goes at the agent's own default level.
 
 ### Workflows
 
@@ -14551,16 +16068,18 @@ admin can. See [Permissions and Approvals](/docs/agent-connectors#permissions-an
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and its [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) rules. Reading them is free. They change limits and rules only when the connected project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner. Other members' connections and connections to a Run Access project can read them, and a Read Access project can't use these tools (see [Key Access](/docs/wiro-mcp-server#mcp-key-access)).
 
 | Tool | What it does |
 |------|-------------|
-| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
+| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access, Data Retention and PII Protection rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
 | `check_model_access` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged |
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
+| `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs is kept, after your confirmation |
+| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level, after your confirmation |
 
-The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
+The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
 ### Account and guides
 
@@ -14589,7 +16108,7 @@ before a multi-step job.
 | `studio` | When to use Studio, what a turn costs, the brief, collecting the results and slow turns |
 | `agents` | Templates and plans, deploying, statuses, setup and sign-ins, an agent that does not answer, messages, plan changes, AI usage and the balance, skills and schedules, removal |
 | `billing` | Which wallet pays, what is charged and when, minimums and limits, teams, estimates and where to see past spending |
-| `controls` | Spend limits and Model Access: who can change them, scopes and surfaces, periods, how rules combine, recipes, and the refusals with codes `92` and `93` |
+| `controls` | Spend limits and Model Access, Data Retention and PII Protection rules: who can change them, scopes and surfaces, periods, how rules combine, recipes, and the refusals with codes `92` and `93` |
 
 ### Prompts
 
@@ -14629,10 +16148,10 @@ connecting an agent or a connector to a Wiro project with `bind_agent_project`
 or `connect_agent_connector`, and replacing a workflow's steps with `update_workflow` or
 `save_workflow_from_agent`: you see a summary of the change first, with the old
 and new value of each step input that changes. Changing a spend limit or a
-Model Access rule with `manage_spend_limit` or `manage_model_access` also waits
-for `confirm: true`: you see the old and new values first and, for a limit,
-what was spent this period. Answering an agent's approval card with
-`answer_agent_approval` and changing a connector's permissions with
+rule with `manage_spend_limit`, `manage_model_access`, `manage_data_retention`
+or `manage_pii_protection` also waits for `confirm: true`: you see the old and
+new values first and, for a limit, what was spent this period. Answering an
+agent's approval card with `answer_agent_approval` and changing a connector's permissions with
 `set_agent_connector_permissions` wait for `confirm: true` too: you see the
 exact request, or what changes for the agent, first. No tool adds funds or
 takes a card payment: funds are added in the Wiro dashboard.
@@ -14640,7 +16159,7 @@ takes a card payment: funds are added in the Wiro dashboard.
 The connected project decides the workspace: a personal project uses your
 personal wallet, a team project uses the team wallet. `get_account` shows which
 one, its balance and its spend limits, and `get_controls` its spend limits and
-Model Access rules in full.
+its Model Access, Data Retention and PII Protection rules in full.
 
 Calls through the hosted MCP server count toward the workspace's
 [spend limits](/docs/spend-limits) on the `mcp` surface, and calls from the Wiro
@@ -14670,6 +16189,20 @@ nothing was charged. `check_model_access` shows why
 the model is blocked, and `manage_model_access` changes the rule after a change
 summary. Rules are also managed under
 [Controls > Model Access](https://wiro.ai/panel/controls/model-access).
+
+The workspace's [Data Retention](/docs/data-retention) rules cover the runs these
+tools start too. When a run's time is up, its prompt, answer and files are
+deleted, and `get_task` then shows an empty result. With a short rule, download
+the files you want to keep as soon as the assistant shows them.
+`manage_data_retention` changes a rule after a change summary. Rules are also
+managed under
+[Controls > Data Retention](https://wiro.ai/panel/controls/data-retention).
+
+A [PII Protection rule](/docs/pii-protection#pii-protection-rules) hides personal
+data from the model in the runs that name no `pii_protection`.
+`manage_pii_protection` changes a rule after a change summary. Rules are also
+managed under
+[Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection).
 
 ## MCP Request and Response Contract
 
@@ -14872,6 +16405,15 @@ The assistant calls `check_model_access` with the model and shows each rule
 that applies and the one that blocks it. It changes a rule with
 `manage_model_access` only when you ask, after you agree to the change
 summary.
+
+### Delete the content of runs sooner
+
+> "Delete everything from this API key's runs one hour after they end"
+
+The assistant calls `manage_data_retention` for this connection's API key
+(`scope: "project"`). Nothing changes yet: it shows you the change summary, with
+how many of the key's earlier runs the rule could cover too, and saves the rule
+with `confirm: true` once you agree.
 
 ## How It Works
 
@@ -15255,8 +16797,11 @@ A limit or a rule is for one scope: `account`, `member` (a team member, by
 e-mail or user uuid), `project` (an API key, by its project's id or name; left
 out, the key of this connection), `surface` or `agent` (by guid or name). A
 limit can also be a department's: `group` (some of a team's members, by the
-department's name or guid). See [Spend Limits](/docs/spend-limits) and
-[Model Access](/docs/model-access) for the API behind these tools.
+department's name or guid), and a PII Protection rule is never for an `agent`. See
+[Spend Limits](/docs/spend-limits), [Model Access](/docs/model-access),
+[Data Retention](/docs/data-retention) and
+[PII Protection](/docs/pii-protection#pii-protection-rules) for the API
+behind these tools.
 
 | Tool | Main arguments |
 |------|----------------|
@@ -15264,11 +16809,14 @@ department's name or guid). See [Spend Limits](/docs/spend-limits) and
 | `check_model_access` | `model` (`owner/slug` or id), `member`, `project`, `surface`, `agent` |
 | `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
+| `manage_data_retention` | `action` (`set` or `remove`), `scope` and its target, how long the content is kept, whether earlier runs count too, `rule_guid` (to remove), `confirm` |
+| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `rule_guid` (to remove), `confirm` |
 
-Called without `confirm`, the two manage tools change nothing: they return the
+Called without `confirm`, the four manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
-`confirm: true`, as its `nextAction` shows. `update` keeps the entries of a
-rule that you don't name, and `replace` writes the whole rule again.
+`confirm: true`, as its `nextAction` shows. In `manage_model_access`, `update`
+keeps the entries of a rule that you don't name, and `replace` writes the whole
+rule again.
 
 `set` with a `group` the team doesn't have makes a new department, which needs
 `amount_usd` and `add_members`. With one it has, `set` changes only what you
@@ -15485,7 +17033,7 @@ Add `WIRO_API_SECRET` to the `env` block of your MCP config and restart the clie
 
 ## Available Tools
 
-The self-hosted server provides the same 60 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
+The self-hosted server provides the same 62 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
 
 All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (see [Environment Variables](#environment-variables)). `get_account`, `get_playbook` and `search_docs` are always available.
 
@@ -15563,14 +17111,16 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and its [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. Data Retention and PII Protection rules need the latest version, `@wiro-ai/wiro-mcp@latest`. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
 
 | Tool | API Endpoint | What it does |
 |------|-------------|-------------|
-| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
+| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/DataRetention/List`, `/PiiProtection/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access, Data Retention and PII Protection rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
 | `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
+| `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs is kept. It shows a change summary first and changes nothing until you confirm. |
+| `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides
 
@@ -15604,7 +17154,7 @@ Some clients work best with fewer tools. Set `WIRO_TOOLSETS` to load only the gr
 
 `get_account`, `get_playbook` and `search_docs` are always available, and
 `workflows` also brings the model search tools it needs. `controls` loads the
-four Controls tools. The conversation tools for Studio and the Workflow Agent,
+six Controls tools. The conversation tools for Studio and the Workflow Agent,
 with `save_workflow_from_agent`, come with either `workflows` or `agents`, and
 each prompt appears only when its tools are loaded. If a job needs a tool from a group that is not loaded, the server
 instructions tell the assistant to say so.
@@ -15969,7 +17519,15 @@ Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the mo
 
 ## How long does Wiro keep my files?
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. See [How Long Files Are Kept](/docs/files#files-retention).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. A [Data Retention](/docs/data-retention) rule deletes the files of your runs sooner. See [How Long Files Are Kept](/docs/files#files-retention).
+
+## Can Wiro delete my prompts and results sooner?
+
+Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price.
+
+## Can I keep personal data away from the model?
+
+Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that turns it on for the runs that send none. See [PII Protection](/docs/pii-protection).
 
 ## Are generated file URLs public?
 
@@ -16387,6 +17945,12 @@ To test the first steps, start the run with `breakpointNodeId`. The run executes
 
 A resume runs the remaining steps exactly as the run started them, with the same inputs and settings: changes saved to the workflow since then apply to new runs only. So resume after a temporary failure, such as a timeout or a model that asked to try again later. An error about a parameter value, a file or a limit such as duration or size comes from the inputs or the settings: fix them and start a new run.
 
+### How long a run is kept
+
+When a [Data Retention](/docs/data-retention) rule covers a run, the content of the whole run is deleted together: the Start values and files it was given, and what every step made. The time counts from the end of the run, so a later step can still read what an earlier step made, and a resumed run counts from its new end. The run's line stays in the history with its status and price, and so do the workflow itself and the files saved in it.
+
+A `failed` or `stopped` run can be resumed only while its content is there. After that `canresume` is `false`: start a new run instead.
+
 ## Costs
 
 - Saving, reading, preparing, cloning and deleting workflows is free.
@@ -16395,7 +17959,7 @@ A resume runs the remaining steps exactly as the run started them, with the same
 - The expected cost of a run is the sum of the model prices for the settings each step uses, from [Tool/Detail](/docs/models). A run's `totalcost` shows the list price of the steps finished so far, and once the run has ended `chargedcost` and `discountamount` show what the wallet paid. `chargedcost` is `null` while a step's charge is still settling.
 - The workspace's [spend limits](/docs/spend-limits) apply when a run starts or resumes, and again before each step starts. A run is refused with code `93` when its known price would go over a limit that covers it, or once that limit has no room left. Each step is checked the same way with its own price, and holds that price until it is charged. A step a limit refuses fails with cause `spend-limit-reached`, and the run ends as `failed`: resume it with [RunResume](#post-workflowrunresume) once the limit allows.
 - The workspace's [Model Access](/docs/model-access) rules apply when a run starts or resumes: when a rule blocks the model of a step that will run, the run is refused with code `92` before anything runs, and the message names that model. When the workflow's steps are hidden from you, as on a protected workflow from another workspace, the message names your rule but not the model, for example `Your account can't use one of the models this workflow runs. Model Access rules decide which models can run.` Steps that will not run, such as the steps after a breakpoint, are not checked.
-- A run, its resumes and every step it runs count on the `workflow` [surface](/docs/tasks#task-surfaces) of spend limits and Model Access, whether you start it with an API key, through MCP or in the dashboard, and each step's task has `surface` `workflow`. A run or resume that one of your deployed agents sends counts on `agent` instead. Each resume counts on the surface of the call that resumes it, and the tasks of the steps it runs carry that surface. Before workflows had their own surface, a run counted on the surface it was started from, such as `api`.
+- A run, its resumes and every step it runs count on the `workflow` [surface](/docs/tasks#task-surfaces) of spend limits and of Model Access and Data Retention rules, whether you start it with an API key, through MCP or in the dashboard, and each step's task has `surface` `workflow`. A run or resume that one of your deployed agents sends counts on `agent` instead. Each resume counts on the surface of the call that resumes it, and the tasks of the steps it runs carry that surface. Before workflows had their own surface, a run counted on the surface it was started from, such as `api`.
 
 ## **POST** /Workflow/List
 
@@ -16623,6 +18187,8 @@ The response has `workflowrun` and `workflowrunnodes`. Runs are private: the per
 | `chargedcost`, `discountamount` | Once the run has ended: what the wallet paid and the discount. `null` while a charge is still settling. |
 | `startedAt` | Start time in milliseconds. `resumedAt` is added when the run was resumed. |
 | `elapsedseconds` | Running time, summed over resumes. |
+| `keepseconds` | How long the run's content is kept after the run ends, in seconds, when a [Data Retention](/docs/data-retention) rule covers it. `null` when no rule does. |
+| `erasetime` | When a rule deleted the run's content, in Unix seconds. `null` while the content is still there. |
 | `failedNodeCount`, `abortedNodeCount`, `cancelledNodeCount` | Step counts. |
 
 | `workflowrunnodes` field | Description |
@@ -16656,6 +18222,8 @@ When the workflow's steps are hidden from you, as on a protected workflow from a
     "totalcost": "0.84",
     "chargedcost": "0.84",
     "discountamount": "0",
+    "keepseconds": null,
+    "erasetime": null,
     "failedNodeCount": 0,
     "abortedNodeCount": 0,
     "cancelledNodeCount": 0,
@@ -17080,7 +18648,9 @@ func main() {
     "elapsedseconds": 74,
     "totalcost": "0.84",
     "chargedcost": "0.84",
-    "discountamount": "0"
+    "discountamount": "0",
+    "keepseconds": null,
+    "erasetime": null
   },
   "workflowrunnodes": [
     {
@@ -17190,7 +18760,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `workflowContext` | string | No | The same object as in Send, as a JSON string. |
 | `attachments` | file | No | Repeat the `attachments` field once per file; a single file can also be sent as `attachment`. |
 
-Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform).
+Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used.
 
 ## **POST** /StudioWorkflow/Message/Detail
 
@@ -17712,6 +19282,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 - Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.
 - Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with `Uploaded file format invalid. Supported: ...`.
 - The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`.
+- A [Data Retention](/docs/data-retention) rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.
 
 The response is the same as Send's.
 
@@ -17924,7 +19495,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 }
 ```
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput), or have it done for every run with a [Data Retention](/docs/data-retention) rule. What Studio's runs were given and what they made is then still kept for at least 3 days, so that Studio can finish its work.
 
 ## **POST** /Studio/Transactions
 
@@ -21128,7 +22699,7 @@ Stops a running agent instance. If the agent is Queued (status `2`), it is immed
 
 #### **POST** /UserAgent/Delete
 
-Soft-deletes a useragent. Delete stamps `deletedat` (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good. Media the agent sent in chat is stored with the account's files, so the delete leaves it, and like every file it is deleted once nobody has used it for 1 month (see [How Long Files Are Kept](/docs/files#files-retention)). The agent is then excluded from `Detail`, `MyAgents`, `Start`, `Stop`, the agent runtime and its scheduled jobs, and `TransactionList`, `CredentialFieldHistory`, `CustomSkillHistory`, `Logs`, `LogsList`, `LogsFile`, `LogsDelete`, `RunStreamToken`, `Message/History`, `Message/Sessions`, `Message/DeleteSession`, `Message/RenameSession` and `Message/Delete` return `useragent-not-found` (code `95`) for it, so export anything you need before deleting.
+Soft-deletes a useragent. Delete stamps `deletedat` (returned in the response) and unpins the agent; it doesn't erase the agent's history (transactions, credential and custom-skill change history, messages). The agent's working files, such as its memory and the files it saved while it ran, are kept for 30 days after the delete and then removed for good. Media the agent sent in chat is stored with the account's files, so the delete leaves it, and like every file it is deleted once nobody has used it for 1 month, or sooner by a [Data Retention](/docs/data-retention) rule (see [How Long Files Are Kept](/docs/files#files-retention)). The agent is then excluded from `Detail`, `MyAgents`, `Start`, `Stop`, the agent runtime and its scheduled jobs, and `TransactionList`, `CredentialFieldHistory`, `CustomSkillHistory`, `Logs`, `LogsList`, `LogsFile`, `LogsDelete`, `RunStreamToken`, `Message/History`, `Message/Sessions`, `Message/DeleteSession`, `Message/RenameSession` and `Message/Delete` return `useragent-not-found` (code `95`) for it, so export anything you need before deleting.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -23407,7 +24978,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `piiprotection` | string | No | How much of this message stays away from the agent's AI model: `"off"`, `"ai"`, `"client"` or `"live"`, as JSON or as the same word in a form. Left out, the agent's `pii.default` decides. A level below the agent's `pii.minimum` is raised to it, and the answer says the level applied. `true` and `false` are refused with code `108` (`piiprotection must be off, ai, client or live`), and so is any other value. `null` and `""` count as left out. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data, at `"ai"`: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only at `"ai"`: sent at `"off"` it is refused with code `108` (`piimap is invalid: PII Protection is off for this message`), and sent at `"client"` or `"live"` too (`piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew`). Leave it out to let Wiro find the personal data in `message` itself. |
 | `piinew` | array | No | For a client that masked the text itself, at `"client"` or `"live"` only: the placeholders it put into `message`, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). The numbers are provisional: Wiro gives each placeholder its final name and answers it in `piinames`. Sent at another level it is refused with code `108` (`piinew is invalid: piinew is for the client and live levels`). See [PII Protection](/docs/agent-chat-integration#pii-protection). |
-| `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. |
+| `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. A [Data Retention](/docs/data-retention) rule that covers the agent deletes these files too, at the earliest 3 days after they were last used. |
 
 > **Per-turn model selection.** `model` selects the chat model for a single turn instead of the agent's configured default. Valid values are the agent's **selectable** slugs: the slugs in `tokenRates.models` whose `selectable` is `true`, returned by `UserAgent/Detail` (see [Agent Overview](/docs/agent-overview)). The set changes over time, so read it from that field each time instead of keeping a list. The server applies the chosen model to that turn only.
 
@@ -23639,7 +25210,7 @@ At `"ai"`, the text you read back here has its values filled in for the people w
 | `timeline` | `array` | Ordered turn blocks. Always an array; `[]` means no public blocks were persisted. Merge live deltas by `blockid` and per-block `version`, then sort by call/content order. |
 | `status` | `string` | Current message status (see Message Lifecycle). |
 | `metadata` | `object` | Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only `type` and a few keys are returned: on a finished turn (`type: "progressGenerate"`) `task`, `speed`, `speedType`, `elapsedTime`, `tokenCount` and `wordCount`; on a `model_change` marker row `fromModel` and `toModel`; on a message sent with a [client or project code](/docs/spend-limits#codes), `code`; on a `setup_result` row, a [reply Wiro handles itself](#handled-setup-replies), the answer's `next` when it left connectors to connect (as in `setupresult`), and `listed` and `listedfrom` when it was the [card listing](#setup-card-listing): the ids of the cards it showed and the `guid` of the message they are on, and `approvalresult` when it answered or listed approval cards (see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply)); on an `approval_resume` row, the turn Wiro queued after someone answered an approval card, `serverProvenance`, `resumecolumn` and `approvals` (see [The resume turn](/docs/agent-connectors#the-resume-turn)); on other rows (`system`, `subagent`) usually `type` alone, `modelrun` on a [model run's result](#model-run-results), and in History `systemcost: true` on a row whose cost came from a scheduled or background run. The answer text is in `response` and `timeline`, never in metadata. A turn that ended with a coded failure, such as `[SPEND_LIMIT_REACHED]` or `[CREDITS_EXHAUSTED]`, keeps `type: "progressGenerate"` and its metrics. Empty object `{}` for `agent_cancel`, for an `agent_error` that cut the turn off, such as `[TURN_INTERRUPTED]`, and while the turn is still running. Message status lives in the top-level `status` field, so don't read it from `metadata.type`: read a turn's outcome from `status` and `response`. |
-| `attachments` | `array` | Always present as an array: empty `[]` for text-only messages. When the message was sent via multipart with files, each entry is a resolved `{url, name, type, size}` object (no further file-lookup needed). Identical shape in `Message/History` rows. |
+| `attachments` | `array` | Always present as an array: empty `[]` for text-only messages. When the message was sent via multipart with files, each entry is a resolved `{url, name, type, size}` object (no further file-lookup needed). A file's `url` stops working once a [Data Retention](/docs/data-retention) rule has deleted the file. Identical shape in `Message/History` rows. |
 | `deletestatus` | `number` | Internal flag. `0` for normal messages. |
 | `createdat` | `number` | Unix timestamp (epoch seconds) when the message was created. |
 | `startedat` | `number` | Unix timestamp (epoch seconds) when the agent started processing. |
@@ -23927,7 +25498,7 @@ A model run the agent starts, such as an image or a video, can end after the tur
 | `outcome` | `string` | `done` when the message shows the run's result. `empty`, `failed`, `cancelled`, `deleted` or `expired` when there is none to show: `response` then says why in one sentence. |
 | `outputs` | `array` | The files the message shows, up to 10, each `{ url, kind }` with `kind` `image`, `video`, `audio` or `file`. A text output is `{ "kind": "text" }`, with its text in `response`. More files come as more messages. `[]` when there is no result to show. |
 
-When the run's outputs are deleted later, with [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete), [Studio/Task/DeleteOutput](/docs/studio#post-studiotaskdeleteoutput) or Delete outputs in the agent's Model Runs on wiro.ai, Wiro rewrites the messages that showed them:
+When the run's outputs are deleted later, with [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete), [Studio/Task/DeleteOutput](/docs/studio#post-studiotaskdeleteoutput), Delete outputs in the agent's Model Runs on wiro.ai or a [Data Retention](/docs/data-retention) rule, Wiro rewrites the messages that showed them:
 
 - A message left with nothing to show reads `The model run finished, but its outputs were deleted.` in `response` and `debugoutput`, and its `metadata.modelrun` has `outcome` `"deleted"` and `outputs` `[]`.
 - A message that also showed another run's files, or a text output, keeps `outcome` `"done"`. Only the deleted files leave its `outputs`, and their lines leave `response`.
@@ -35910,8 +37481,8 @@ A single user can own multiple organizations, and each organization can contain 
 | Role | Scope | Permissions |
 |------|-------|-------------|
 | **Owner** | Organization | Create and remove teams; edit, remove, and restore the organization. The owner is added as an admin of every team they create and can't be demoted to member, so they also have all Admin permissions there |
-| **Admin** | Team | Edit team settings (name, description and how long its agents' records are kept); set the team's spend limits, member limits and departments included, and its Model Access rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay |
-| **Member** | Team | Run models and create projects in the team workspace (billed to the team wallet), chat with team agents, and view the member list, the team's spend limits and Model Access rules, and every member's spending |
+| **Admin** | Team | Edit team settings (name, description and how long its agents' records are kept); set the team's spend limits, member limits and departments included, and its Model Access, Data Retention and PII Protection rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay |
+| **Member** | Team | Run models and create projects in the team workspace (billed to the team wallet), chat with team agents, and view the member list, the team's spend limits and its Model Access, Data Retention and PII Protection rules, and every member's spending |
 
 The organization creator is automatically the owner. When the owner creates a team, including the Default Team created with the organization, they are added to it as an admin member. Additional members are invited by email and join once they accept the invitation, signed in with the invited email address, within 72 hours.
 
@@ -35931,7 +37502,7 @@ For step-by-step instructions, see [Managing Teams](/docs/organizations-managing
 ## What's Next
 
 - [Managing Teams](/docs/organizations-managing-teams): Create organizations, invite members, manage roles and permissions
-- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits and their alert emails, and Model Access rules
+- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits and their alert emails, and Model Access, Data Retention and PII Protection rules
 - [Team API Access](/docs/organizations-api-access): How workspace context works with API keys and context guards
 
 ---
@@ -35944,7 +37515,7 @@ Creating, changing, deleting or restoring organizations and teams, managing memb
 
 ## **POST** /Organization/Create
 
-Creates a new organization. The caller automatically becomes the organization **owner**, and only the owner can create teams, delete the organization, or restore it after deletion. A team named `Default Team` is created with it automatically: the caller is added as its admin, and it gets its own wallet (starting at $0.00), no spend limits and no [Model Access](/docs/model-access) rules, so it can run every model. Use `/Team/Create` only for additional teams.
+Creates a new organization. The caller automatically becomes the organization **owner**, and only the owner can create teams, delete the organization, or restore it after deletion. A team named `Default Team` is created with it automatically: the caller is added as its admin, and it gets its own wallet (starting at $0.00), no spend limits, no [Model Access](/docs/model-access) rules (it can run every model), and no [Data Retention](/docs/data-retention) or [PII Protection](/docs/pii-protection#pii-protection-rules) rules. Use `/Team/Create` only for additional teams.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -35979,7 +37550,7 @@ You can also create organizations from the [Dashboard](https://wiro.ai/panel/org
 
 ## **POST** /Team/Create
 
-Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules.
+Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs is kept, [Data Retention](/docs/data-retention) rules.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -36266,7 +37837,7 @@ Credit can be transferred between your personal wallet and team wallets. Transfe
 ## What's Next
 
 - [Organizations & Teams Overview](/docs/organizations-overview): Concepts and workspace hierarchy
-- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access rules
+- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access, Data Retention and PII Protection rules
 - [Team API Access](/docs/organizations-api-access): How context works in API requests
 
 ---
@@ -36312,9 +37883,18 @@ What the team has spent this month or today, by member, API key, surface and age
 
 Model Access is not a team setting: it works the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can allow or block single models and whole categories, such as video generation, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Model Access](https://wiro.ai/panel/controls/model-access) in the dashboard or with the `/ModelAccess` endpoints, signed in or with the API key of a project they created. Other members can see the team's rules but can't change them. A model a rule blocks is refused with error code `92`. See [Model Access](/docs/model-access).
 
+## Data Retention and PII Protection
+
+Data Retention and PII Protection are not team settings either: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can:
+
+- **Choose how long the content of runs is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
+- **Hide personal data from the model** in runs that name no level, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
+
+Other members can see the team's rules but can't change them.
+
 ## **POST** /Team/Update
 
-Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
+Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set), [`/ModelAccess/Set`](/docs/model-access#model-access-set), [`/DataRetention/Set`](/docs/data-retention#data-retention-set) and [`/PiiProtection/Set`](/docs/pii-protection#pii-protection-set).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -36479,9 +38059,9 @@ Create a project inside a team to get a team API key, or use a personal project 
 
 A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP `401` and `The person who created this API key is no longer in its team. Ask a team admin for a new key.` Public endpoints such as `Agent/List` still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit and the limits of their departments (see [Spend Limits](/docs/spend-limits)).
 
-API keys can't change teams or organizations. `Organization/Create`, `Organization/Remove`, `Organization/Restore`, `Team/Create`, `Team/Update`, `Team/Remove`, `Team/Member/Invite`, `Team/Member/CancelInvite`, `Team/Member/UpdateRole`, `Team/Member/Remove`, `Team/TransferAgent`, `Team/TransferProject` and `Team/TransferCredit` need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP `401` and `API keys can't manage teams or organizations. Sign in and try again.` Endpoints that only read, such as `Organization/List`, `Team/Member/List`, `SpendLimit/List`, `SpendLimit/Usage`, `ModelAccess/List` and `ModelAccess/Check`, work with a Full Access API key; of these, a Run Access key can call only the last four, and a Read Access key none (see [Key Access](/docs/projects#key-access)). Spend limits and Model Access rules are not team settings, and Full Access API keys can change them: `SpendLimit/Set`, `SpendLimit/Remove`, `SpendLimit/Preview`, `ModelAccess/Set`, `ModelAccess/Remove` and `ModelAccess/Preview` work with a personal project's Full Access key and with the Full Access key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. Run Access and Read Access keys can never change them. See [Spend Limits](/docs/spend-limits#changing-limits-with-the-api) and [Model Access](/docs/model-access#changing-rules-with-the-api).
+API keys can't change teams or organizations. `Organization/Create`, `Organization/Remove`, `Organization/Restore`, `Team/Create`, `Team/Update`, `Team/Remove`, `Team/Member/Invite`, `Team/Member/CancelInvite`, `Team/Member/UpdateRole`, `Team/Member/Remove`, `Team/TransferAgent`, `Team/TransferProject` and `Team/TransferCredit` need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP `401` and `API keys can't manage teams or organizations. Sign in and try again.` Endpoints that only read, such as `Organization/List`, `Team/Member/List`, `SpendLimit/List`, `SpendLimit/Usage`, `ModelAccess/List`, `ModelAccess/Check`, `DataRetention/List` and `PiiProtection/List`, work with a Full Access API key; of these, a Run Access key can call only the last six, and a Read Access key none (see [Key Access](/docs/projects#key-access)). Spend limits and Model Access, Data Retention and PII Protection rules are not team settings, and Full Access API keys can change them: `SpendLimit/Set`, `SpendLimit/Remove`, `SpendLimit/Preview`, `ModelAccess/Set`, `ModelAccess/Remove`, `ModelAccess/Preview`, `DataRetention/Set`, `DataRetention/Remove`, `DataRetention/Preview`, `PiiProtection/Set` and `PiiProtection/Remove` work with a personal project's Full Access key and with the Full Access key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. Run Access and Read Access keys can never change them. See [Spend Limits](/docs/spend-limits#changing-limits-with-the-api), [Model Access](/docs/model-access#changing-rules-with-the-api), [Data Retention](/docs/data-retention#data-retention-api) and [PII Protection](/docs/pii-protection#pii-protection-rules).
 
-A team project's API key works only for its team. A team's admins and its organization owner can see every team project's key, so the key never reaches the personal account of the user who created the project. Endpoints that act on that account rather than on a workspace refuse the key with HTTP `403` and `A team project's API key works only for its team. This endpoint acts on your own account: use a personal project's API key, or sign in to wiro.ai.` These include the account's profile, password, email, two-factor authentication and settings, its signed-in devices, activity and support chat, its billing addresses, saved cards, card payments, checkouts and auto top-up setup, changing or deleting projects (such as `/Project/Update`), and what the user posts in public under their name: comments, follows, points, Marketplace posts and collections. `/Task/Cancel`, `/Task/Kill` and `/Studio/Task/DeleteOutput` act only on the team's own tasks and runs, and answer any other one as if it did not exist. Everything else the team works with keeps working with the key: models and runs, tasks, files, workflows, agents, Studio and the Workflow Agent, the team's wallet and transactions, Spend Limits, Model Access and `/Project/List`. A personal project's key and a signed-in session are not affected.
+A team project's API key works only for its team. A team's admins and its organization owner can see every team project's key, so the key never reaches the personal account of the user who created the project. Endpoints that act on that account rather than on a workspace refuse the key with HTTP `403` and `A team project's API key works only for its team. This endpoint acts on your own account: use a personal project's API key, or sign in to wiro.ai.` These include the account's profile, password, email, two-factor authentication and settings, its signed-in devices, activity and support chat, its billing addresses, saved cards, card payments, checkouts and auto top-up setup, changing or deleting projects (such as `/Project/Update`), and what the user posts in public under their name: comments, follows, points, Marketplace posts and collections. `/Task/Cancel`, `/Task/Kill` and `/Studio/Task/DeleteOutput` act only on the team's own tasks and runs, and answer any other one as if it did not exist. Everything else the team works with keeps working with the key: models and runs, tasks, files, workflows, agents, Studio and the Workflow Agent, the team's wallet and transactions, Spend Limits, Model Access, Data Retention, PII Protection and `/Project/List`. A personal project's key and a signed-in session are not affected.
 
 ## What Gets Filtered by Context
 
@@ -36604,7 +38184,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana" \
   -d '{"prompt": "A mountain landscape"}'
 ```
 
-The task is created with the team's `teamguid`. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code `92` when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code `93` once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or their department's, or the key's own limit. See [Model Access](/docs/model-access) and [Spend Limits](/docs/spend-limits).
+The task is created with the team's `teamguid`. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code `92` when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code `93` once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or their department's, or the key's own limit. See [Model Access](/docs/model-access) and [Spend Limits](/docs/spend-limits). The team's [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) rules cover the run too.
 
 ### Listing Team Agents with API Key
 
@@ -36654,6 +38234,6 @@ Runs made with a team project's key are charged to the team wallet and appear in
 
 - [Organizations & Teams Overview](/docs/organizations-overview): Concepts and workspace hierarchy
 - [Managing Teams](/docs/organizations-managing-teams): Create organizations, invite members, manage roles
-- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access rules
+- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access, Data Retention and PII Protection rules
 - [Authentication](/docs/authentication): API key setup and authentication methods
 - [Projects](/docs/projects): Project management and API credentials
