@@ -381,6 +381,7 @@ Starts a run and answers at once with its token.
 - An unknown input key is refused with `Unknown input field(s): <keys>. Check your workflow's Start Node schema for valid field names.`, and a Start field that a step needs and that has no value is refused with `A required input value is missing: <key>.`
 - Missing inputs and broken references are all returned at once, and nothing is charged for a refused run.
 - File inputs are fetched from public http(s) URLs, up to about 100 MB each.
+- In a team that keeps [client and project codes](/docs/spend-limits#codes), an `x-wiro-code` header says which client or project the run is for. Every step's task carries the code, and a resumed run keeps it.
 
 ## **POST** /Workflow/RunDetail
 
@@ -557,6 +558,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 | `This workflow cannot be cloned` | 0 | Clone of a workflow that is not listed in the gallery. |
 | `Unknown input field(s): <keys>. Check your workflow's Start Node schema for valid field names.` | 0 | Run with an input key the workflow does not have. |
 | `A required input value is missing: <key>.` | 0 | Run without a value for a Start field a step needs. |
+| `ACME-2027 is not one of your team's client or project codes.` | 90 | Run with an `x-wiro-code` header that names no code of the team (see [Client and Project Codes](/docs/spend-limits#codes)). |
 | `Workflows cannot include train tools as they take days to complete` | 0 | A step uses a training model. |
 | `Insufficient balance: this workflow needs at least $…` | 97 | The wallet holds less than the model steps that will run can cost at the least, each counted as at least $0.50. |
 | `You have reached your concurrent task limit...` | 96 | See [Concurrency Limits](/docs/concurrency-limits). |

@@ -1,6 +1,6 @@
 # Spend Limits
 
-Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, one API key, a surface such as the LLM gateway, or one agent.
+Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, a department of a team, one API key, a surface such as the LLM gateway, or one agent.
 
 ## How Spend Limits Work
 
@@ -16,11 +16,23 @@ Each limit caps one scope of the wallet's spending:
 |-------|----------|--------------|
 | `account` | None | The whole wallet. In a team, the whole team's spending |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's spending in the team (team wallets only). A member's spending includes their dashboard runs in the team workspace and every run made with the API key of a team project they created |
+| `group` | The department's `guid`, its limit's own. Leave it out to make a new department | A department: some of a team's members, under a name, who share one monthly amount (team wallets only). See [Departments](#departments) |
 | `project` | The project's `id` from `/Project/List` | One API key: what is spent with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: all of its AI usage, both what its plan includes and what the balance pays, and its own model runs. Its plan payments count toward the wallet's other limits, not this one |
 
 A `project` limit covers everything its key starts, its saved-workflow runs included, while a `surface` limit does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
+
+### Departments
+
+A department is a spend limit with a name and people: some of a team's members share one monthly amount. To make one, send [`/SpendLimit/Set`](#spend-limit-set) the `scope` `group` with a `name`, its `members` and the amount.
+
+- It has spent what its members have spent in the team this month, each of them counted as a `member` limit counts one person. Someone who joins brings along what they spent earlier in the month, and someone who leaves takes theirs out of it.
+- Once it is used up, new work of each of its members is refused. The rest of the team goes on.
+- A person can be in more than one department and can have a member limit too. Each of those limits applies to their work.
+- An agent's AI usage belongs to no member, so it counts toward no department. The payment for an agent's plan counts toward the departments of the member who bought it.
+- Only active members of the team can join. Someone who has left the team stays in the department, with a `null` `label`, until you send `members` without them.
+- A team can have up to 100 departments with up to 1,000 people each, and no two with the same name.
 
 ### Surfaces
 
@@ -43,7 +55,7 @@ Studio, the Workflow Agent and workflows used to have no surface of their own. S
 
 ### Periods and Amounts
 
-A limit's `period` is `month` (the default), which resets on the 1st of each month at 00:00 UTC, or `day`, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit.
+A limit's `period` is `month` (the default), which resets on the 1st of each month at 00:00 UTC, or `day`, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit. A department has a monthly limit only.
 
 `amountusd` is the limit in USD, rounded to cents. Once rounded, it must be at least `0.01`. A limit counts everything spent in its current period, also what was spent before the limit was added, so a new limit below that amount is used up at once.
 
@@ -51,9 +63,9 @@ A limit's `period` is `month` (the default), which resets on the 1st of each mon
 
 Every charge to the wallet for usage counts: model runs, workflow runs, realtime sessions, Studio, the Workflow Agent, agent plans and upgrades, and the AI usage of an agent that the balance pays. Deposits are not spending.
 
-The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, your member limit in a team, the limit of the turn's project (the API key you sent the message with, or the workspace's [Studio project](/docs/studio#costs) for a message sent from wiro.ai) and the limit of the `studio` surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the `studio` and `workflow-agent` surfaces.
+The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, in a team your member limit and your departments' limits, the limit of the turn's project (the API key you sent the message with, or the workspace's [Studio project](/docs/studio#costs) for a message sent from wiro.ai) and the limit of the `studio` surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the `studio` and `workflow-agent` surfaces.
 
-An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the `agent` surface. Member and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.
+An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the `agent` surface. Member, department and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.
 
 ### When Limits Are Checked
 
@@ -68,7 +80,7 @@ When the price of the work is known before it starts, as for fixed-price models,
 
 Work that is already running finishes and is charged, with two exceptions. A realtime session ends after the turn that uses up a limit, the same way it ends when the balance runs out: its WebSocket clients get a `task_session_stopped` event with `reason` `spend_limit`, code `93` and the refusal `/Run` would give (see [Realtime Voice](/docs/realtime-voice-conversation#realtime-end-session)). An agent's voice call is a realtime session too and ends the same way: a web voice call then gets `session_end` with `reason` `spend_limit` (see [Web Voice in Your App](/docs/agent-chat-integration#server-browser-frames)), and a caller on the phone hears a short notice before the call ends. An agent pauses at its next model call when a limit that covers it is used up, even in the middle of a reply (see below).
 
-Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the `agent` surface, whichever way it was made, and in a team toward the limit of the member who bought the plan. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.
+Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the `agent` surface, whichever way it was made, and in a team toward the limits of the member who bought the plan and of their departments. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.
 
 ### Work in Progress
 
@@ -110,6 +122,7 @@ When the price of the work is known before it starts, the message says what is l
 | A personal account's `account` limit | `Your monthly spend limit` |
 | A team's `account` limit | `This team's monthly spend limit` |
 | `member` | `Your monthly spend limit in this team` |
+| `group` | `Your department's monthly spend limit` and the department's name in brackets, for example `Your department's monthly spend limit (Design)` |
 | `project` | `This API key's monthly spend limit` |
 | `surface` | `The monthly spend limit for` and the surface's label, for example `The monthly spend limit for the LLM gateway` or `The monthly spend limit for the Workflow Agent` |
 | `agent` | `This agent's monthly spend limit` |
@@ -120,16 +133,16 @@ When a limit that covers an agent is used up, the agent pauses: its own limit at
 
 ### Alert Emails
 
-A limit sends an alert email when spending reaches its `alertpct`: 50, 80 (the default) or 90 percent of the limit, or `null` for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. The emails link to the Spend Limits page of the workspace the limit belongs to.
+A limit sends an alert email when spending reaches its `alertpct`: 50, 80 (the default) or 90 percent of the limit, or `null` for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. So does changing who is in a department; giving it a new name does not. The emails link to the Spend Limits page of the workspace the limit belongs to.
 
-A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for.
+A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for. A department's limit emails the team's admins and the organization owner, not the department's members.
 
 ### Who Can Change Limits
 
 - **Personal account**: its owner
 - **Team**: a team admin or the organization owner. The person who created the team is one of its admins
 
-Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see [`/SpendLimit/Usage`](#spend-limit-usage)). A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
+Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see [`/SpendLimit/Usage`](#spend-limit-usage)). A member who is not an admin can't change any limit: not their own member limit or their department's, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
 
 ### Changing Limits With the API
 
@@ -139,6 +152,36 @@ Every team member can read the team's limits and spending with `/SpendLimit/List
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
 `/SpendLimit/List` and `/SpendLimit/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.
+
+## Client and Project Codes
+
+A team can mark each piece of work with the client or project it is for, and see what each of them cost. The team's admins and its organization owner keep the list of codes, such as `ACME-2026`, on the [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) page or with `codes` on [`/Team/Update`](/docs/organizations-billing#team-update). A personal account has no codes.
+
+A call that starts paid work names its code in the `x-wiro-code` header:
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana-pro" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "x-wiro-code: ACME-2026" \
+  -H "Content-Type: application/json" \
+  -d '{ "prompt": "Square banner for a bakery weekend sale" }'
+```
+
+| Call | What counts on the code |
+|------|------|
+| [`/Run`](/docs/run-a-model) and its [`/sync`](/docs/run-a-model#run-sync) form | The run |
+| [`/Workflow/Run`](/docs/workflows#post-workflowrun) | Every step of the run, also after a resume |
+| [`/UserAgent/Message/Send`](/docs/agent-messaging#post-useragentmessagesend) | The turn's AI usage and the model runs the agent starts for it. The code is one of the agent's team |
+| [`/Studio/Message/Send`](/docs/studio#post-studiomessagesend) and `SendForm` | The turn and the models Studio runs for it |
+| [`/StudioWorkflow/Message/Send`](/docs/workflow-agent#post-studioworkflowmessagesend) and `SendForm` | The turn |
+
+- Capitals make no difference in the header, and answers spell a code as the list does.
+- A code the list doesn't have is refused with error code `90`, and so is any code in a workspace that has none: `ACME-2027 is not one of your team's client or project codes.` Nothing starts and nothing is charged.
+- Work started without the header has no code. A team can ask people for one each time they start work in the dashboard (`required`); calls with an API key are never refused for having none.
+- Scheduled Tasks, voice calls, and calls through the LLM gateway or the MCP server have no code.
+- What was spent on a code stays when the code is taken off the list.
+
+A task returns its code as `code` in [Task/Detail](/docs/tasks#task-detail), [Task/List](/docs/tasks#task-list) and the [webhook](/docs/model-parameters#callback-url), and a message in its `metadata.code`. To offer the list in your own app, call `/Wallet/List` with `{ "uuid": "me" }`: `workspace.settings.codes` in the answer holds `list` and `required`. What each code cost comes from [`/SpendLimit/Codes`](#spend-limit-codes).
 
 ## **POST** /SpendLimit/List
 
@@ -192,6 +235,26 @@ Returns the spend limits of the call's workspace, each with what has been spent 
       "spentusd": 120.5
     },
     {
+      "guid": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "scope": "group",
+      "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "targetlabel": "Design",
+      "members": [
+        { "useruuid": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61", "label": "Jane Doe", "spentusd": 120.5 },
+        { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe", "spentusd": 108.2 }
+      ],
+      "period": "month",
+      "amountusd": 300,
+      "alertpct": 80,
+      "periodstart": 1793491200,
+      "resetsat": 1796083200,
+      "createdat": 1794474300,
+      "updatedat": 1794474300,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" },
+      "spentusd": 228.7,
+      "heldusd": 3.5
+    },
+    {
       "guid": "15be7fb3-c602-4ff1-a3f1-3afaa3996974",
       "scope": "project",
       "target": "48211",
@@ -219,9 +282,10 @@ Returns the spend limits of the call's workspace, each with what has been spent 
 | `caller.projectid` | The project id of the API key the call used, or `null` without a key |
 | `caller.keyaccess` | The [Key Access](/docs/projects#key-access) of the API key the call used: `full` or `run`; `null` for a signed-in call without a key |
 | `limits[].guid` | The limit's guid, for `/SpendLimit/Remove` |
-| `limits[].scope` | `account`, `member`, `project`, `surface` or `agent` |
-| `limits[].target` | The member's `useruuid`, the project id, the surface or the agent's guid; `""` for `account` |
-| `limits[].targetlabel` | The member's name, the project's name, the agent's title or the surface's label; `null` for `account` |
+| `limits[].scope` | `account`, `member`, `group`, `project`, `surface` or `agent` |
+| `limits[].target` | The member's `useruuid`, the department's guid (its limit's own), the project id, the surface or the agent's guid; `""` for `account` |
+| `limits[].targetlabel` | The member's name, the department's name, the project's name, the agent's title or the surface's label; `null` for `account` |
+| `limits[].members` | Only on a department: its people, each with `useruuid`, `label` (their name, or `null` once they have left the team) and `spentusd`, what they have spent in the current period |
 | `limits[].period` | `month` or `day` |
 | `limits[].amountusd` | The limit in USD |
 | `limits[].alertpct` | `50`, `80` or `90`, or `null` for no alert email |
@@ -234,15 +298,17 @@ Returns the spend limits of the call's workspace, each with what has been spent 
 
 ## **POST** /SpendLimit/Set
 
-Adds a spend limit to the call's workspace, or changes the existing limit with the same `scope`, `target` and `period`. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see [Who Can Change Limits](#who-can-change-limits)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to [`/SpendLimit/Preview`](#spend-limit-preview).
+Adds a spend limit to the call's workspace, or changes the existing limit with the same `scope`, `target` and `period`. For a department, `target` names the one to change, and a call without it makes a new one. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see [Who Can Change Limits](#who-can-change-limits)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to [`/SpendLimit/Preview`](#spend-limit-preview).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
-| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
-| `period` | string | No | `"month"` or `"day"`. Default: `"month"` |
+| `scope` | string | Yes | `"account"`, `"member"`, `"group"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
+| `target` | string | For every scope but `account` and `group` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid; for `group`, the guid of the department to change. Leave it out for `account`, and to make a new department |
+| `period` | string | No | `"month"` or `"day"`. Default: `"month"`, the only one for `group` |
 | `amountusd` | number | Yes | The limit in USD, rounded to cents. Once rounded, it must be at least `0.01` |
 | `alertpct` | number | No | When the alert email goes out: `50`, `80` or `90` percent of the limit, or `null` for no alert email. Default: `80` |
+| `name` | string | To make a department | Only for `group`: the department's name, up to 60 characters. Left out of a change, the name stays |
+| `members` | array | To make a department | Only for `group`: the `useruuid` of each of its people. The list replaces the one before, so send everyone who stays. Left out of a change, the members stay |
 
 ### Examples
 
@@ -279,6 +345,31 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 }
 ```
 
+**Give two members of the team $300 a month to share, as the department Design:**
+
+```json
+{
+  "scope": "group",
+  "name": "Design",
+  "members": [
+    "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61",
+    "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+  ],
+  "amountusd": 300
+}
+```
+
+**Take one of them out again, and keep the name and the amount:**
+
+```json
+{
+  "scope": "group",
+  "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+  "members": ["3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61"],
+  "amountusd": 300
+}
+```
+
 `limit` is the limit as saved, shaped like a row of `/SpendLimit/List`:
 
 ```json
@@ -308,21 +399,34 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 
 | Error | Cause |
 |-------|-------|
-| `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
+| `scope must be one of account, member, project, surface, agent, group.` | `scope` is missing or not one of the six scopes |
 | `Member limits exist only in a team workspace.` | A `member` limit in a personal account |
+| `Departments exist only in a team workspace.` | A `group` limit in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` limit |
 | `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
 | `target must be a project id.` | A `project` limit whose `target` is not a project id |
+| `target must be a department's guid.` | A `group` limit whose `target` is not a guid |
 | `period must be month or day.` | Another `period` |
+| `A department's limit is by the month.` | A `group` limit with `period` `day` |
 | `amountusd must be a positive number.` | `amountusd` is missing, zero or negative |
 | `amountusd is too large.` | `amountusd` is over 10,000,000 |
 | `amountusd must be at least 0.01.` | `amountusd` is above zero but rounds to less than one cent |
 | `alertpct must be 50, 80 or 90, or null for no alert.` | Another `alertpct` |
+| `name is required for a department.` | A new department has no `name`, or `name` is empty |
+| `name can have at most 60 characters.` | A longer `name` |
+| `members is required for a department.` | A new department has no `members` |
+| `members must be a list of people's uuids.` | `members` is not a list of uuids |
+| `A department needs at least one member.` | `members` is an empty list |
+| `A department can have at most 1000 members.` | `members` names more than 1,000 people |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this limit.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this limit.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
 | `That person is not an active member of this team.` | A `member` limit for someone who is not an active member of the team |
+| `That department is not in this workspace.` | The `target` of a `group` limit is not a department of the team |
+| `This team already has a department called Design.` | Another department of the team has this `name`, in capitals or not |
+| `Only active members of this team can join a department.` | `members` adds someone who is not an active member of the team |
+| `A team can have at most 100 departments.` | A new department in a team that already has 100 |
 | `That API key's project is not in this workspace.` | A `project` limit for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` limit for an agent of another workspace |
 | `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
@@ -394,14 +498,14 @@ Shows what `/SpendLimit/Set` would do, and changes nothing. It takes the same bo
 |-------|-------------|
 | `preview` | Always `true`: nothing was changed |
 | `workspace` | The workspace the change would be made in, as in `/SpendLimit/List`: `type`, `teamguid` and `canmanage`, which is always `true` here |
-| `limit` | The limit as `/SpendLimit/Set` would save it, shaped like a row of `/SpendLimit/List`, with what has been spent in its current period. Its `guid` and `createdat` are those of the limit it would replace, or `null` for a new limit, and its `updatedat` and `updatedby` are `null` |
+| `limit` | The limit as `/SpendLimit/Set` would save it, shaped like a row of `/SpendLimit/List`, with what has been spent in its current period. Its `guid` and `createdat` are those of the limit it would replace, or `null` for a new limit, and its `updatedat` and `updatedby` are `null`. A new department's `target` is `""` |
 | `existing` | The current limit with the same `scope`, `target` and `period`, which the change would replace, or `null` when there is none |
 
 When `limit.spentusd` is already at or above the new amount, the limit is used up as soon as it is saved. The errors are those of `/SpendLimit/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
 
 ## **POST** /SpendLimit/Remove
 
-Removes a spend limit from the call's workspace. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
+Removes a spend limit from the call's workspace. Removing a department's limit deletes the department, and its people stay in the team. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -548,6 +652,47 @@ With `breakdown: true` the answer also says where the period's spending went, by
 
 An agent plan's automatic renewal counts in `totalusd`, in the `agent` row of `usage.surfaces` and, in a team, in the row of the member who bought the plan, but in no row of `usage.projects` or `usage.agents`, so those rows can add up to less than `totalusd`. An agent's row counts what its own limit counts, so it also holds the AI usage its plan covered, which is not in `totalusd`: the plan payment already is.
 
-For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
+What a department has spent, with each of its people, is on its row in [`/SpendLimit/List`](#spend-limit-list). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
 `/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
+
+## **POST** /SpendLimit/Codes
+
+Returns what the team spent on each of its [client and project codes](#codes) in a range of days, the most first: model runs, workflows, Studio, the Workflow Agent, what agents cost for messages sent with a code, and the chats in Wiro's own apps that have one. A team admin and the organization owner read the whole team's, everyone else their own by sending their uuid as `member`. Work without a code isn't in the answer, and a personal account gets an empty list.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `from` | string | No | The first day, in UTC, such as `"2026-12-01"`. Default: the first day of this month |
+| `to` | string | No | The last day, included. Default: today |
+| `member` | string | No | A team member's uuid: only what that person's work cost. A member can read their own; another member's needs a team admin or the organization owner |
+| `daily` | boolean | No | `true` gives a row for each day, person and code, in the order of the days, up to 31 days in one answer. Default: `false` |
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "codes": [
+    { "code": "ACME-2026", "name": "Acme website", "runs": 214, "spentusd": 86.42 },
+    { "code": "NORTH-7", "name": "North campaign", "runs": 31, "spentusd": 9.15 }
+  ],
+  "next": null
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `codes[].code`, `codes[].name` | The code and its name. `name` is `null` once the code is off the list |
+| `codes[].runs` | How many model runs there were, plus the replies of Studio, the Workflow Agent and agents that used AI |
+| `codes[].spentusd` | What they cost, in USD. An agent's AI usage counts here at its price, also when the agent's plan covered it |
+| `codes[].day`, `codes[].useruuid`, `codes[].label` | With `daily`: the day, and the person whose work it was, with their name. `label` is `null` for someone no longer in the team |
+| `next` | With `daily`: the day to send as `from` to read on, or `null` when that was all |
+
+| Error | When |
+|-------|------|
+| `from and to must be days, like 2026-12-28.` | `from` or `to` is not a day |
+| `to must not be before from.` | The days are the wrong way round |
+| `Only a team admin or the organization owner can see what the whole team spent. Send your own uuid as member to see yours.` | A member who is not a team admin left `member` out |
+| `Only a team admin or the organization owner can see where another member's spending went.` | `member` names someone else and the caller is not a team admin or the organization owner |
+| `member must be a person's uuid.` | `member` is not a uuid |

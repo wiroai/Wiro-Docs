@@ -10,7 +10,7 @@ Manage rules in the dashboard under [Controls > Model Access](https://wiro.ai/pa
 
 ### What a Rule Covers
 
-Each rule covers one scope of the wallet's work, the same scopes as [spend limits](/docs/spend-limits). A scope and target can have one rule:
+Each rule covers one scope of the wallet's work, the same scopes as [spend limits](/docs/spend-limits), departments aside. A scope and target can have one rule:
 
 | Scope | `target` | What it covers |
 |-------|----------|----------------|

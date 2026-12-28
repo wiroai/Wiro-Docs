@@ -206,7 +206,7 @@ Updates a member's role in the team. Team admins and the organization owner can 
 | `teammemberguid` | string | Yes | The member's `guid` from `/Team/Member/List` |
 | `role` | string | Yes | New role: `"admin"` or `"member"` |
 
-The call changes only the role. To cap what a member can spend in the team, add a member limit with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) (`scope: "member"`, with the member's `useruuid` as `target`), or under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard.
+The call changes only the role. To cap what a member can spend in the team, add a member limit with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) (`scope: "member"`, with the member's `useruuid` as `target`), or under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard. To have several members share one monthly amount, make a [department](/docs/spend-limits#departments) there.
 
 ## **POST** /Team/Remove
 
@@ -290,7 +290,7 @@ When an agent is transferred:
 
 - The agent's `teamguid` is updated
 - Active subscriptions move with the agent, and its plan and its AI usage past the plan are paid from the wallet of its new workspace
-- Its chat history moves with it
+- Its chat history moves with it. From then on its chats and activity log follow the [Keep Records](/docs/agent-overview#keep-records) number of the new workspace, which is the team's or, outside a team, the agent's own. When that deletes its older ones, `notes` says after how many days
 - The agent is restarted with the new context
 - Future billing is charged to the new workspace's wallet
 - When the agent's Wiro project isn't in the new workspace, the agent is disconnected from it, and its [Wiro AI Models (`wiro`)](/docs/agent-connectors#moving-the-agent-to-another-workspace) connector is disconnected too (see `wiroproject` below)

@@ -28,6 +28,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 |------|----------|-------------|
 | `0` | General | Server-side errors, and refusals that have no code of their own, such as validation errors on endpoints other than Run |
 | `1` | Not Found / Client | Resource not found or not accessible |
+| `90` | Client or Project Code | The `x-wiro-code` header names no code of the team's list, or the team asks for a code. See [Client and Project Codes](/docs/spend-limits#codes) |
 | `92` | Model Access | A Model Access rule of the workspace blocks the model. See [Model Access](/docs/model-access) |
 | `93` | Spend Limit | A spend limit of the workspace is reached. See [Spend Limits](/docs/spend-limits) |
 | `96` | Concurrency Limit | Too many concurrent tasks for your balance, or runs you cancelled are still finishing. See [Concurrency Limits](/docs/concurrency-limits) |
@@ -119,6 +120,7 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | Insufficient balance | `97` | "Insufficient balance", or "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it." | [Add funds](https://wiro.ai/panel/billing): the balance must cover the least the run can cost, and at least $0.50 (or $10 for training models). See [Before a Run Starts](/docs/pricing#pricing-before-a-run) |
 | Model blocked | `92` | "This API key can only use selected models, and openai/gpt-6-2-astra is not one of them. Model Access rules decide which models can run." | Run a model the rules allow, or ask someone who manages the rule to change it under [Controls > Model Access](https://wiro.ai/panel/controls/model-access). The message names the rule. See [Model Access](/docs/model-access) |
 | Spend limit reached | `93` | "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC." | Wait for the limit to reset, or have someone who manages it raise it under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits). The message names the limit. See [Spend Limits](/docs/spend-limits) |
+| Unknown client or project code | `90` | "ACME-2027 is not one of your team's client or project codes." | Send a code of the team's list in `x-wiro-code`, or leave the header out. See [Client and Project Codes](/docs/spend-limits#codes) |
 | Concurrent task limit | `96` | "You have reached your concurrent task limit. With your current balance of ${balance}, you can run up to {maxConcurrent} tasks at the same time. Add funds to increase your limit." | Wait for a task to finish, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
 | Cancelled runs still finishing | `96` | "Runs you cancelled are still finishing and will be charged about ${held} when they end. Your balance is ${balance}. Start a new run once they have ended, or add funds." | Wait until those runs end, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
 | Sign in required | `98` | "sign in to run this model" | Model requires a registered account |
@@ -206,6 +208,9 @@ const data = await response.json();
 if (!data.result) {
   const error = data.errors[0];
   switch (error.code) {
+    case 90:
+      console.log('Unknown client or project code: send one of the team list');
+      break;
     case 92:
       console.log('Model blocked by a Model Access rule: run a model the rules allow');
       break;
@@ -239,6 +244,7 @@ if (!data.result) {
 | `0` (HTTP `403`, Key Access) | No | Use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access |
 | `0` (HTTP `403`, team key) | No | Use a personal project's key, or sign in: a team project's key can't call endpoints that act on a user's own account |
 | `1` | No | Resource not found: check model slug or task token |
+| `90` | No | Send a code of the team's list, or leave the `x-wiro-code` header out |
 | `92` | No | Run a model the rules allow, or ask someone who manages the rule to change it |
 | `93` | No | Wait until the limit resets or someone who manages it raises it |
 | `96` | Yes | Wait for a running task to complete, then retry |

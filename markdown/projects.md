@@ -68,7 +68,7 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
-| Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
+| Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
 | Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
 | Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 

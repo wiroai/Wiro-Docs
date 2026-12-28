@@ -791,12 +791,12 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 
 | Tool | What it does |
 |------|-------------|
-| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
+| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
 | `check_model_access` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged |
-| `manage_spend_limit` | Set or remove a spend limit, after your confirmation |
+| `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
 
-The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
+The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
 ### Account and guides
 
@@ -1089,6 +1089,17 @@ whole team (`scope: "account"`). Nothing changes yet: it shows you the change
 summary, with what was already spent this month, and saves the limit with
 `confirm: true` once you agree.
 
+### Give a department a shared budget
+
+> "Give Jane and John $300 a month to share, as the department Design"
+
+The assistant finds the two in the team with `get_controls`, then calls
+`manage_spend_limit` to make the [department](/docs/spend-limits#departments)
+(`scope: "group"`, `group: "Design"`, with both in `add_members`). It shows you
+the change summary and makes the department with `confirm: true` once you agree.
+Later you can ask it to put someone in, take someone out, or change the name or
+the amount.
+
 ### Find out why a model is blocked
 
 > "Why can't I run this video model here?"
@@ -1333,8 +1344,8 @@ Returns relevant documentation sections matching your query.
 team, and shows that wallet's balance. It is also the call that proves the
 connection works, since model search, schema reads and `search_docs` answer
 without credentials. Without arguments it reads the balance and the
-workspace's spend limits, each with what it has used this period and whether it
-is used up. A used-up limit refuses new work with error code `93` even when the
+workspace's spend limits, departments included, each with what it has used this
+period and whether it is used up. A used-up limit refuses new work with error code `93` even when the
 wallet has money. With
 `recent_transactions` (1 to 50) it also lists that many of the wallet's latest
 transactions, newest first, as the Transactions page of the Wiro dashboard
@@ -1478,21 +1489,29 @@ created. The API behind it is
 
 A limit or a rule is for one scope: `account`, `member` (a team member, by
 e-mail or user uuid), `project` (an API key, by its project's id or name; left
-out, the key of this connection), `surface` or `agent` (by guid or name). See
-[Spend Limits](/docs/spend-limits) and [Model Access](/docs/model-access) for
-the API behind these tools.
+out, the key of this connection), `surface` or `agent` (by guid or name). A
+limit can also be a department's: `group` (some of a team's members, by the
+department's name or guid). See [Spend Limits](/docs/spend-limits) and
+[Model Access](/docs/model-access) for the API behind these tools.
 
 | Tool | Main arguments |
 |------|----------------|
 | `get_controls` | `usage` (`month` or `day`: also that period's spending by surface, member, API key and agent) |
 | `check_model_access` | `model` (`owner/slug` or id), `member`, `project`, `surface`, `agent` |
-| `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), `limit_guid` (to remove), `confirm` |
+| `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
 
 Called without `confirm`, the two manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
 `confirm: true`, as its `nextAction` shows. `update` keeps the entries of a
 rule that you don't name, and `replace` writes the whole rule again.
+
+`set` with a `group` the team doesn't have makes a new department, which needs
+`amount_usd` and `add_members`. With one it has, `set` changes only what you
+give, so the amount, the name and the people you leave out stay. `remove`
+deletes the department, and its people stay in the team. In their structured
+output, `get_controls` and `get_account` list departments under `departments`,
+apart from the other limits.
 
 ## FAQ
 
