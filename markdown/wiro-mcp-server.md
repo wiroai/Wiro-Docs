@@ -910,8 +910,11 @@ summary. Rules are also managed under
 [Controls > Model Access](https://wiro.ai/panel/controls/model-access).
 
 The workspace's [Data Retention](/docs/data-retention) rules cover the runs these
-tools start too. When a run's time is up, its prompt, answer and files are
-deleted, and `get_task` then shows an empty result. With a short rule, download
+tools start too. A result says how long its content stays. When the time is
+up, the prompt, the answer and the files are deleted, and `get_task` then says so:
+the run did its work, so it doesn't have to run again. In the structured output
+of `run_model`, `get_task` and `wait_for_task`, `dataRetention` has `keepSeconds`
+and, once the content is deleted, `contentDeletedAt`. With a short rule, download
 the files you want to keep as soon as the assistant shows them.
 `manage_data_retention` changes a rule after a change summary. Rules are also
 managed under
@@ -1529,8 +1532,8 @@ behind these tools.
 | `check_model_access` | `model` (`owner/slug` or id), `member`, `project`, `surface`, `agent` |
 | `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
-| `manage_data_retention` | `action` (`set` or `remove`), `scope` and its target, how long the content is kept, whether earlier runs count too, `rule_guid` (to remove), `confirm` |
-| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `rule_guid` (to remove), `confirm` |
+| `manage_data_retention` | `action` (`set` or `remove`), `scope` and its target, `keep_seconds` (how long the content is kept after a run ends; `0` is right away), `earlier` (`true` also covers runs that have already ended), `rule_guid` (in place of `scope` and its target), `confirm` |
+| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `rule_guid` (in place of `scope` and its target), `confirm` |
 
 Called without `confirm`, the four manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
