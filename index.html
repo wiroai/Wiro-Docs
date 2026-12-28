@@ -12200,7 +12200,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
-                    <p>A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without <code>earlier</code>. A rule doesn't delete an agent's memory, the files in its own <a href="/docs/agent-overview#disk-space">workspace</a> or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log. The values that <a href="/docs/pii-protection">PII Protection</a> hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.</p>
+                    <p>A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without <code>earlier</code>. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete an agent's memory, the files in its own <a href="/docs/agent-overview#disk-space">workspace</a> or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log. The values that <a href="/docs/pii-protection">PII Protection</a> hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.</p>
                     <p>The messages you send <a href="/docs/studio#post-studiomessagedeletesession">Studio</a> and the <a href="/docs/workflow-agent#post-studioworkflowmessagedeletesession">Workflow Agent</a> stay until you delete them.</p>
 
                     <h3 id="data-retention-who">Who Can Change Rules</h3>
