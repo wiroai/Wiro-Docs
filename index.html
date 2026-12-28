@@ -4869,7 +4869,7 @@ await client.files.delete(file.id);</code></pre>
   "store": true
 }</code></pre>
                     <p><code>previous_response_id</code> is the public continuation field for this gateway route. Do not send <code>previousTaskToken</code> to <code>/v1/responses</code>. Direct Run clients use <code>previousTaskToken</code> as described in <a href="/docs/run-a-model" class="docs-link">Run a Model</a>. <code>session_id</code> is not accepted by Responses; use stored <code>previous_response_id</code> continuation instead.</p>
-                    <p>A stored response can be continued for up to 30 days by the same authenticated user, project, team, and model. A <a href="/docs/data-retention#data-retention-conversations">Data Retention</a> rule that covers the request makes that shorter: each response is deleted when its own time is up, and a conversation can't go on once one of its responses is deleted. Expired, deleted, unstored, unavailable, or mismatched responses return <code>response_not_found</code>; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus requested output must fit the selected model's context window.</p>
+                    <p>A stored response can be continued for up to 30 days by the same authenticated user, project, team, and model. A <a href="/docs/data-retention#data-retention-conversations">Data Retention</a> rule that covers the request makes that shorter: a response is deleted when its time is up, and it never stays longer than the response it continues, so a conversation ends when its first response is deleted. With a time of <code>0</code>, right away, a response is not stored at all: it says <code>store: false</code>, also when the request asked for <code>store: true</code>. Expired, deleted, unstored, unavailable, or mismatched responses return <code>response_not_found</code>; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus requested output must fit the selected model's context window.</p>
                     <p><code>store</code> is not accepted on <code>/v1/chat/completions</code>; these persistence rules apply specifically to <code>/v1/responses</code>.</p>
                     <h3>Stored response retrieval and deletion</h3>
                     <p>Retrieve a stored response with <code>GET /v1/responses/{response_id}</code>. Delete it with <code>DELETE /v1/responses/{response_id}</code>; a successful deletion returns HTTP <code>204</code> with an empty body. <code>POST /v1/responses/{response_id}/cancel</code> is not supported and returns <code>response_cancel_not_supported</code>.</p>
@@ -5488,7 +5488,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                       <li><strong>The same webhook can arrive more than once.</strong> An endpoint that took the request but answered late, or with an error, receives it again on the next try, with the same body. Use the task ID (<code>id</code> in the body, <code>taskid</code> in the Run answer) together with <code>endtime</code> to handle each result once: a repeat carries the same <code>endtime</code>. If Wiro runs a task again, such as one that failed, more than one webhook can come for the same task ID, each with its own <code>endtime</code>: the one with the latest <code>endtime</code> carries the task's current result, the one <code>Task/Detail</code> returns.</li>
                       <li><strong>Redirects are not followed.</strong> A 3xx answer counts as not delivered, so pass the final address.</li>
                       <li><strong>No authorization header from Wiro.</strong> To check that a webhook comes from your own run, match its task ID with your records.</li>
-                      <li><strong>The webhook goes out before anything is deleted.</strong> When a <a href="/docs/data-retention" class="docs-link">Data Retention</a> rule covers the run, Wiro deletes its content only after sending the webhook, so the body has the whole result. The links to files in it stop working when the run's time is up: download the files you want to keep.</li>
+                      <li><strong>The webhook goes out before anything is deleted.</strong> When a <a href="/docs/data-retention" class="docs-link">Data Retention</a> rule covers the run, Wiro deletes its content only after sending the webhook, so the body has the whole result. The links to files in it stop working when the run's time is up: download the files you want to keep. When all 3 tries fail, the content is still deleted when its time is up, so read it with <code>Task/Detail</code> before that.</li>
                     </ul>
                     <p>The <code>callbackUrl</code> must be a public <code>http(s)</code> address. A host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook; the task still runs. When a webhook does not arrive, poll <a href="/docs/tasks#task-detail" class="docs-link"><code>Task/Detail</code></a> with the task ID to get the result.</p>
                   </section>
@@ -12026,7 +12026,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p><strong>Deleted when the time is up:</strong></p>
                     <ul>
                       <li>The prompt, the settings and every other value the run was given</li>
-                      <li>The files the run was given: files sent with the run, files you uploaded with <a href="/docs/files"><code>/File/Upload</code></a>, files picked from My Files, and Wiro's copy of a file you gave as a link</li>
+                      <li>The files the run was given: files sent with the run, files you uploaded with <a href="/docs/files"><code>/File/Upload</code></a>, files you picked from Uploaded Files in the dashboard, and Wiro's copy of a file you gave as a link</li>
                       <li>The run's answer, any other text it wrote, and the files it made</li>
                       <li>The values that <a href="/docs/pii-protection">PII Protection</a> kept to put back in the results</li>
                       <li>The files you gave an agent, Studio or the Workflow Agent, and the files an agent made</li>
@@ -12039,7 +12039,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li>Training runs and the models you trained</li>
                       <li>What you published</li>
                     </ul>
-                    <p>A file you used in a run goes from My Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.</p>
+                    <p>A file you used in a run goes from Uploaded Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.</p>
 
                     <h3 id="data-retention-when">When It Happens</h3>
                     <p>The time counts from the end of the run:</p>
@@ -12074,7 +12074,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>Not before the turn that answers them, for an hour at most, so that your tools have time to finish</td>
                             </tr>
                             <tr>
-                              <td>The runs of your agents and of <a href="/docs/studio">Studio</a></td>
+                              <td>The runs of your agents, of <a href="/docs/studio">Studio</a> and of the <a href="/docs/workflow-agent">Workflow Agent</a></td>
                               <td>After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there</td>
                             </tr>
                             <tr>
@@ -12199,7 +12199,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                         </table>
                       </div>
                     </div>
-                    <p>A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without <code>earlier</code>. A rule doesn't delete an agent's memory or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log.</p>
+                    <p>A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without <code>earlier</code>. A rule doesn't delete an agent's memory, the files in its own <a href="/docs/agent-overview#disk-space">workspace</a> or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log. The values that <a href="/docs/pii-protection">PII Protection</a> hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.</p>
                     <p>The messages you send <a href="/docs/studio#post-studiomessagedeletesession">Studio</a> and the <a href="/docs/workflow-agent#post-studioworkflowmessagedeletesession">Workflow Agent</a> stay until you delete them.</p>
 
                     <h3 id="data-retention-who">Who Can Change Rules</h3>
@@ -12222,7 +12222,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <h2>Read a Result in Time</h2>
                     <p>With a short rule, read each result before it is deleted. These ways give you the whole result as soon as the run ends:</p>
                     <ul>
-                      <li><strong>Webhook</strong>: send a <a href="/docs/model-parameters#callback-url"><code>callbackUrl</code></a> with the run. Wiro sends the finished run to it and deletes nothing before that.</li>
+                      <li><strong>Webhook</strong>: send a <a href="/docs/model-parameters#callback-url"><code>callbackUrl</code></a> with the run. Wiro sends the finished run to it and deletes nothing before that. When all <a href="/docs/model-parameters#callback-url">3 tries</a> fail, the content still goes when its time is up, so choose a time that leaves you room to read it another way.</li>
                       <li><strong>Wait for the run</strong>: <a href="/docs/run-a-model#run-sync"><code>/sync</code></a> answers with the finished run, and the <a href="/docs/completions-api">LLM gateway</a> answers in the same request.</li>
                       <li><strong>WebSocket</strong>: the last event of a run, <a href="/docs/websocket"><code>task_postprocess_end</code></a>, carries its outputs.</li>
                       <li><strong>MCP</strong>: <code>run_model</code> and <code>wait_for_task</code> wait for the run and return its result (see <a href="/docs/wiro-mcp-server">Wiro MCP Server</a>).</li>
@@ -12322,6 +12322,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       </div>
                     </div>
                     <p>A turn that ended with tool calls waits for the turn that answers them, for an hour at most, so a tool-call round trip works under a short rule too.</p>
+                    <p>On <code>/v1/responses</code>, a response never stays longer than the response it continues, so a conversation there ends when its first response is deleted. With a time of <code>0</code>, right away, a response is not stored at all: it says <code>store: false</code>, also when the request asked for <code>store: true</code>.</p>
                     <p>To go on with a conversation under a short rule, keep its messages on your side and send them all with every turn: in <code>messages</code>, or in <code>input</code> on <code>/v1/responses</code>. Or choose a time that is longer than your conversations last.</p>
                   </section>
 
@@ -12379,7 +12380,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
     }
   ],
   "choices": [
-    { "keepseconds": 0, "label": "Right away" },
+    { "keepseconds": 0, "label": "right away" },
     { "keepseconds": 60, "label": "1 minute" },
     { "keepseconds": 300, "label": "5 minutes" },
     { "keepseconds": 3600, "label": "1 hour" },
@@ -12541,7 +12542,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
 }</code></pre>
 
                     <h3>Response</h3>
-                    <p><code>rule</code> is the rule as saved, shaped like a row of <code>/DataRetention/List</code>. <code>earlier.runs</code> is the number of earlier runs the change also covers: <code>0</code> without <code>earlier: true</code>.</p>
+                    <p><code>rule</code> is the rule as saved, shaped like a row of <code>/DataRetention/List</code>. <code>earlier.runs</code> is the number of earlier runs the change also covers: <code>0</code> without <code>earlier: true</code>. <code>earlier.capped</code> is <code>true</code> when there are more than that, because Wiro stops counting at that number.</p>
                     <pre><code class="language-json">{
   "result": true,
   "errors": [],
@@ -12556,7 +12557,8 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
     "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
   },
   "earlier": {
-    "runs": 0
+    "runs": 0,
+    "capped": false
   }
 }</code></pre>
 
@@ -12592,7 +12594,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>A <code>project</code> rule whose <code>target</code> is not a project id</td>
                             </tr>
                             <tr>
-                              <td><code>keepseconds must be a whole number of seconds from 0 to 315360000.</code></td>
+                              <td><code>keepseconds is how long a run's content is kept after the run ends, in whole seconds: 0 deletes it right away, 315360000 (10 years) is the most.</code></td>
                               <td><code>keepseconds</code> is missing, not a whole number, below <code>0</code> or above <code>315360000</code></td>
                             </tr>
                             <tr>
@@ -12664,7 +12666,8 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
     "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" }
   },
   "earlier": {
-    "runs": 1284
+    "runs": 1284,
+    "capped": false
   }
 }</code></pre>
                     <div class="docs-param-table">
@@ -12684,6 +12687,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>earlier.runs</code></td>
                               <td>How many runs the rule covers that have ended and still have their content. With <code>earlier: true</code>, <code>/DataRetention/Set</code> uses the rule for these runs too</td>
+                            </tr>
+                            <tr>
+                              <td><code>earlier.capped</code></td>
+                              <td><code>true</code> when there are more such runs than <code>earlier.runs</code>: Wiro stops counting at that number. <code>earlier: true</code> covers all of them</td>
                             </tr>
                           </tbody>
                         </table>

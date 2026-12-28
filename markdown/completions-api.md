@@ -2979,8 +2979,11 @@ Do not send `previousTaskToken` to `/v1/responses`. Direct Run clients use
 A stored response can be continued for up to 30 days by the same authenticated
 user, project, team, and model. A
 [Data Retention](/docs/data-retention#data-retention-conversations) rule that
-covers the request makes that shorter: each response is deleted when its own time
-is up, and a conversation can't go on once one of its responses is deleted.
+covers the request makes that shorter: a response is deleted when its time is up,
+and it never stays longer than the response it continues, so a conversation ends
+when its first response is deleted. With a time of `0`, right away, a response is
+not stored at all: it says `store: false`, also when the request asked for
+`store: true`.
 Expired, deleted, unstored, unavailable, or mismatched responses return
 `response_not_found`; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus
 requested output must fit the selected model's context window.
