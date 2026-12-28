@@ -84,11 +84,13 @@ So a rule can shorten what a wider rule allows, but never lengthen it. "5 minute
 
 ### Changing a Rule
 
-A run keeps the time it started with, and shows it as [`keepseconds`](#data-retention-fields). When you change the rules:
+A run gets its time when it starts. When you change the rules:
 
 - **A new rule or a shorter time** counts for the runs that start after it. To use it for your earlier runs too, send `earlier: true` with [`/DataRetention/Set`](#data-retention-set), or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. [`/DataRetention/Preview`](#data-retention-preview) counts these runs first.
 - **A longer time** counts at once, also for the runs whose content is still there.
 - **Removing a rule** keeps the content of the runs that were still waiting, unless another rule covers them.
+
+A run's [`keepseconds`](#data-retention-fields) follows these changes: it shows the time that counts now, and `null` when the rule was removed and its content stays.
 
 <a id="data-retention-providers"></a>
 
