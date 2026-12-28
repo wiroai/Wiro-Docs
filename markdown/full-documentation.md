@@ -893,7 +893,7 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
-| Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
+| Spend Limits and Model Access, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check` | Yes | No |
 | Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
 | Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 
@@ -1780,6 +1780,8 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 | `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
+
+> **Client and project codes.** In a team that keeps [client and project codes](/docs/spend-limits#codes), send one of them in the `x-wiro-code` header to say which client or project the run is for. The task returns it as `code`. A code the list doesn't have is refused with error code `90` before a task starts.
 
 > **URL inputs must be public too.** When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public `http(s)` address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see [Run Errors](/docs/error-reference#error-run).
 
@@ -6676,6 +6678,7 @@ Retrieves the current status and output of a task. You can query by either `task
     "modelslugowner": "wiro",
     "modelslugproject": "flux-2-dev",
     "surface": "api",
+    "code": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -6705,6 +6708,7 @@ Retrieves the current status and output of a task. You can query by either `task
 | `modelslugowner` | `string` | Model owner slug (e.g. `"google"`, `"wiro"`). |
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
 | `surface` | `string \| null` | The way the task came in, such as `"api"` (see [Surfaces](#task-surfaces)). `null` for an older task whose surface is not known for certain. |
+| `code` | `string \| null` | The [client or project code](/docs/spend-limits#codes) the work was for, from the `x-wiro-code` header of the call that started it. `null` when it had none. |
 | `outputs` | `array` | Output files (CDN URLs) or structured LLM content (`contenttype: "raw"`). Each file also has its `id`. |
 
 > **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
@@ -6757,6 +6761,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
     "modelslugowner": "google",
     "modelslugproject": "nano-banana-pro",
     "surface": "studio",
+    "code": "ACME-2026",
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -6770,7 +6775,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | `string` | How many tasks match, counting every page. |
-| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` included. |
+| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` and `code` included. |
 
 ### Errors
 
@@ -7128,6 +7133,7 @@ print(response.body);
     "modelslugowner": "wiro",
     "modelslugproject": "flux-2-dev",
     "surface": "api",
+    "code": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -11163,7 +11169,7 @@ View your overall balance, usage history, and billing details in the [Dashboard]
 
 ### Spend Limits
 
-To cap what you spend, set monthly or daily spend limits under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints: for the whole wallet, one API key, one team member, one way in such as the API or the LLM gateway, or one agent. Once a limit is reached, new work it covers is refused with error code `93`, and an alert email can warn you before that. See [Spend Limits](/docs/spend-limits).
+To cap what you spend, set monthly or daily spend limits under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints: for the whole wallet, one API key, one team member, a department of a team, one way in such as the API or the LLM gateway, or one agent. Once a limit is reached, new work it covers is refused with error code `93`, and an alert email can warn you before that. See [Spend Limits](/docs/spend-limits).
 
 ---
 
@@ -11697,7 +11703,7 @@ Future<void> main() async {
 
 # Spend Limits
 
-Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, one API key, a surface such as the LLM gateway, or one agent.
+Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, a department of a team, one API key, a surface such as the LLM gateway, or one agent.
 
 ## How Spend Limits Work
 
@@ -11713,11 +11719,23 @@ Each limit caps one scope of the wallet's spending:
 |-------|----------|--------------|
 | `account` | None | The whole wallet. In a team, the whole team's spending |
 | `member` | The member's `useruuid` from `/Team/Member/List` | One team member's spending in the team (team wallets only). A member's spending includes their dashboard runs in the team workspace and every run made with the API key of a team project they created |
+| `group` | The department's `guid`, its limit's own. Leave it out to make a new department | A department: some of a team's members, under a name, who share one monthly amount (team wallets only). See [Departments](#departments) |
 | `project` | The project's `id` from `/Project/List` | One API key: what is spent with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in (see Surfaces below) |
 | `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: all of its AI usage, both what its plan includes and what the balance pays, and its own model runs. Its plan payments count toward the wallet's other limits, not this one |
 
 A `project` limit covers everything its key starts, its saved-workflow runs included, while a `surface` limit does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
+
+### Departments
+
+A department is a spend limit with a name and people: some of a team's members share one monthly amount. To make one, send [`/SpendLimit/Set`](#spend-limit-set) the `scope` `group` with a `name`, its `members` and the amount.
+
+- It has spent what its members have spent in the team this month, each of them counted as a `member` limit counts one person. Someone who joins brings along what they spent earlier in the month, and someone who leaves takes theirs out of it.
+- Once it is used up, new work of each of its members is refused. The rest of the team goes on.
+- A person can be in more than one department and can have a member limit too. Each of those limits applies to their work.
+- An agent's AI usage belongs to no member, so it counts toward no department. The payment for an agent's plan counts toward the departments of the member who bought it.
+- Only active members of the team can join. Someone who has left the team stays in the department, with a `null` `label`, until you send `members` without them.
+- A team can have up to 100 departments with up to 1,000 people each, and no two with the same name.
 
 ### Surfaces
 
@@ -11740,7 +11758,7 @@ Studio, the Workflow Agent and workflows used to have no surface of their own. S
 
 ### Periods and Amounts
 
-A limit's `period` is `month` (the default), which resets on the 1st of each month at 00:00 UTC, or `day`, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit.
+A limit's `period` is `month` (the default), which resets on the 1st of each month at 00:00 UTC, or `day`, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit. A department has a monthly limit only.
 
 `amountusd` is the limit in USD, rounded to cents. Once rounded, it must be at least `0.01`. A limit counts everything spent in its current period, also what was spent before the limit was added, so a new limit below that amount is used up at once.
 
@@ -11748,9 +11766,9 @@ A limit's `period` is `month` (the default), which resets on the 1st of each mon
 
 Every charge to the wallet for usage counts: model runs, workflow runs, realtime sessions, Studio, the Workflow Agent, agent plans and upgrades, and the AI usage of an agent that the balance pays. Deposits are not spending.
 
-The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, your member limit in a team, the limit of the turn's project (the API key you sent the message with, or the workspace's [Studio project](/docs/studio#costs) for a message sent from wiro.ai) and the limit of the `studio` surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the `studio` and `workflow-agent` surfaces.
+The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, in a team your member limit and your departments' limits, the limit of the turn's project (the API key you sent the message with, or the workspace's [Studio project](/docs/studio#costs) for a message sent from wiro.ai) and the limit of the `studio` surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the `studio` and `workflow-agent` surfaces.
 
-An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the `agent` surface. Member and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.
+An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the `agent` surface. Member, department and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.
 
 ### When Limits Are Checked
 
@@ -11765,7 +11783,7 @@ When the price of the work is known before it starts, as for fixed-price models,
 
 Work that is already running finishes and is charged, with two exceptions. A realtime session ends after the turn that uses up a limit, the same way it ends when the balance runs out: its WebSocket clients get a `task_session_stopped` event with `reason` `spend_limit`, code `93` and the refusal `/Run` would give (see [Realtime Voice](/docs/realtime-voice-conversation#realtime-end-session)). An agent's voice call is a realtime session too and ends the same way: a web voice call then gets `session_end` with `reason` `spend_limit` (see [Web Voice in Your App](/docs/agent-chat-integration#server-browser-frames)), and a caller on the phone hears a short notice before the call ends. An agent pauses at its next model call when a limit that covers it is used up, even in the middle of a reply (see below).
 
-Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the `agent` surface, whichever way it was made, and in a team toward the limit of the member who bought the plan. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.
+Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the `agent` surface, whichever way it was made, and in a team toward the limits of the member who bought the plan and of their departments. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.
 
 ### Work in Progress
 
@@ -11807,6 +11825,7 @@ When the price of the work is known before it starts, the message says what is l
 | A personal account's `account` limit | `Your monthly spend limit` |
 | A team's `account` limit | `This team's monthly spend limit` |
 | `member` | `Your monthly spend limit in this team` |
+| `group` | `Your department's monthly spend limit` and the department's name in brackets, for example `Your department's monthly spend limit (Design)` |
 | `project` | `This API key's monthly spend limit` |
 | `surface` | `The monthly spend limit for` and the surface's label, for example `The monthly spend limit for the LLM gateway` or `The monthly spend limit for the Workflow Agent` |
 | `agent` | `This agent's monthly spend limit` |
@@ -11817,16 +11836,16 @@ When a limit that covers an agent is used up, the agent pauses: its own limit at
 
 ### Alert Emails
 
-A limit sends an alert email when spending reaches its `alertpct`: 50, 80 (the default) or 90 percent of the limit, or `null` for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. The emails link to the Spend Limits page of the workspace the limit belongs to.
+A limit sends an alert email when spending reaches its `alertpct`: 50, 80 (the default) or 90 percent of the limit, or `null` for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. So does changing who is in a department; giving it a new name does not. The emails link to the Spend Limits page of the workspace the limit belongs to.
 
-A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for.
+A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for. A department's limit emails the team's admins and the organization owner, not the department's members.
 
 ### Who Can Change Limits
 
 - **Personal account**: its owner
 - **Team**: a team admin or the organization owner. The person who created the team is one of its admins
 
-Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see [`/SpendLimit/Usage`](#spend-limit-usage)). A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
+Every team member can read the team's limits and spending with `/SpendLimit/List` and `/SpendLimit/Usage`. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see [`/SpendLimit/Usage`](#spend-limit-usage)). A member who is not an admin can't change any limit: not their own member limit or their department's, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the `/SpendLimit` endpoints are refused with HTTP `403`, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the `/SpendLimit` endpoints (see [Key Access](/docs/projects#key-access)).
 
 ### Changing Limits With the API
 
@@ -11836,6 +11855,36 @@ Every team member can read the team's limits and spending with `/SpendLimit/List
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
 `/SpendLimit/List` and `/SpendLimit/Preview` return the `workspace` they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.
+
+## Client and Project Codes
+
+A team can mark each piece of work with the client or project it is for, and see what each of them cost. The team's admins and its organization owner keep the list of codes, such as `ACME-2026`, on the [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) page or with `codes` on [`/Team/Update`](/docs/organizations-billing#team-update). A personal account has no codes.
+
+A call that starts paid work names its code in the `x-wiro-code` header:
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana-pro" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "x-wiro-code: ACME-2026" \
+  -H "Content-Type: application/json" \
+  -d '{ "prompt": "Square banner for a bakery weekend sale" }'
+```
+
+| Call | What counts on the code |
+|------|------|
+| [`/Run`](/docs/run-a-model) and its [`/sync`](/docs/run-a-model#run-sync) form | The run |
+| [`/Workflow/Run`](/docs/workflows#post-workflowrun) | Every step of the run, also after a resume |
+| [`/UserAgent/Message/Send`](/docs/agent-messaging#post-useragentmessagesend) | The turn's AI usage and the model runs the agent starts for it. The code is one of the agent's team |
+| [`/Studio/Message/Send`](/docs/studio#post-studiomessagesend) and `SendForm` | The turn and the models Studio runs for it |
+| [`/StudioWorkflow/Message/Send`](/docs/workflow-agent#post-studioworkflowmessagesend) and `SendForm` | The turn |
+
+- Capitals make no difference in the header, and answers spell a code as the list does.
+- A code the list doesn't have is refused with error code `90`, and so is any code in a workspace that has none: `ACME-2027 is not one of your team's client or project codes.` Nothing starts and nothing is charged.
+- Work started without the header has no code. A team can ask people for one each time they start work in the dashboard (`required`); calls with an API key are never refused for having none.
+- Scheduled Tasks, voice calls, and calls through the LLM gateway or the MCP server have no code.
+- What was spent on a code stays when the code is taken off the list.
+
+A task returns its code as `code` in [Task/Detail](/docs/tasks#task-detail), [Task/List](/docs/tasks#task-list) and the [webhook](/docs/model-parameters#callback-url), and a message in its `metadata.code`. To offer the list in your own app, call `/Wallet/List` with `{ "uuid": "me" }`: `workspace.settings.codes` in the answer holds `list` and `required`. What each code cost comes from [`/SpendLimit/Codes`](#spend-limit-codes).
 
 ## **POST** /SpendLimit/List
 
@@ -11889,6 +11938,26 @@ Returns the spend limits of the call's workspace, each with what has been spent 
       "spentusd": 120.5
     },
     {
+      "guid": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "scope": "group",
+      "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "targetlabel": "Design",
+      "members": [
+        { "useruuid": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61", "label": "Jane Doe", "spentusd": 120.5 },
+        { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe", "spentusd": 108.2 }
+      ],
+      "period": "month",
+      "amountusd": 300,
+      "alertpct": 80,
+      "periodstart": 1793491200,
+      "resetsat": 1796083200,
+      "createdat": 1794474300,
+      "updatedat": 1794474300,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" },
+      "spentusd": 228.7,
+      "heldusd": 3.5
+    },
+    {
       "guid": "15be7fb3-c602-4ff1-a3f1-3afaa3996974",
       "scope": "project",
       "target": "48211",
@@ -11916,9 +11985,10 @@ Returns the spend limits of the call's workspace, each with what has been spent 
 | `caller.projectid` | The project id of the API key the call used, or `null` without a key |
 | `caller.keyaccess` | The [Key Access](/docs/projects#key-access) of the API key the call used: `full` or `run`; `null` for a signed-in call without a key |
 | `limits[].guid` | The limit's guid, for `/SpendLimit/Remove` |
-| `limits[].scope` | `account`, `member`, `project`, `surface` or `agent` |
-| `limits[].target` | The member's `useruuid`, the project id, the surface or the agent's guid; `""` for `account` |
-| `limits[].targetlabel` | The member's name, the project's name, the agent's title or the surface's label; `null` for `account` |
+| `limits[].scope` | `account`, `member`, `group`, `project`, `surface` or `agent` |
+| `limits[].target` | The member's `useruuid`, the department's guid (its limit's own), the project id, the surface or the agent's guid; `""` for `account` |
+| `limits[].targetlabel` | The member's name, the department's name, the project's name, the agent's title or the surface's label; `null` for `account` |
+| `limits[].members` | Only on a department: its people, each with `useruuid`, `label` (their name, or `null` once they have left the team) and `spentusd`, what they have spent in the current period |
 | `limits[].period` | `month` or `day` |
 | `limits[].amountusd` | The limit in USD |
 | `limits[].alertpct` | `50`, `80` or `90`, or `null` for no alert email |
@@ -11931,15 +12001,17 @@ Returns the spend limits of the call's workspace, each with what has been spent 
 
 ## **POST** /SpendLimit/Set
 
-Adds a spend limit to the call's workspace, or changes the existing limit with the same `scope`, `target` and `period`. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see [Who Can Change Limits](#who-can-change-limits)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to [`/SpendLimit/Preview`](#spend-limit-preview).
+Adds a spend limit to the call's workspace, or changes the existing limit with the same `scope`, `target` and `period`. For a department, `target` names the one to change, and a call without it makes a new one. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see [Who Can Change Limits](#who-can-change-limits)), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to [`/SpendLimit/Preview`](#spend-limit-preview).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
-| `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
-| `period` | string | No | `"month"` or `"day"`. Default: `"month"` |
+| `scope` | string | Yes | `"account"`, `"member"`, `"group"`, `"project"`, `"surface"` or `"agent"`. See [Spend Limits](#how-spend-limits-work) |
+| `target` | string | For every scope but `account` and `group` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid; for `group`, the guid of the department to change. Leave it out for `account`, and to make a new department |
+| `period` | string | No | `"month"` or `"day"`. Default: `"month"`, the only one for `group` |
 | `amountusd` | number | Yes | The limit in USD, rounded to cents. Once rounded, it must be at least `0.01` |
 | `alertpct` | number | No | When the alert email goes out: `50`, `80` or `90` percent of the limit, or `null` for no alert email. Default: `80` |
+| `name` | string | To make a department | Only for `group`: the department's name, up to 60 characters. Left out of a change, the name stays |
+| `members` | array | To make a department | Only for `group`: the `useruuid` of each of its people. The list replaces the one before, so send everyone who stays. Left out of a change, the members stay |
 
 ### Examples
 
@@ -11976,6 +12048,31 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 }
 ```
 
+**Give two members of the team $300 a month to share, as the department Design:**
+
+```json
+{
+  "scope": "group",
+  "name": "Design",
+  "members": [
+    "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61",
+    "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+  ],
+  "amountusd": 300
+}
+```
+
+**Take one of them out again, and keep the name and the amount:**
+
+```json
+{
+  "scope": "group",
+  "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+  "members": ["3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61"],
+  "amountusd": 300
+}
+```
+
 `limit` is the limit as saved, shaped like a row of `/SpendLimit/List`:
 
 ```json
@@ -12005,21 +12102,34 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 
 | Error | Cause |
 |-------|-------|
-| `scope must be one of account, member, project, surface, agent.` | `scope` is missing or not one of the five scopes |
+| `scope must be one of account, member, project, surface, agent, group.` | `scope` is missing or not one of the six scopes |
 | `Member limits exist only in a team workspace.` | A `member` limit in a personal account |
+| `Departments exist only in a team workspace.` | A `group` limit in a personal account |
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` limit |
 | `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` limit with another `target` |
 | `target must be a project id.` | A `project` limit whose `target` is not a project id |
+| `target must be a department's guid.` | A `group` limit whose `target` is not a guid |
 | `period must be month or day.` | Another `period` |
+| `A department's limit is by the month.` | A `group` limit with `period` `day` |
 | `amountusd must be a positive number.` | `amountusd` is missing, zero or negative |
 | `amountusd is too large.` | `amountusd` is over 10,000,000 |
 | `amountusd must be at least 0.01.` | `amountusd` is above zero but rounds to less than one cent |
 | `alertpct must be 50, 80 or 90, or null for no alert.` | Another `alertpct` |
+| `name is required for a department.` | A new department has no `name`, or `name` is empty |
+| `name can have at most 60 characters.` | A longer `name` |
+| `members is required for a department.` | A new department has no `members` |
+| `members must be a list of people's uuids.` | `members` is not a list of uuids |
+| `A department needs at least one member.` | `members` is an empty list |
+| `A department can have at most 1000 members.` | `members` names more than 1,000 people |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this limit.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this limit.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
 | `That person is not an active member of this team.` | A `member` limit for someone who is not an active member of the team |
+| `That department is not in this workspace.` | The `target` of a `group` limit is not a department of the team |
+| `This team already has a department called Design.` | Another department of the team has this `name`, in capitals or not |
+| `Only active members of this team can join a department.` | `members` adds someone who is not an active member of the team |
+| `A team can have at most 100 departments.` | A new department in a team that already has 100 |
 | `That API key's project is not in this workspace.` | A `project` limit for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` limit for an agent of another workspace |
 | `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and Model Access rules have been changed 60 times in the last hour |
@@ -12091,14 +12201,14 @@ Shows what `/SpendLimit/Set` would do, and changes nothing. It takes the same bo
 |-------|-------------|
 | `preview` | Always `true`: nothing was changed |
 | `workspace` | The workspace the change would be made in, as in `/SpendLimit/List`: `type`, `teamguid` and `canmanage`, which is always `true` here |
-| `limit` | The limit as `/SpendLimit/Set` would save it, shaped like a row of `/SpendLimit/List`, with what has been spent in its current period. Its `guid` and `createdat` are those of the limit it would replace, or `null` for a new limit, and its `updatedat` and `updatedby` are `null` |
+| `limit` | The limit as `/SpendLimit/Set` would save it, shaped like a row of `/SpendLimit/List`, with what has been spent in its current period. Its `guid` and `createdat` are those of the limit it would replace, or `null` for a new limit, and its `updatedat` and `updatedby` are `null`. A new department's `target` is `""` |
 | `existing` | The current limit with the same `scope`, `target` and `period`, which the change would replace, or `null` when there is none |
 
 When `limit.spentusd` is already at or above the new amount, the limit is used up as soon as it is saved. The errors are those of `/SpendLimit/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
 
 ## **POST** /SpendLimit/Remove
 
-Removes a spend limit from the call's workspace. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
+Removes a spend limit from the call's workspace. Removing a department's limit deletes the department, and its people stay in the team. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -12245,9 +12355,50 @@ With `breakdown: true` the answer also says where the period's spending went, by
 
 An agent plan's automatic renewal counts in `totalusd`, in the `agent` row of `usage.surfaces` and, in a team, in the row of the member who bought the plan, but in no row of `usage.projects` or `usage.agents`, so those rows can add up to less than `totalusd`. An agent's row counts what its own limit counts, so it also holds the AI usage its plan covered, which is not in `totalusd`: the plan payment already is.
 
-For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
+What a department has spent, with each of its people, is on its row in [`/SpendLimit/List`](#spend-limit-list). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
 `/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
+
+## **POST** /SpendLimit/Codes
+
+Returns what the team spent on each of its [client and project codes](#codes) in a range of days, the most first: model runs, workflows, Studio, the Workflow Agent, what agents cost for messages sent with a code, and the chats in Wiro's own apps that have one. A team admin and the organization owner read the whole team's, everyone else their own by sending their uuid as `member`. Work without a code isn't in the answer, and a personal account gets an empty list.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `from` | string | No | The first day, in UTC, such as `"2026-12-01"`. Default: the first day of this month |
+| `to` | string | No | The last day, included. Default: today |
+| `member` | string | No | A team member's uuid: only what that person's work cost. A member can read their own; another member's needs a team admin or the organization owner |
+| `daily` | boolean | No | `true` gives a row for each day, person and code, in the order of the days, up to 31 days in one answer. Default: `false` |
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "codes": [
+    { "code": "ACME-2026", "name": "Acme website", "runs": 214, "spentusd": 86.42 },
+    { "code": "NORTH-7", "name": "North campaign", "runs": 31, "spentusd": 9.15 }
+  ],
+  "next": null
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `codes[].code`, `codes[].name` | The code and its name. `name` is `null` once the code is off the list |
+| `codes[].runs` | How many model runs there were, plus the replies of Studio, the Workflow Agent and agents that used AI |
+| `codes[].spentusd` | What they cost, in USD. An agent's AI usage counts here at its price, also when the agent's plan covered it |
+| `codes[].day`, `codes[].useruuid`, `codes[].label` | With `daily`: the day, and the person whose work it was, with their name. `label` is `null` for someone no longer in the team |
+| `next` | With `daily`: the day to send as `from` to read on, or `null` when that was all |
+
+| Error | When |
+|-------|------|
+| `from and to must be days, like 2026-12-28.` | `from` or `to` is not a day |
+| `to must not be before from.` | The days are the wrong way round |
+| `Only a team admin or the organization owner can see what the whole team spent. Send your own uuid as member to see yours.` | A member who is not a team admin left `member` out |
+| `Only a team admin or the organization owner can see where another member's spending went.` | `member` names someone else and the caller is not a team admin or the organization owner |
+| `member must be a person's uuid.` | `member` is not a uuid |
 
 ---
 
@@ -12263,7 +12414,7 @@ Manage rules in the dashboard under [Controls > Model Access](https://wiro.ai/pa
 
 ### What a Rule Covers
 
-Each rule covers one scope of the wallet's work, the same scopes as [spend limits](/docs/spend-limits). A scope and target can have one rule:
+Each rule covers one scope of the wallet's work, the same scopes as [spend limits](/docs/spend-limits), departments aside. A scope and target can have one rule:
 
 | Scope | `target` | What it covers |
 |-------|----------|----------------|
@@ -12866,6 +13017,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 |------|----------|-------------|
 | `0` | General | Server-side errors, and refusals that have no code of their own, such as validation errors on endpoints other than Run |
 | `1` | Not Found / Client | Resource not found or not accessible |
+| `90` | Client or Project Code | The `x-wiro-code` header names no code of the team's list, or the team asks for a code. See [Client and Project Codes](/docs/spend-limits#codes) |
 | `92` | Model Access | A Model Access rule of the workspace blocks the model. See [Model Access](/docs/model-access) |
 | `93` | Spend Limit | A spend limit of the workspace is reached. See [Spend Limits](/docs/spend-limits) |
 | `96` | Concurrency Limit | Too many concurrent tasks for your balance, or runs you cancelled are still finishing. See [Concurrency Limits](/docs/concurrency-limits) |
@@ -12957,6 +13109,7 @@ These errors are returned by the `POST /Run/{owner}/{model}` endpoint.
 | Insufficient balance | `97` | "Insufficient balance", or "Insufficient balance: this run needs at least $1.20 and your balance for this model is $1.00. Add funds to start it." | [Add funds](https://wiro.ai/panel/billing): the balance must cover the least the run can cost, and at least $0.50 (or $10 for training models). See [Before a Run Starts](/docs/pricing#pricing-before-a-run) |
 | Model blocked | `92` | "This API key can only use selected models, and openai/gpt-6-2-astra is not one of them. Model Access rules decide which models can run." | Run a model the rules allow, or ask someone who manages the rule to change it under [Controls > Model Access](https://wiro.ai/panel/controls/model-access). The message names the rule. See [Model Access](/docs/model-access) |
 | Spend limit reached | `93` | "This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC." | Wait for the limit to reset, or have someone who manages it raise it under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits). The message names the limit. See [Spend Limits](/docs/spend-limits) |
+| Unknown client or project code | `90` | "ACME-2027 is not one of your team's client or project codes." | Send a code of the team's list in `x-wiro-code`, or leave the header out. See [Client and Project Codes](/docs/spend-limits#codes) |
 | Concurrent task limit | `96` | "You have reached your concurrent task limit. With your current balance of ${balance}, you can run up to {maxConcurrent} tasks at the same time. Add funds to increase your limit." | Wait for a task to finish, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
 | Cancelled runs still finishing | `96` | "Runs you cancelled are still finishing and will be charged about ${held} when they end. Your balance is ${balance}. Start a new run once they have ended, or add funds." | Wait until those runs end, or [add funds](https://wiro.ai/panel/billing). See [Concurrency Limits](/docs/concurrency-limits) |
 | Sign in required | `98` | "sign in to run this model" | Model requires a registered account |
@@ -13044,6 +13197,9 @@ const data = await response.json();
 if (!data.result) {
   const error = data.errors[0];
   switch (error.code) {
+    case 90:
+      console.log('Unknown client or project code: send one of the team list');
+      break;
     case 92:
       console.log('Model blocked by a Model Access rule: run a model the rules allow');
       break;
@@ -13077,6 +13233,7 @@ if (!data.result) {
 | `0` (HTTP `403`, Key Access) | No | Use a key with the access the call needs, or have a signed-in owner or admin change the project's Key Access |
 | `0` (HTTP `403`, team key) | No | Use a personal project's key, or sign in: a team project's key can't call endpoints that act on a user's own account |
 | `1` | No | Resource not found: check model slug or task token |
+| `90` | No | Send a code of the team's list, or leave the `x-wiro-code` header out |
 | `92` | No | Run a model the rules allow, or ask someone who manages the rule to change it |
 | `93` | No | Wait until the limit resets or someone who manages it raises it |
 | `96` | Yes | Wait for a running task to complete, then retry |
@@ -14398,12 +14555,12 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 
 | Tool | What it does |
 |------|-------------|
-| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
+| `get_controls` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent |
 | `check_model_access` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged |
-| `manage_spend_limit` | Set or remove a spend limit, after your confirmation |
+| `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
 
-The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
+The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
 ### Account and guides
 
@@ -14696,6 +14853,17 @@ whole team (`scope: "account"`). Nothing changes yet: it shows you the change
 summary, with what was already spent this month, and saves the limit with
 `confirm: true` once you agree.
 
+### Give a department a shared budget
+
+> "Give Jane and John $300 a month to share, as the department Design"
+
+The assistant finds the two in the team with `get_controls`, then calls
+`manage_spend_limit` to make the [department](/docs/spend-limits#departments)
+(`scope: "group"`, `group: "Design"`, with both in `add_members`). It shows you
+the change summary and makes the department with `confirm: true` once you agree.
+Later you can ask it to put someone in, take someone out, or change the name or
+the amount.
+
 ### Find out why a model is blocked
 
 > "Why can't I run this video model here?"
@@ -14940,8 +15108,8 @@ Returns relevant documentation sections matching your query.
 team, and shows that wallet's balance. It is also the call that proves the
 connection works, since model search, schema reads and `search_docs` answer
 without credentials. Without arguments it reads the balance and the
-workspace's spend limits, each with what it has used this period and whether it
-is used up. A used-up limit refuses new work with error code `93` even when the
+workspace's spend limits, departments included, each with what it has used this
+period and whether it is used up. A used-up limit refuses new work with error code `93` even when the
 wallet has money. With
 `recent_transactions` (1 to 50) it also lists that many of the wallet's latest
 transactions, newest first, as the Transactions page of the Wiro dashboard
@@ -15085,21 +15253,29 @@ created. The API behind it is
 
 A limit or a rule is for one scope: `account`, `member` (a team member, by
 e-mail or user uuid), `project` (an API key, by its project's id or name; left
-out, the key of this connection), `surface` or `agent` (by guid or name). See
-[Spend Limits](/docs/spend-limits) and [Model Access](/docs/model-access) for
-the API behind these tools.
+out, the key of this connection), `surface` or `agent` (by guid or name). A
+limit can also be a department's: `group` (some of a team's members, by the
+department's name or guid). See [Spend Limits](/docs/spend-limits) and
+[Model Access](/docs/model-access) for the API behind these tools.
 
 | Tool | Main arguments |
 |------|----------------|
 | `get_controls` | `usage` (`month` or `day`: also that period's spending by surface, member, API key and agent) |
 | `check_model_access` | `model` (`owner/slug` or id), `member`, `project`, `surface`, `agent` |
-| `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), `limit_guid` (to remove), `confirm` |
+| `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
 
 Called without `confirm`, the two manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
 `confirm: true`, as its `nextAction` shows. `update` keeps the entries of a
 rule that you don't name, and `replace` writes the whole rule again.
+
+`set` with a `group` the team doesn't have makes a new department, which needs
+`amount_usd` and `add_members`. With one it has, `set` changes only what you
+give, so the amount, the name and the people you leave out stay. `remove`
+deletes the department, and its people stay in the team. In their structured
+output, `get_controls` and `get_account` list departments under `departments`,
+apart from the other limits.
 
 ## FAQ
 
@@ -15387,13 +15563,13 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
 
 | Tool | API Endpoint | What it does |
 |------|-------------|-------------|
-| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
+| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
-| `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit. It shows a change summary first and changes nothing until you confirm. |
+| `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides
@@ -16423,6 +16599,7 @@ Starts a run and answers at once with its token.
 - An unknown input key is refused with `Unknown input field(s): <keys>. Check your workflow's Start Node schema for valid field names.`, and a Start field that a step needs and that has no value is refused with `A required input value is missing: <key>.`
 - Missing inputs and broken references are all returned at once, and nothing is charged for a refused run.
 - File inputs are fetched from public http(s) URLs, up to about 100 MB each.
+- In a team that keeps [client and project codes](/docs/spend-limits#codes), an `x-wiro-code` header says which client or project the run is for. Every step's task carries the code, and a resumed run keeps it.
 
 ## **POST** /Workflow/RunDetail
 
@@ -16599,6 +16776,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 | `This workflow cannot be cloned` | 0 | Clone of a workflow that is not listed in the gallery. |
 | `Unknown input field(s): <keys>. Check your workflow's Start Node schema for valid field names.` | 0 | Run with an input key the workflow does not have. |
 | `A required input value is missing: <key>.` | 0 | Run without a value for a Start field a step needs. |
+| `ACME-2027 is not one of your team's client or project codes.` | 90 | Run with an `x-wiro-code` header that names no code of the team (see [Client and Project Codes](/docs/spend-limits#codes)). |
 | `Workflows cannot include train tools as they take days to complete` | 0 | A step uses a training model. |
 | `Insufficient balance: this workflow needs at least $…` | 97 | The wallet holds less than the model steps that will run can cost at the least, each counted as at least $0.50. |
 | `You have reached your concurrent task limit...` | 96 | See [Concurrency Limits](/docs/concurrency-limits). |
@@ -16958,7 +17136,7 @@ A session is one conversation with its own memory. `sessionkey` names it, and `"
 - **$10 to start a turn.** Send and SendForm need at least $10 spendable in the wallet of the key's workspace. Below that, the message is refused with code `97` (`Insufficient balance`), with `walletUsd` and `minTopup` in the response, and nothing is charged.
 - **Project.** A call with an API key runs on that key's project. Messages sent from wiro.ai run on the workspace's Studio project, which the Workflow Agent shares with [Studio](/docs/studio#costs): the first Studio or Workflow Agent message from wiro.ai creates it, or uses the workspace's existing project named "Studio". [StudioWorkflow/Status](#post-studioworkflowstatus) shows it, and [Studio/ProjectSet](/docs/studio#post-studioprojectset) changes it.
 - **Chat.** Each turn is charged after it ends for the tokens it used, at the chat model's rates in [StudioWorkflow/Status](#post-studioworkflowstatus) (cents per 1M tokens), on the turn's project and the `workflow-agent` surface. The reply's `tokencost` shows the charge in cents: `tokencost / 100` is the amount in USD.
-- **Spend limits and Model Access.** The chat counts toward your workspace's [spend limits](/docs/spend-limits), and its chat model follows your [Model Access](/docs/model-access) rules: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the `workflow-agent` [surface](/docs/tasks#task-surfaces). A message whose chat model a rule blocks is refused with code `92` before anything runs.
+- **Spend limits and Model Access.** The chat counts toward your workspace's [spend limits](/docs/spend-limits), and its chat model follows your [Model Access](/docs/model-access) rules: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the `workflow-agent` [surface](/docs/tasks#task-surfaces). A message whose chat model a rule blocks is refused with code `92` before anything runs. In a team, the chat also counts toward the spend limits of your [departments](/docs/spend-limits#departments).
 - The agent only reads the catalog, so its turns start no model runs. Saving a proposal is free, and running the saved workflow is billed like any [workflow run](/docs/workflows#costs).
 - [StudioWorkflow/Transactions](#post-studioworkflowtransactions) lists the charges.
 
@@ -16978,6 +17156,8 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `sessionkey` | string | No | The session. Defaults to `"default"`, the project's main session. |
 | `model` | string | No | The chat model for this turn: a slug whose `selectable` is `true` in [StudioWorkflow/Status](#post-studioworkflowstatus). Leave it out to use the default chat model, `agentModel.chatModel`. A chat model your [Model Access](/docs/model-access) rules block is refused with code `92`, the default included. |
 | `workflowContext` | object | No | A workflow for the agent to edit, at most 40 KB of JSON. See [Editing a workflow](#editing-a-workflow). |
+
+In a team that keeps [client and project codes](/docs/spend-limits#codes), an `x-wiro-code` header says which client or project the message is for. The turn counts on that code.
 
 ### Response
 
@@ -17131,6 +17311,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array. 
 | `Insufficient balance` | 97 | Send or SendForm with less than $10 spendable. The response adds `walletUsd` and `minTopup`. |
 | A spend limit refusal, such as `Your monthly spend limit is reached ($100.40 of $100.00). It resets on December 1, 2026 at 00:00 UTC.` | 93 | Send or SendForm while a [spend limit](/docs/spend-limits) that covers the message is used up. Nothing is charged. |
 | A Model Access refusal, such as `This team can't use openai/gpt-5-6-terra. Model Access rules decide which models can run.` | 92 | Send or SendForm when a [Model Access](/docs/model-access) rule that covers the message blocks its chat model: the `model` it names, or the default chat model when it names none. It is checked before the balance and the spend limits. Nothing is sent or charged. |
+| `ACME-2027 is not one of your team's client or project codes.` | 90 | Send or SendForm with an `x-wiro-code` header that names no code of the team (see [Client and Project Codes](/docs/spend-limits#codes)). Nothing is sent or charged. |
 | `Request parameter [message] required` | 0 | No message, and no file on SendForm. |
 | `message exceeds the 16KB limit.` | 0 | The message is longer than 16 KB. |
 | `sessionkey has invalid format` | 0 | A session name with other characters, `:cron:`, or more than 100 characters. |
@@ -17311,7 +17492,7 @@ A session is one conversation with its own memory. `sessionkey` names it, and `"
 - **Project.** Studio works on a project of the workspace. A call with an API key runs on that key's project. Work sent from wiro.ai runs on the workspace's Studio project: one for a personal workspace and one for each team, shared by Studio and the [Workflow Agent](/docs/workflow-agent). The first Studio or Workflow Agent message sent from wiro.ai in a workspace that has none creates a project named "Studio" there, or uses the workspace's existing project of that name. It is a normal project: like any project you create, it gets an API key, and you get the email that comes with a new key. [Studio/Status](#post-studiostatus) shows it, and [Studio/ProjectSet](#post-studioprojectset) changes it.
 - **Chat.** Each turn is charged for the tokens it used, at the chat model's rates in [Studio/Status](#post-studiostatus) (cents per 1M tokens), on the turn's project and the `studio` surface. The reply shows the chat charge in `tokencost`, in cents: `tokencost / 100` is the amount in USD.
 - **Model runs.** The models Studio runs for you are your own tasks, on the turn's project: [Task/List](/docs/tasks#task-list) and [Task/Detail](/docs/tasks#task-detail) return them with `surface` `studio`, and [Studio/Tasks](#post-studiotasks) lists them too. Each is charged like any model run when it finishes: at the model's price when it succeeds, and not at all when it fails or is cancelled. Studio/Tasks shows each run's `totalcost`, its list price, and `chargedcost`, what your wallet paid. The runs Studio made before its runs became your own tasks are not your tasks: Studio/Tasks still lists them, but Task/List does not show them and Task/Detail does not find them.
-- **Spend limits and Model Access.** The models Studio runs for you follow your workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules, the same as the runs you start yourself: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the `studio` [surface](/docs/tasks#task-surfaces). So does the chat: what it costs counts toward spend limits, and a message whose chat model a Model Access rule blocks is refused with code `92` before anything runs.
+- **Spend limits and Model Access.** The models Studio runs for you follow your workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules, the same as the runs you start yourself: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the `studio` [surface](/docs/tasks#task-surfaces). So does the chat: what it costs counts toward spend limits, and a message whose chat model a Model Access rule blocks is refused with code `92` before anything runs. In a team, the runs and the chat also count toward the spend limits of your [departments](/docs/spend-limits#departments).
 - **Concurrency limit.** The models Studio runs for you count toward your workspace's [concurrency limit](/docs/concurrency-limits), like the runs you start yourself: while its balance is $250 or less, one unfinished task for each full $10 of balance, never less than 1, so one at a time below $20. Studio can't start a model while your unfinished tasks fill that limit, and while Studio's runs are unfinished, your own runs over it are refused with code `96`.
 - Chat charges are made within about a minute of the turn ending, and model runs are charged when they finish, like any model run. Both appear in the wallet's transactions, and [Studio/Transactions](#post-studiotransactions) lists the chat charges.
 
@@ -17475,6 +17656,8 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `model` | string | No | The chat model for this turn: a slug whose `selectable` is `true` in [Studio/Status](#post-studiostatus). Leave it out to use Studio's default chat model, `agentModel.chatModel`. A chat model your [Model Access](/docs/model-access) rules block is refused with code `92`, the default included. Use the same `model` on every turn of a session; when it differs from the previous turn, the response includes `modelChangeMarker`, as in [Agent Messaging](/docs/agent-messaging). |
 
 To attach files, use [Message/SendForm](#post-studiomessagesendform).
+
+In a team that keeps [client and project codes](/docs/spend-limits#codes), an `x-wiro-code` header says which client or project the message is for. The turn and the models Studio runs for it count on that code.
 
 ### Response
 
@@ -17772,6 +17955,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 | `Insufficient balance` | 97 | Send or SendForm with less than $10 spendable. The response adds `walletUsd` and `minTopup`. |
 | A spend limit refusal, such as `Your monthly spend limit is reached ($100.40 of $100.00). It resets on December 1, 2026 at 00:00 UTC.` | 93 | Send or SendForm while a [spend limit](/docs/spend-limits) that covers the message is used up. Nothing is charged. |
 | A Model Access refusal, such as `This team can't use openai/gpt-5-6-terra. Model Access rules decide which models can run.` | 92 | Send or SendForm when a [Model Access](/docs/model-access) rule that covers the message blocks its chat model: the `model` it names, or the default chat model when it names none. It is checked before the balance and the spend limits. Nothing is sent or charged. |
+| `ACME-2027 is not one of your team's client or project codes.` | 90 | Send or SendForm with an `x-wiro-code` header that names no code of the team (see [Client and Project Codes](/docs/spend-limits#codes)). Nothing is sent or charged. |
 | `Request parameter [message] required` | 0 | Send without a message, or SendForm with neither a message nor a file. |
 | `Invalid model: <model> is not in the selectable model allowlist.` | 0 | `model` is not one of the chat models Studio offers. A model your Model Access rules block gets code `92` instead. |
 | `A Studio session name may contain only letters, digits, ".", "_", ":" and "-", at most 128 characters, and cannot end in "-r" followed by a number. Nothing was sent or charged.` | 0 | Send or SendForm with a session name outside that rule. |
@@ -18170,7 +18354,7 @@ Add at least `neededusd` to the balance, then send the same call again.
 
 What pays a plan is the balance's deposits and store revenue, and its coupon credit that isn't limited to certain models: a coupon for certain models pays no plan. The same rule holds for `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier`, `RenewSubscription` and the automatic renewal, and the balance a code `97` message names is that amount. A team agent's plan counts the team's balance and coupons. The agent's AI usage past its plan counts the same: deposits, store revenue and coupon credit that isn't limited to certain models (see [`usage.balanceusd`](#usage-object)).
 
-Every plan payment also counts on [Spend Limits](/docs/spend-limits): the account's or team's limit and the `agent` surface's, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` and `RenewSubscription` are refused with code `93` and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.
+Every plan payment also counts on [Spend Limits](/docs/spend-limits): the account's or team's limit, the `agent` surface's and, in a team, those of the member who bought the plan and of their departments, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` and `RenewSubscription` are refused with code `93` and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.
 
 A plan that was paid by card before agent plans moved to the balance keeps its current period as paid. Until that period ends, its `subscription` reads `provider: "stripe"` with `nextprovider: "prepaid"`, and a move to a higher plan is paid from the balance. At the end of the period the plan switches to the balance (`provider: "prepaid"`) and renews from it like every other plan: when the balance can't pay the renewal, it gets up to one day to add funds before it ends. A card plan whose period ends within 7 days of the email announcing its move to the balance renews once more by card; until it switches, its `subscription` reads `provider: "stripe"` with `nextprovider: null`. The switch itself charges and refunds nothing. Such a plan can also be cancelled with [`CancelSubscription`](#post-useragentcancelsubscription): it then ends at the end of its period instead of switching.
 
@@ -18254,13 +18438,13 @@ Every deployed agent instance has a numeric status that reflects its current sta
 
 Most changes reach a **running** agent (status `4`) live: it keeps running, a reply it is writing goes on, and it uses the change from its next message. The rest restart it: the agent is moved to **Stopping** (status `1`) and flagged to restart, Wiro queues it again once it has fully stopped, and it loads the change as it starts, in a minute or two. Either way, you never stop and start the agent yourself.
 
-These reach a running agent live when they change something: the connector calls `ConnectorConnect`, `ConnectorSetAccounts`, `ConnectorDisconnect` and `ConnectorSetPermissions`, and a connector's sign-in when it comes back (see [Agent Connectors](/docs/agent-connectors#live-changes-and-restarts)), `SkillsApply` and `SkillToggle` (except for the Skills `util-voice-receptionist`, `util-twilio-channel`, `util-web-channel` and `util-newsletter-compose`), `CustomSkillUpsert` (a new custom skill or scheduled task, its text, description, `interval` or `enabled` state, `cs-approval-policy` included), `CustomSkillRename`, `CustomSkillDelete`, `CustomSkillRevert`, `Update` with a changed `title`, and a setup card applied from chat that makes one of these changes (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)).
+These reach a running agent live when they change something: the connector calls `ConnectorConnect`, `ConnectorSetAccounts`, `ConnectorDisconnect` and `ConnectorSetPermissions`, and a connector's sign-in when it comes back (see [Agent Connectors](/docs/agent-connectors#live-changes-and-restarts)), `SkillsApply` and `SkillToggle` (except for the Skills `util-voice-receptionist`, `util-twilio-channel`, `util-web-channel` and `util-newsletter-compose`), `CustomSkillUpsert` (a new custom skill or scheduled task, its text, description, `interval` or `enabled` state, `cs-approval-policy` included), `CustomSkillRename`, `CustomSkillDelete`, `CustomSkillRevert`, `Update` with a changed `title`, `UpdateSettings` with a changed [Allowed Sites](#allowed-sites) rule, and a setup card applied from chat that makes one of these changes (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)).
 
 These restart a starting or running agent when they change something: `CredentialUpsert`, `CredentialFileUpload`, `CredentialProjectBind` (when the project changes), `UpdateSettings` (a new time zone, Chat Mode, model, slash-command list or Wiro API path list, or turning `chatsetup` on or off), `Update` with a body that names no field, which is how you ask for a restart, turning one of the four Skills above on or off, and a setup card that sets the time zone. [`ResetBrowser`](#post-useragentresetbrowser) restarts a starting or running agent every time: the browser is reset as the agent starts again.
 
 The answer says which happened: `live: true` (`restart: "live"` on the connector calls) when the running agent got the change with no restart, and `restarting: true` (`restart: "scheduled"`) when it restarts. A live change that can't be applied in full restarts the agent instead, by itself. A change saved while the agent is still stopping or queued for a restart loads with that restart. One saved while it is starting reaches it once it runs: live, with no second restart, or with one more restart when the change needs one; its answer reads `restarting: true`. The agent's activity log records each one: `AGENT_CHANGE_APPLIED` for a change it got with no restart, and `AGENT_CHANGE_RESTARTED` when it restarted to load one (see [Who-did-what rows](/docs/agent-logs#who-did-what-rows)).
 
-These never restart a running agent: a plan change, a renewal or a cancellation, moving `chatsetup` between `"all"` and `"webchat"`, a `screen` or `pii` change through `UpdateSettings`, and a description, categories or cover edit through `Update`.
+These never restart a running agent: a plan change, a renewal or a cancellation, moving `chatsetup` between `"all"` and `"webchat"`, a `screen`, `pii` or `records` change through `UpdateSettings`, and a description, categories or cover edit through `Update`.
 
 ## Screen and Take Control
 
@@ -18456,6 +18640,52 @@ The agent's browser keeps every sign-in made there, by the agent's chats and by 
 The agent's owner or a team admin resets it with **Reset Browser** in the **Browser** row of the agent's **Settings** tab, under **Screen**, or with [`ResetBrowser`](#post-useragentresetbrowser). The button works while the agent is starting or running; otherwise the row says "Start the agent to reset its browser." The panel asks first: "Reset this agent's browser?", followed by "The browser is signed out of every site, and its history and saved site data are cleared. The agent restarts. Connectors stay connected." Press **Reset Browser** there to go ahead. The panel then shows "Browser reset. Agent restarting…", and the agent runs again in a minute or two. Each reset adds an `AGENT_BROWSER_RESET` row, `Agent browser reset`, to the agent's activity log, with who did it.
 
 **Getting Take Control back.** A reset is how an agent that was in a team gets [Take Control](#take-control) back. Reset its browser once the agent is in its owner's personal workspace; when it runs again, its owner can take control. A reset made while the agent was still in a team doesn't count once it leaves, and moving it into a team again turns Take Control off until the next reset.
+
+## Allowed Sites
+
+An agent can open every site on the web. Its owner, or an admin of its team, can limit that under **Allowed Sites** on the agent's **Settings** tab, or with `sites` on [`UpdateSettings`](#post-useragentupdatesettings), signed in or with a project API key:
+
+| `rule` | What the agent may open |
+|------|------|
+| `all` | Every site. This is the default. |
+| `only` | The sites in `list` and no others. With an empty list it opens no site at all. |
+| `except` | Every site but the ones in `list`. |
+
+- **A site covers the ones under it.** `acme.com` on the list covers `shop.acme.com` too, and `www.acme.com` stands for `acme.com`.
+- **The rule holds for every page the agent opens in its browser or reads from the web**, with the links and redirects that lead there. The frames, pictures and scripts of a page it may open load with that page.
+- **Connectors and model runs don't follow the list.** A connector's actions have their own [permissions](/docs/agent-connectors#permissions-and-approvals), and [Model Access](/docs/model-access) decides which models can run.
+- **A Skill that reads a site needs that site.** Weather, for example, reads `api.met.no` and `nominatim.openstreetmap.org`, so an agent with `only` needs both on its list.
+
+The rule is checked where the agent's requests go out, so a message in a chat can't lift it. A change reaches a running agent at once, with no restart. During [Take Control](#take-control) a person can open any site, and the agent reads nothing from a page on a site it may not open.
+
+When a site is refused, the page doesn't open and the agent is told which site it was. The step's [tool block](/docs/agent-messaging#public-timeline-block-fields) in the chat and its row in the [activity log](/docs/agent-logs) read `blocked`, and the row names the site. Nothing failed, so don't show it as a failure:
+
+```json
+{
+  "ts": "2026-12-28T09:14:02.118Z",
+  "kind": "tool_blocked",
+  "tool": "browser",
+  "title": "Blocked: shop.example.com is not an allowed site",
+  "status": "blocked",
+  "summary": { "reason": "site_not_allowed", "site": "shop.example.com" },
+  "userUuid": "ada-uuid"
+}
+```
+
+Read the rule back as `sites` on [`Detail`](#post-useragentdetail). A change writes an `AGENT_SETTINGS_UPDATED` row, such as `Agent settings updated: Allowed Sites (only 3 sites)`, which gives the number of sites and never their names. Studio and the Workflow Agent open every site.
+
+## Keep Records
+
+Keep Records deletes an agent's chats and activity log once they are older than a number of days you choose, from 30 to 3650. No number is set by default, and then this setting deletes nothing.
+
+- **A personal agent:** its owner sets the number under **Keep Records** on the agent's **Settings** tab, or with `records` on [`UpdateSettings`](#post-useragentupdatesettings).
+- **A team's agents:** a team admin or the organization owner sets one number for all of them, in **Team Settings** or with `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update). `records` is refused on a team's agent.
+
+What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts. The activity log goes back 180 days at most, whatever the number.
+
+Keep Records doesn't delete tasks and their results, usage, invoices, the agent's memory and files, or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted.
+
+[`OlderRecords`](#post-useragentolderrecords) counts what a number would delete now, so you can show it before you save. Saving a number never restarts the agent. An agent that moves into a team, or out of one, follows the number of its new workspace, and the answer of [`/Team/TransferAgent`](/docs/organizations-managing-teams#transferring-agents) says so in `notes` when its older records go because of the move. Read the number back as `records` on [`Detail`](#post-useragentdetail).
 
 ## Endpoints
 
@@ -19432,6 +19662,8 @@ Retrieves full details for a single deployed agent instance, including subscript
 | `chatSetup` | `string\|null` | Setup From Chat as it applies to this agent (camelCase read): `"all"`, `"webchat"` or `"off"`. Write it via [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) or at Deploy with the lowercase `chatsetup` key. See [Setup From Chat](/docs/agent-messaging#setup-from-chat). `null` when it could not be read. |
 | `screen` | `string\|null` | The agent's Screen setting: `"on"` or `"off"`. When it is on, the people who manage the agent can watch its computer live, in the Wiro panel or in your own app with a project API key, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it; `"off"` closes both, everywhere. On a team agent whose Chat Mode (`teamsessionmode`) is `"private"`, the Screen stays closed to the team even while this reads `"on"`. See [Screen and Take Control](#screen-and-take-control). Write it via [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. |
 | `pii` | `object\|null` | The agent's PII Protection setting, `{ "default": level, "minimum": level }`, each level `"off"`, `"ai"`, `"client"` or `"live"`: the level of a message that names none, and the lowest level any message may use. An agent that never had one reads `{ "default": "off", "minimum": "off" }`, and so do Studio and the Workflow Agent. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings); `PinnedAgents` carries it too. Your chat reads it to start its level picker and to offer no level below the minimum. `null` when it could not be read. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `sites` | `object\|null` | The sites the agent may open: `{ "rule": "only", "list": ["example.com"] }`, `rule` being `"all"`, `"only"` or `"except"`. An agent that never had a rule reads `{ "rule": "all", "list": [] }`, and so do Studio and the Workflow Agent. The list stays stored while `rule` is `"all"`. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. See [Allowed Sites](#allowed-sites). |
+| `records` | `object\|null` | After how many days the agent's chats and activity log are deleted: `{ "days": 90, "source": "agent" }`. `days` is a whole number from 30 to 3650, or `null` when no number is set. `source` is `"team"` on a team's agent, where the team's number counts, and `"agent"` on any other. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings), or for a team's agents with `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update). `null` when it could not be read. See [Keep Records](#keep-records). |
 | `disk` | `object` | The agent's disk space and how much of it its files use: `{ limitMb, limitBytes, usedBytes, state, measuredAt }` (see "Disk object" below). The limit follows the agent's `tier`. See [Disk Space](#disk-space). |
 
 **Lifecycle**
@@ -19582,8 +19814,9 @@ Updates an agent instance's **scalar fields only** (title, description, categori
 > | Turn one or more Skills on or off | [`POST /UserAgent/SkillsApply`](#post-useragentskillsapply) |
 > | Change the plan (Starter, Pro or Max) | [`POST /UserAgent/UpgradeTier`](#post-useragentupgradetier) |
 > | Upload a cover image (multipart) | [`POST /UserAgent/Cover`](#post-useragentcover) |
-> | Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat and Screen | [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) |
+> | Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat, Screen, Allowed Sites and Keep Records | [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) |
 > | Sign the agent's browser out of every site (the agent restarts) | [`POST /UserAgent/ResetBrowser`](#post-useragentresetbrowser) |
+> | Count what a Keep Records number would delete | [`POST /UserAgent/OlderRecords`](#post-useragentolderrecords) |
 > | View / download / delete activity logs | [`POST /UserAgent/Logs`](#post-useragentlogs) · [`LogsList`](#post-useragentlogslist) · [`LogsFile`](#post-useragentlogsfile) · [`LogsDelete`](#post-useragentlogsdelete) |
 > | Follow Scheduled Tasks, background runs and model runs live | [`POST /UserAgent/RunStreamToken`](#post-useragentrunstreamtoken) |
 > | Show the agent's live Screen, and Take Control, in your own app | [`POST /UserAgent/Realtime/ScreenInfo`](#post-useragentrealtimescreeninfo) · [`ScreenStart`](#post-useragentrealtimescreenstart) |
@@ -19659,11 +19892,11 @@ A changed `title` on a running agent, which gets it with no restart:
 
 #### **POST** /UserAgent/UpdateSettings
 
-Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (the IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
+Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (the IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`), `sites` ([Allowed Sites](#allowed-sites): every site, only the listed ones, or all but the listed ones), and `records` ([Keep Records](#keep-records): after how many days a personal agent's chats and activity log are deleted). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
 
 **Permission**: owner or team admin only, as for `/UserAgent/Update`. Team members cannot change these settings.
 
-**Restart**: if the agent is **starting (status `3`)** or **running (status `4`)** and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (`teamsessionmode`), model, slash-command list (`enabledcommands`) or Wiro API path list (`wiroapiallowedpaths`), or turning `chatsetup` on or off. Moving `chatsetup` between `"all"` and `"webchat"` doesn't restart it: Wiro checks that difference on each message. Changing `screen` or `pii` never restarts it. A call that changes nothing restarts nothing. For agents in status `0`/`1`/`2`/`5`/`6` the change applies on the next start. The response says what the call did to the agent: `restart` is `scheduled` (it restarts to apply the change), `live` (a running agent got it with no restart), `none` (nothing for the agent to load, or it isn't starting or running) or `failed` (the change is saved, but the restart could not be scheduled: restart the agent yourself), with `restarting: true` for `scheduled` and `live: true` for `live`.
+**Restart**: if the agent is **starting (status `3`)** or **running (status `4`)** and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (`teamsessionmode`), model, slash-command list (`enabledcommands`) or Wiro API path list (`wiroapiallowedpaths`), or turning `chatsetup` on or off. Moving `chatsetup` between `"all"` and `"webchat"` doesn't restart it: Wiro checks that difference on each message. Changing `screen`, `pii` or `records` never restarts it, and a running agent gets a changed `sites` rule live. A call that changes nothing restarts nothing. For agents in status `0`/`1`/`2`/`5`/`6` the change applies on the next start. The response says what the call did to the agent: `restart` is `scheduled` (it restarts to apply the change), `live` (a running agent got it with no restart), `none` (nothing for the agent to load, or it isn't starting or running) or `failed` (the change is saved, but the restart could not be scheduled: restart the agent yourself), with `restarting: true` for `scheduled` and `live: true` for `live`.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -19679,6 +19912,8 @@ Writes per-agent preference toggles that are not credentials and not skill rows.
 | `chatsetup` | string\|null | No | Setup From Chat: where people can change the agent's setup by approving setup cards in chat. `"all"` (the default): in the Wiro web chat and in messages sent with a project API key, such as from your backend or an MCP client. `"webchat"`: only in the Wiro web chat on wiro.ai. `"off"`: never from chat; the agent says that an agent admin makes the change in the agent's settings. `null` goes back to `"all"`, and any other value is rejected with `chatsetup must be off, webchat or all`. Agents that your customers or many people talk to usually choose `"webchat"` or `"off"`; see [Setup From Chat](/docs/agent-messaging#setup-from-chat). Read it back as `chatSetup` on [`UserAgent/Detail`](#post-useragentdetail). |
 | `screen` | string\|null | No | Screen: whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app through [`ScreenStart`](#post-useragentrealtimescreenstart) with a project API key. The people who manage the agent (its owner and the team's admins) watch its computer live, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it. `"on"` (the default) or `"off"`. `"off"` closes it for everyone, watching and Take Control alike, in the panel and in your app, and also closes screens that are open, a Take Control session included, within about half a minute. On a team agent whose Chat Mode is `"private"` the screen stays closed to the team whatever this says. `null` goes back to `"on"`, and any other value is rejected with `screen must be on or off`. It never restarts the agent. Read it back as `screen` on [`UserAgent/Detail`](#post-useragentdetail). |
 | `pii` | object\|null | No | PII Protection: `{ "default": level, "minimum": level }`, each level `"off"`, `"ai"`, `"client"` or `"live"`, the default never below the minimum. The default is the level of a message that names none, and the minimum is the lowest level any message may use: a lower one is raised to it. Above `"off"`, the agent's AI model gets placeholders such as `[PERSON_4821]` instead of the personal data, and never the values themselves. At `"ai"`, your chat, history, callbacks and the agent's connectors get the values filled back in. At `"client"` and `"live"`, Wiro keeps no value and the caller's own client fills them in. Messages from Telegram, Slack and Discord go at `"ai"` when the default or the minimum is above `"off"`, and unprotected otherwise. `null` clears it back to `{ "default": "off", "minimum": "off" }`, and any other value is rejected with `pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum`. It never restarts the agent. Read it back as `pii` on [`UserAgent/Detail`](#post-useragentdetail). See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `sites` | object\|null | No | Allowed Sites: `{ "rule": rule, "list": [name, …] }`, always both. The rule is `"all"` (every site, the default), `"only"` (the sites in `list` and no others) or `"except"` (every site but the ones in `list`). Write each name without `https://` and without a path, like `example.com`: it covers the sites under it too. Up to 500 names; the list you send replaces the stored one, and a name sent twice is stored once. `"only"` with an empty `list` opens no site. With `"all"` the list is stored and not used, so you can turn a rule off and on again. `null` clears it back to `{ "rule": "all", "list": [] }`. A running agent gets it live, with no restart. Read it back as `sites` on [`UserAgent/Detail`](#post-useragentdetail). See [Allowed Sites](#allowed-sites). |
+| `records` | object\|null | No | Keep Records: `{ "days": 90 }`, a whole number from 30 to 3650. The agent's chats and activity log older than that are deleted within a day, for good; count them first with [`OlderRecords`](#post-useragentolderrecords). `{ "days": null }` or `null` removes the number. Only for an agent outside a team: a team's agents follow `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update), and `records` is refused on them. It never restarts the agent. Read it back as `records` on [`UserAgent/Detail`](#post-useragentdetail). See [Keep Records](#keep-records). |
 
 > **Slash-command catalog.** Valid `enabledcommands` keys are: `agent_help`, `new_session`, `agent_status`, `agent_limits`, `last_scan`, `last_heartbeat`, `agent_restart`, `clear_all_sessions`, `clear_history`. Read the agent's current allowlist from the `enabledCommands` field (camelCase) on [`UserAgent/Detail`](#post-useragentdetail) / `MyAgents` / `PinnedAgents`, where `null` means the operator never customized it (all commands available) and an array (including `[]`) is an explicit allowlist. Five of them act as the agent's owner, so a message sent with a project API key can't run them: `new_session`, `agent_limits`, `agent_restart`, `clear_all_sessions` and `clear_history` (see [Operator-only commands](/docs/agent-messaging#operator-only-commands)).
 
@@ -19773,6 +20008,24 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
     "pii": { "default": "ai", "minimum": "off" }
   }'
 
+# Let the agent open only these sites and the ones under them
+curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "sites": { "rule": "only", "list": ["example.com", "docs.example.org"] }
+  }'
+
+# Delete a personal agent's chats and activity log once they are 90 days old
+curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "records": { "days": 90 }
+  }'
+
 # Update both preference toggles in one call
 curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
   -H "Authorization: Bearer $WIRO_API_KEY" \
@@ -19807,7 +20060,7 @@ Each of these comes back with HTTP 200 and `result: false`, like every API answe
 | `errors[0].code` | Message | When |
 |------|-------------|------|
 | 0 | `Request parameter [useragentguid] required` | `useragentguid` missing from the body. |
-| 0 | `No fields supplied to update.` | Body had none of the recognised fields (`timezone`, `teamsessionmode`, a model override, `enabledcommands`, `wiroapiallowedpaths`, `chatsetup`, `screen` or `pii`). |
+| 0 | `No fields supplied to update.` | Body had none of the recognised fields (`timezone`, `teamsessionmode`, a model override, `enabledcommands`, `wiroapiallowedpaths`, `chatsetup`, `screen`, `pii`, `sites` or `records`). |
 | 0 | `Invalid timezone — must be a valid IANA identifier (e.g. 'Europe/Istanbul').` | `timezone` is not a valid IANA time zone. |
 | 0 | `teamsessionmode must be private or collaborative` | `teamsessionmode` wasn't one of the two supported values. |
 | 0 | `directchatmode is not accepted; teamsessionmode is the unified chat mode` | Obsolete separate mode was sent instead of unified `teamsessionmode`. |
@@ -19819,6 +20072,12 @@ Each of these comes back with HTTP 200 and `result: false`, like every API answe
 | 0 | `chatsetup must be off, webchat or all` | `chatsetup` wasn't `"all"`, `"webchat"`, `"off"` or `null`. |
 | 0 | `screen must be on or off` | `screen` wasn't `"on"`, `"off"` or `null`. |
 | 0 | `pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum` | `pii` wasn't `null` or an object with a `default` and a `minimum`, each `"off"`, `"ai"`, `"client"` or `"live"`, with the default not below the minimum. |
+| 0 | `sites must be null or { rule, list }, with rule all, only or except and list an array of site names` | `sites` had another shape. |
+| 0 | `sites.list: "<name>" is not a site name. Write it without https:// and without a path, like example.com` | A name in `sites.list` isn't a site name. |
+| 0 | `sites.list can hold up to 500 sites` | `sites.list` had more than 500 names. |
+| 0 | `records must be null or { days }, with days a whole number from 30 to 3650 or null` | `records` had another shape. |
+| 0 | `records.days must be null or a whole number of days from 30 to 3650` | `records.days` wasn't `null` or a whole number in that range. |
+| 0 | `This agent belongs to a team, and the team's admins choose how long its records are kept (Team/Update agentrecorddays)` | `records` was sent for a team's agent. |
 | 95 | `User agent not found` | Unknown guid, or the agent has been deleted. |
 | 96 | `You don't have access to this user agent` | Caller is neither the owner nor on the agent's team. |
 | 97 | `Only a team admin can perform this action on a team-owned agent.` | Caller is a member of the agent's team but not a team admin. |
@@ -19888,6 +20147,59 @@ A refused call answers `result: false` and `restarting: false` with one entry in
 | `The agent is starting or stopping. Try again once it is running.` | 0 | The agent is stopping (status `1`) or queued (`2`) |
 | `Reset Browser is not available for this agent yet. Try again later.` | 0 | Reset Browser can't be used on this agent at the moment |
 | `The browser could not be reset just now. Try again in a minute.` | 0 | The reset could not be started. Try again in a minute |
+
+#### **POST** /UserAgent/OlderRecords
+
+Counts what a [Keep Records](#keep-records) number would delete now: the messages older than that many days and the chats they are in. It deletes and saves nothing. Call it before you save a number, so the person who chooses it sees what goes. The days of the activity log aren't in the count; [`LogsList`](#post-useragentlogslist) lists them.
+
+**Permission**: for one agent, its owner or a team admin, as for `UpdateSettings`; for a team, its admins and the organization owner. Call it signed in or with a project API key, which counts only the agents of its own workspace.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `useragentguid` | string | One of the two | One agent. |
+| `teamguid` | string | One of the two | All of a team's agents. |
+| `days` | number | Yes | A whole number from 30 to 3650. |
+
+##### Request
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/UserAgent/OlderRecords" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "days": 90
+  }'
+```
+
+##### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "messages": 1240,
+  "chats": 37,
+  "capped": false
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `messages` | number | The messages older than `days`, counted up to 10,000. |
+| `chats` | number | The chats those messages are in. A chat that also has newer messages stays, with those. |
+| `capped` | boolean | `true` when there are more than 10,000 such messages. |
+
+##### Common errors
+
+| Error | Code | When |
+|-------|------|------|
+| `Request parameter [useragentguid or teamguid] required` | 0 | Neither of the two was sent, or both were |
+| `days must be a whole number from 30 to 3650` | 0 | `days` is missing or out of range |
+| `User agent not found` | 95 | Unknown guid, or the agent has been deleted |
+| `You don't have access to this user agent` | 96 | The caller is neither the agent's owner nor on its team |
+| `Only a team admin can perform this action on a team-owned agent.` | 97 | The caller is a plain member of the agent's team |
+| `You don't have any permission for this action.` | 0 | With `teamguid`: the caller doesn't manage that team, or the API key belongs to another workspace |
 
 #### **POST** /UserAgent/Cover
 
@@ -20949,7 +21261,7 @@ Poll every 30 seconds or more.
 | `events[].durationMs` | number \| null | Wall-clock duration in milliseconds. Populated on `tool_completed`, `turn_ended`, `cron_finished` and `token_usage` events. |
 | `events[].ok` | boolean \| null | `true` on success, `false` on failure. Populated on `tool_completed`, `turn_ended` and `cron_finished` events, and `false` on `tool_blocked`. The rows of a held, paused or blocked tool call carry `status` in place of `ok` and `error`. Pair with `error` for failures. It is always `true` on `AGENT_*` and `CONNECTOR_*` rows. A `turn_ended` for a turn the caller cancelled has no `ok`, and its title reads `Agent turn cancelled`. One for a turn that failed, such as a turn whose model calls were refused, has `ok: false` and the title `Agent turn failed`. A `cron_finished` for a Scheduled Task run that was paused has no `ok` either. Its title starts with `Paused without an active plan:` when the agent has no active plan, else with `Paused by a spend limit:` when the agent's spend limit is reached, else with `Paused by a Model Access rule:` when its Model Access rule blocks the task's model. |
 | `events[].error` | string \| null | One-line failure message (when `ok: false`). |
-| `events[].status` | string \| null | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
+| `events[].status` | string \| null | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. It is also what a page on a site the agent may not open reads (see [Allowed Sites](/docs/agent-overview#allowed-sites)), on either row, with `site_not_allowed` as the `reason` in `summary`. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
 | `events[].model` | string \| null | Canonical model slug billed for the turn. Present on `token_usage` / `token_usage_idempotent` events. |
 | `events[].tokens` | object \| null | Token breakdown on `token_usage` events: `{ input, output, cacheRead, cacheWrite, total }`, **nested camelCase** (distinct from the flat lowercase `inputtokens` / `outputtokens` / … columns on message + transaction rows; same underlying data, different shape). |
 | `events[].tokencost` | number \| null | The turn's AI usage, in cents: `5` is $0.05. Present on `token_usage` events. |
@@ -21018,7 +21330,7 @@ Lists the dates with activity: days with an activity log and days that only have
 }
 ```
 
-The host retains activity files for 180 days (rolling); older dates are removed and won't appear here.
+The host retains activity files for 180 days (rolling), or for fewer when [Keep Records](#keep-records) is set to fewer; older dates are removed and won't appear here.
 
 #### **POST** /UserAgent/LogsDelete
 
@@ -21937,6 +22249,7 @@ Agent-specific errors you may encounter:
 | `My Instagram Bot has no active plan. Choose a plan to keep it running.` (the agent's name) | `Message/Send` (code `97`) to an agent with no active plan while it is running, stopped or in error, and `Start` (code `97`) on a stopped or errored agent with no active plan, whatever its balance. The response includes `agentusage` with `pausedreason: "plan"`, and Send's also `agentstatus`. Adding funds doesn't help: renew a plan that ended with `RenewSubscription` (`{ guid }`). For an agent that never had a plan, `RenewSubscription` answers `No expired subscription found to renew`: start one with `CreateSubscriptionCheckout` (`useprepaid: true`). |
 | A spend limit refusal (code `93`), such as `This agent's monthly spend limit is reached ($20.35 of $20.00). It resets on December 1, 2026 at 00:00 UTC.` | `Message/Send` while the agent's own [spend limit](/docs/spend-limits) is used up or, once its included AI usage is used up, a limit of the wallet that covers it: the account's or team's, or the `agent` surface's. The response includes `agentstatus`. Paying from the balance with `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` or `RenewSubscription` is refused the same way when the price would take spending over a limit of the wallet. Nothing runs and nothing is charged |
 | A Model Access refusal (code `92`), such as `This agent can't use openai/gpt-5-6-sol. Model Access rules decide which models can run.` | `Message/Send` with a `model` that a [Model Access](/docs/model-access) rule for the agent blocks: its own rule, the account's or team's rule, or the `agent` surface's rule. `UpdateSettings` with such a model override too. Nothing runs and nothing is charged |
+| `ACME-2027 is not one of your team's client or project codes.` (code `90`) | `Message/Send` with an `x-wiro-code` header that names no code of the agent's team (see [Client and Project Codes](/docs/spend-limits#codes)). Nothing is stored, sent or charged |
 | `Message not found` | `Detail` / `Cancel` with invalid messageguid |
 | `Message cannot be cancelled (status: {status})` | `Cancel` on a message that's already in a terminal state |
 | `Invalid redirect URL` | [`ConnectorConnect`](/docs/agent-connectors#the-redirect-url) with a `redirecturl` that isn't https (or http on localhost) |
@@ -23098,6 +23411,8 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 
 > **Per-turn model selection.** `model` selects the chat model for a single turn instead of the agent's configured default. Valid values are the agent's **selectable** slugs: the slugs in `tokenRates.models` whose `selectable` is `true`, returned by `UserAgent/Detail` (see [Agent Overview](/docs/agent-overview)). The set changes over time, so read it from that field each time instead of keeping a list. The server applies the chosen model to that turn only.
 
+> **Client or project code.** An agent of a team that keeps [client and project codes](/docs/spend-limits#codes) takes one of the team's codes in the `x-wiro-code` header. The turn's AI usage and the model runs it starts then count on that code, and the message carries it as `metadata.code`. A code the list doesn't have is refused with code `90`, with nothing stored or sent. A message without the header has no code.
+
 ### Response
 
 ```json
@@ -23323,7 +23638,7 @@ At `"ai"`, the text you read back here has its values filled in for the people w
 | `debugoutput` | `string` | Accumulated output text. Updated during streaming, contains the full response after completion. |
 | `timeline` | `array` | Ordered turn blocks. Always an array; `[]` means no public blocks were persisted. Merge live deltas by `blockid` and per-block `version`, then sort by call/content order. |
 | `status` | `string` | Current message status (see Message Lifecycle). |
-| `metadata` | `object` | Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only `type` and a few keys are returned: on a finished turn (`type: "progressGenerate"`) `task`, `speed`, `speedType`, `elapsedTime`, `tokenCount` and `wordCount`; on a `model_change` marker row `fromModel` and `toModel`; on a `setup_result` row, a [reply Wiro handles itself](#handled-setup-replies), the answer's `next` when it left connectors to connect (as in `setupresult`), and `listed` and `listedfrom` when it was the [card listing](#setup-card-listing): the ids of the cards it showed and the `guid` of the message they are on, and `approvalresult` when it answered or listed approval cards (see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply)); on an `approval_resume` row, the turn Wiro queued after someone answered an approval card, `serverProvenance`, `resumecolumn` and `approvals` (see [The resume turn](/docs/agent-connectors#the-resume-turn)); on other rows (`system`, `subagent`) usually `type` alone, `modelrun` on a [model run's result](#model-run-results), and in History `systemcost: true` on a row whose cost came from a scheduled or background run. The answer text is in `response` and `timeline`, never in metadata. A turn that ended with a coded failure, such as `[SPEND_LIMIT_REACHED]` or `[CREDITS_EXHAUSTED]`, keeps `type: "progressGenerate"` and its metrics. Empty object `{}` for `agent_cancel`, for an `agent_error` that cut the turn off, such as `[TURN_INTERRUPTED]`, and while the turn is still running. Message status lives in the top-level `status` field, so don't read it from `metadata.type`: read a turn's outcome from `status` and `response`. |
+| `metadata` | `object` | Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only `type` and a few keys are returned: on a finished turn (`type: "progressGenerate"`) `task`, `speed`, `speedType`, `elapsedTime`, `tokenCount` and `wordCount`; on a `model_change` marker row `fromModel` and `toModel`; on a message sent with a [client or project code](/docs/spend-limits#codes), `code`; on a `setup_result` row, a [reply Wiro handles itself](#handled-setup-replies), the answer's `next` when it left connectors to connect (as in `setupresult`), and `listed` and `listedfrom` when it was the [card listing](#setup-card-listing): the ids of the cards it showed and the `guid` of the message they are on, and `approvalresult` when it answered or listed approval cards (see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply)); on an `approval_resume` row, the turn Wiro queued after someone answered an approval card, `serverProvenance`, `resumecolumn` and `approvals` (see [The resume turn](/docs/agent-connectors#the-resume-turn)); on other rows (`system`, `subagent`) usually `type` alone, `modelrun` on a [model run's result](#model-run-results), and in History `systemcost: true` on a row whose cost came from a scheduled or background run. The answer text is in `response` and `timeline`, never in metadata. A turn that ended with a coded failure, such as `[SPEND_LIMIT_REACHED]` or `[CREDITS_EXHAUSTED]`, keeps `type: "progressGenerate"` and its metrics. Empty object `{}` for `agent_cancel`, for an `agent_error` that cut the turn off, such as `[TURN_INTERRUPTED]`, and while the turn is still running. Message status lives in the top-level `status` field, so don't read it from `metadata.type`: read a turn's outcome from `status` and `response`. |
 | `attachments` | `array` | Always present as an array: empty `[]` for text-only messages. When the message was sent via multipart with files, each entry is a resolved `{url, name, type, size}` object (no further file-lookup needed). Identical shape in `Message/History` rows. |
 | `deletestatus` | `number` | Internal flag. `0` for normal messages. |
 | `createdat` | `number` | Unix timestamp (epoch seconds) when the message was created. |
@@ -23350,7 +23665,7 @@ Only the fields below are returned in browser-facing REST and WebSocket timeline
 | `type` | `string` | `reasoning`, `answer`, `tool`, `setup`, or `approval`. |
 | `text` | `string\|null` | Safe public text for `reasoning` and `answer`; `null` for tool, setup and approval blocks. Reasoning text is an OpenAI GPT-5 provider summary, not raw chain-of-thought. |
 | `toollabel` | `string` | Tool blocks only. Safe display label for the tool. Arguments and results are never included. |
-| `toolstatus` | `string` | Tool blocks only. `requested` while the step runs, then `completed` or `error`. A call that neither ran nor failed reads `held`, a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), `paused`, a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), or `blocked`, a connector call refused because its tool is set to `block`. Show none of them as a failure. Blocks saved before these values existed keep `error` for such a call (a paused call saved just before the change can read `completed`). |
+| `toolstatus` | `string` | Tool blocks only. `requested` while the step runs, then `completed` or `error`. A call that neither ran nor failed reads `held`, a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), `paused`, a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), or `blocked`, a connector call refused because its tool is set to `block`, or a page on a site the agent may not open (see [Allowed Sites](/docs/agent-overview#allowed-sites)). Show none of them as a failure. Blocks saved before these values existed keep `error` for such a call (a paused call saved just before the change can read `completed`). |
 | `toolintegration` | `string\|null` | Tool blocks only. The connector the step works in, as its `slug` in the [connector catalog](/docs/agent-connectors#post-agentconnectorlist), for example `shopify`. `null` when the step doesn't work in a connector. See [Tool integration and action values](#tool-integration-and-action-values). |
 | `toolaction` | `string\|null` | Tool blocks only. What the step does, for example `screenshot` or `click`. `null` when no word fits the step, and always `null` when `toolintegration` is set. See [Tool integration and action values](#tool-integration-and-action-values). |
 | `setup` | `object` | Setup blocks only. The change the agent proposes and its state; see [The setup block](#setup-blocks). |
@@ -23427,7 +23742,7 @@ Two tool blocks from a `timeline[]`:
 
 ## **POST** /UserAgent/Message/History
 
-Retrieves conversation history for a specific agent and session. Messages are returned **newest-first** with cursor-based pagination.
+Retrieves conversation history for a specific agent and session. Messages are returned **newest-first** with cursor-based pagination. Messages older than the agent's [Keep Records](/docs/agent-overview#keep-records) number are deleted, so they no longer come back here.
 
 At `"ai"`, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At `"client"` and `"live"` Wiro keeps no value, so you read the placeholders and your client fills them in.
 
@@ -30604,7 +30919,7 @@ A reply is an ordered list of blocks. Keep a map keyed by `blockid`, keep a bloc
 |--------|---------------|--------------------|
 | `reasoning` | `text`: a short summary of the agent's thinking | A collapsed "Thinking" section, in its place in the list. |
 | `answer` | `text`: the answer text | The agent's message. Render it as Markdown. |
-| `tool` | `toollabel`, `toolstatus` (`requested`, `completed`, `error`, `held`, `paused`, `blocked`), `toolintegration`, `toolaction` | A small status line, such as "Working in Shopify" or "Taking a screenshot". Use your own labels for the `toolintegration` and `toolaction` words, and `toollabel` when both are `null`. `held` is a connector call held for a person's approval, `paused` a browser or desktop call refused during Take Control, and `blocked` a connector call refused because its tool is set to `block`: none of them ran, so show none as a failure. |
+| `tool` | `toollabel`, `toolstatus` (`requested`, `completed`, `error`, `held`, `paused`, `blocked`), `toolintegration`, `toolaction` | A small status line, such as "Working in Shopify" or "Taking a screenshot". Use your own labels for the `toolintegration` and `toolaction` words, and `toollabel` when both are `null`. `held` is a connector call held for a person's approval, `paused` a browser or desktop call refused during Take Control, and `blocked` a connector call refused because its tool is set to `block` or a page on a site the agent may not open (see [Allowed Sites](/docs/agent-overview#allowed-sites)): none of them ran, so show none as a failure. |
 | `setup` | `setup`: a setup card; on a pending `connect` card, also `next` | A card with buttons. See [Setup Cards](#setup-cards). |
 | `approval` | `approval`: a connector action waiting for a person's approval, with the call's arguments | A card with the arguments and Allow, Always Allow (for the agent's owner and team admins) and Decline buttons that call [`Message/ApprovalCardAct`](/docs/agent-connectors#post-useragentmessageapprovalcardact). A typed `yes`, `always` or `no` answers it too: see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply). A card asked in Telegram, Slack or Discord (`origin.kind` `"channel"`) gets no buttons. See [The approval block](/docs/agent-connectors#the-approval-block). |
 
@@ -33192,7 +33507,7 @@ Each row also carries `user`, your key owner's account, left out here. The rows 
 - Each conversation has its own `sessionkey`, and you check that every `messageguid` a person acts on is in their session.
 - Message rows and cards name your key's owner: your UI shows your own names for the sender.
 - Messages go out with `Message/Send`; replies are followed on the WebSocket or with `Message/Detail`, and loaded with `Message/History`; rows added between turns arrive on the session's `sessiontoken`.
-- Failed turns are told apart by their bracketed code. Send's refusals are told apart by `agentstatus`, by `agentusage` and its `pausedreason` (`"balance"` or `"plan"`), and by codes `93` (spend limit) and `92` (Model Access).
+- Failed turns are told apart by their bracketed code. Send's refusals are told apart by `agentstatus`, by `agentusage` and its `pausedreason` (`"balance"` or `"plan"`), and by codes `93` (spend limit), `92` (Model Access) and `90` (a [client or project code](/docs/spend-limits#codes) the team doesn't have).
 - Timeline blocks are merged by `blockid` and newer `version`, sorted by `callindex`, `contentindex`, `blockid`, and drawn by `type`; unknown types and kinds are skipped.
 - Replies Wiro answers itself (`agenttoken: null`, `status: "agent_end"`) show `response` as plain text.
 - Setup cards show the right title, body and buttons for their kind and state, `add` cards together with their `connect` cards.
@@ -34563,7 +34878,7 @@ Per-instance activity feed (tool calls, Scheduled Task runs, message exchanges, 
 
 Every Wiro agent appends one structured `ActivityEvent` JSON line per tool call, LLM turn boundary, scheduled task run and billed turn, plus each message that arrives on a connected Telegram, Slack or Discord channel. Secrets (matched by field name and by high-entropy value), internal tool-call IDs and API credentials are redacted before an event is written, so what shows up in `Logs` is safe to show end users.
 
-A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance.
+A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when [Keep Records](/docs/agent-overview#keep-records) is set to fewer days.
 
 The feed also lists what people and API keys did to the agent: starts and stops, renames, skill, connector and billing changes, connections, Screen views and Take Control sessions, browser resets, and deleted log days, each with who did it. These [who-did-what rows](#who-did-what-rows) don't depend on the agent running.
 
@@ -34617,12 +34932,12 @@ Every event is a JSON object with this base shape:
 | `durationMs` | `number?` | Wall-clock duration in milliseconds. Populated on `tool_completed`, `turn_ended`, `cron_finished` and `token_usage` events. |
 | `ok` | `boolean?` | `true` for a successful completion, `false` for a failure. Populated on `tool_completed`, `turn_ended` and `cron_finished` events, and `false` on `tool_blocked`. The rows of a held, paused or blocked tool call carry `status` in place of `ok` and `error`. Pair with `error` for failure rows. It is always `true` on `AGENT_*` and `CONNECTOR_*` rows. A `turn_ended` for a turn the caller cancelled has no `ok`, and its title reads `Agent turn cancelled`. One for a turn that failed, such as a turn whose model calls were refused, has `ok: false` and the title `Agent turn failed`. A `cron_finished` for a Scheduled Task run that was paused has no `ok` either. Its title starts with `Paused without an active plan:` when the agent has no active plan, else with `Paused by a spend limit:` when the agent's spend limit is reached, else with `Paused by a Model Access rule:` when its Model Access rule blocks the task's model. |
 | `error` | `string?` | On a failure row (`ok: false`): a fixed sentence, whatever failed. The failure's own reason never reaches the log. A failed tool call's `tool_completed` row reads `The operation could not be completed.`, or `The external request could not be completed.` for a Reddit call. A failed turn whose failure has a code reads, on its `turn_ended` row, that code in brackets, the one `summary.code` holds, and the sentence the agent says for it in Telegram, Slack and Discord (see [Failed turns](/docs/agent-messaging#failed-turns)), such as `[NO_ACTIVE_PLAN] This agent has no active plan, so it paused.` Match the code, never the sentence. Any other `error` reads `Agent is temporarily unavailable. Please try again shortly.` |
-| `status` | `string?` | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
+| `status` | `string?` | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. It is also what a page on a site the agent may not open reads (see [Allowed Sites](/docs/agent-overview#allowed-sites)), on either row, with `site_not_allowed` as the `reason` in `summary`. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
 | `cost` | `object?` | Legacy per-action charge, `{ credits, skill, action }`. Only events recorded before agents switched to per-turn token billing can carry it; current events never do. See the `token_usage` event for what a turn cost. |
 | `userUuid` | `string?` | UUID of the actor who triggered the event. `"system"` for Scheduled Task runs and other automatic events. May be missing on older rows, in which case the server falls back to the agent owner. |
 | `user` | `object\|null` | Resolved actor: `{ uuid, firstname, lastname, email, username, avatar, avatarinitials }`. `null` when `userUuid` is `"system"` (automation, Scheduled Tasks) or when the user record was deleted. |
 
-> **What is `summary` for?** Tool events carry a short summary of the call: for example the file path for file tools, the program for `exec`, or the method, host and path for web requests. Turn events carry a short `preview` (plus `messageCount` on `turn_ended`, and `code` on a failed turn whose failure has one: the code of [Failed turns](/docs/agent-messaging#failed-turns) without its brackets, such as `NO_ACTIVE_PLAN`); `cron_finished` carries `{ jobId, status }`, plus `reason` (`plan`, `spend_limit` or `model_access`) when `status` is `paused`; `user_message` carries `{ preview }`; `tool_blocked` carries the `reason`. A connector's tool is named `<slug>__<tool>`, such as `wordpress__create_post`: its `tool` and `title` are that name, `toolintegration` is the connector's `slug`, and `summary` is `{}`, because a connector call's arguments and results never reach the log. A Reddit (`reddit`) call is titled `Reddit API operation`, and its `summary` is `{ "service": "reddit", "retentionRedacted": true }`. Treat the object as opaque and render-on-expand, since its shape depends on the tool and may change without a docs revision.
+> **What is `summary` for?** Tool events carry a short summary of the call: for example the file path for file tools, the program for `exec`, or the method, host and path for web requests. Turn events carry a short `preview` (plus `messageCount` on `turn_ended`, and `code` on a failed turn whose failure has one: the code of [Failed turns](/docs/agent-messaging#failed-turns) without its brackets, such as `NO_ACTIVE_PLAN`); `cron_finished` carries `{ jobId, status }`, plus `reason` (`plan`, `spend_limit` or `model_access`) when `status` is `paused`; `user_message` carries `{ preview }`; `tool_blocked` carries the `reason`, and for a site the agent may not open the `site` too. A connector's tool is named `<slug>__<tool>`, such as `wordpress__create_post`: its `tool` and `title` are that name, `toolintegration` is the connector's `slug`, and `summary` is `{}`, because a connector call's arguments and results never reach the log. A Reddit (`reddit`) call is titled `Reddit API operation`, and its `summary` is `{ "service": "reddit", "retentionRedacted": true }`. Treat the object as opaque and render-on-expand, since its shape depends on the tool and may change without a docs revision.
 
 To tell what a tool call is doing, read `toolintegration` and `toolaction` instead of parsing `title` or `summary`. Both are missing when no word fits the step, and `tool_blocked` events don't carry them.
 
@@ -34693,7 +35008,7 @@ A title names what changed as the agent's page does: a Skill by its title, a set
 | `AGENT_RUNNING` | `Agent running: started in 32 seconds` (written by Wiro once a start has the agent running, whatever started it: the first start after a deploy, a restart to load a change or a `Start`; `summary.seconds` is how long the start took, and without it the title reads `Agent running`) |
 | `AGENT_RENAMED` | `Agent renamed from "Inbox Bot" to "Inbox Watcher"` |
 | `AGENT_UPDATED` | `Agent details updated: description, cover` |
-| `AGENT_SETTINGS_UPDATED` | `Agent settings updated: Time Zone (Europe/Istanbul)`, `Agent settings updated: Screen (off)` |
+| `AGENT_SETTINGS_UPDATED` | `Agent settings updated: Time Zone (Europe/Istanbul)`, `Agent settings updated: Screen (off)`, `Agent settings updated: Allowed Sites (only 3 sites)`, `Agent settings updated: Keep Records (90 days)` |
 | `AGENT_TRANSFERRED` | `Agent moved to a team workspace`, `Agent moved to the personal workspace`; the system's rows when the agent's team or organization is deleted read `Agent moved to the personal workspace: its team was deleted` and `Agent moved to the personal workspace: its organization was deleted` |
 | `AGENT_INSTRUCTION_ADDED`, `AGENT_INSTRUCTION_UPDATED`, `AGENT_INSTRUCTION_RENAMED`, `AGENT_INSTRUCTION_DELETED`, `AGENT_INSTRUCTION_REVERTED` | `Custom skill added: Brand voice for social posts`, `Scheduled task updated: Weekly inbox health check (text, schedule 0 9 * * 1)`, `Custom skill renamed: Brand Voice to House Style`, `Scheduled task deleted: Weekly inbox health check`, `Custom skill reverted to its preset: Brand voice for social posts` |
 | `AGENT_SKILLS_UPDATED` | `Skills updated: Diagrams on, Weather off` |
@@ -34907,7 +35222,7 @@ Returns the dates that have activity for this agent: days with a log file and da
 }
 ```
 
-Each entry exposes `date` (`YYYY-MM-DD`, sorted newest-first), `sizeBytes` (raw byte size on disk; compressed size when `compressed: true`), and `compressed` (`true` once the day's log has been compressed to `<date>.jsonl.gz`; `false` for the active day's plain `.jsonl`). `sizeBytes` is `0` on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via `LogsFile` returns the same decoded events. The host retains activity files for 180 days (rolling); older dates are removed and won't appear here.
+Each entry exposes `date` (`YYYY-MM-DD`, sorted newest-first), `sizeBytes` (raw byte size on disk; compressed size when `compressed: true`), and `compressed` (`true` once the day's log has been compressed to `<date>.jsonl.gz`; `false` for the active day's plain `.jsonl`). `sizeBytes` is `0` on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via `LogsFile` returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when [Keep Records](/docs/agent-overview#keep-records) is set to fewer; older dates are removed and won't appear here.
 
 **Reading a stopped agent.** When the agent isn't running, or its host doesn't answer, and it has who-did-what days, `LogsList` still answers `result: true` with those days and two more fields:
 
@@ -35171,7 +35486,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/LogsDelete" \
 | Day 7-180 | File is gzipped (`YYYY-MM-DD.jsonl.gz`). Reads are transparently decompressed; size in `LogsList` reports the on-disk compressed bytes. |
 | Day 181+ | File is deleted by the agent's daily maintenance. `LogsList` no longer surfaces the date. |
 
-Who-did-what rows are kept for the same 180 days.
+When [Keep Records](/docs/agent-overview#keep-records) is set to fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever Keep Records says.
 
 > **Persistence is per-agent.** If Wiro re-allocates the agent's runtime (rare; happens during platform maintenance), the activity history starts fresh from that point. For long-term audit trails, schedule a daily `LogsFile` download to your own storage.
 
@@ -35595,7 +35910,7 @@ A single user can own multiple organizations, and each organization can contain 
 | Role | Scope | Permissions |
 |------|-------|-------------|
 | **Owner** | Organization | Create and remove teams; edit, remove, and restore the organization. The owner is added as an admin of every team they create and can't be demoted to member, so they also have all Admin permissions there |
-| **Admin** | Team | Edit team settings (name and description); set the team's spend limits, member limits included, and its Model Access rules; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay |
+| **Admin** | Team | Edit team settings (name, description and how long its agents' records are kept); set the team's spend limits, member limits and departments included, and its Model Access rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay |
 | **Member** | Team | Run models and create projects in the team workspace (billed to the team wallet), chat with team agents, and view the member list, the team's spend limits and Model Access rules, and every member's spending |
 
 The organization creator is automatically the owner. When the owner creates a team, including the Default Team created with the organization, they are added to it as an admin member. Additional members are invited by email and join once they accept the invitation, signed in with the invited email address, within 72 hours.
@@ -35829,7 +36144,7 @@ Updates a member's role in the team. Team admins and the organization owner can 
 | `teammemberguid` | string | Yes | The member's `guid` from `/Team/Member/List` |
 | `role` | string | Yes | New role: `"admin"` or `"member"` |
 
-The call changes only the role. To cap what a member can spend in the team, add a member limit with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) (`scope: "member"`, with the member's `useruuid` as `target`), or under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard.
+The call changes only the role. To cap what a member can spend in the team, add a member limit with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) (`scope: "member"`, with the member's `useruuid` as `target`), or under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard. To have several members share one monthly amount, make a [department](/docs/spend-limits#departments) there.
 
 ## **POST** /Team/Remove
 
@@ -35913,7 +36228,7 @@ When an agent is transferred:
 
 - The agent's `teamguid` is updated
 - Active subscriptions move with the agent, and its plan and its AI usage past the plan are paid from the wallet of its new workspace
-- Its chat history moves with it
+- Its chat history moves with it. From then on its chats and activity log follow the [Keep Records](/docs/agent-overview#keep-records) number of the new workspace, which is the team's or, outside a team, the agent's own. When that deletes its older ones, `notes` says after how many days
 - The agent is restarted with the new context
 - Future billing is charged to the new workspace's wallet
 - When the agent's Wiro project isn't in the new workspace, the agent is disconnected from it, and its [Wiro AI Models (`wiro`)](/docs/agent-connectors#moving-the-agent-to-another-workspace) connector is disconnected too (see `wiroproject` below)
@@ -35985,11 +36300,11 @@ In team context, the pre-run balance check and the [concurrency limit](/docs/con
 
 ## Spend Limits
 
-Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, per month or per day, under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See [Spend Limits](/docs/spend-limits).
+Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, a department (some of its members, who share one monthly amount), one API key, a surface such as the LLM gateway, or one agent, per month or per day, under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See [Spend Limits](/docs/spend-limits).
 
 ## Tracking Team Spending
 
-What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
+What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). What each client or project cost comes from [`/SpendLimit/Codes`](/docs/spend-limits#spend-limit-codes). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
 `/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
 
@@ -35999,13 +36314,41 @@ Model Access is not a team setting: it works the same way for a personal account
 
 ## **POST** /Team/Update
 
-Updates a team's name and description. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
+Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `teamguid` | string | Yes | Team guid |
 | `name` | string | No | New team name |
 | `description` | string | No | Team description |
+| `agentrecorddays` | number\|null | No | [Keep Records](/docs/agent-overview#keep-records) for all of the team's agents: after how many days their chats and activity logs are deleted, for good. A whole number from 30 to 3650; `null` removes the number. [`/UserAgent/OlderRecords`](/docs/agent-overview#post-useragentolderrecords) counts what a number would delete now |
+| `codes` | object\|null | No | The team's [client and project codes](/docs/spend-limits#codes): `{ "list": [{ "id", "name" }], "required" }`. It replaces the whole list, and `null` empties it. An `id` is what a call names: 1 to 40 letters, digits, dots, hyphens and underscores, starting with a letter or a digit. A `name` has at most 80 characters; a code sent without one gets its `id` as its name. Up to 500 codes. With `required: true`, people choose a code for each piece of work they start in the dashboard |
+
+```json
+// Request
+{
+  "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
+  "agentrecorddays": 90,
+  "codes": {
+    "list": [
+      { "id": "ACME-2026", "name": "Acme website" },
+      { "id": "NORTH-7", "name": "North campaign" }
+    ],
+    "required": false
+  }
+}
+```
+
+The answer's `team` holds the team as it now is, with `agentrecorddays` and, as `settings.codes`, its codes. `/Team/List` returns both too.
+
+| Error | When |
+|-------|------|
+| `agentrecorddays must be null or a whole number of days from 30 to 3650` | `agentrecorddays` is anything else |
+| `codes.list can have at most 500 codes` | The list is longer |
+| `codes.list needs an id of letters, digits, dots and hyphens for every code` | An `id` is missing or has another character |
+| `codes.list names ACME-2026 twice` | Two ids are the same, or differ only in capitals |
+| `The name of ACME-2026 can have at most 80 characters` | A `name` is longer |
+| `codes.required needs codes in codes.list` | `required` is `true` and the list is empty |
 
 ## **POST** /Team/TransferCredit
 
@@ -36134,7 +36477,7 @@ These examples use API-key-only authentication. For projects that use signature 
 
 Create a project inside a team to get a team API key, or use a personal project for personal context. The same `x-api-key` header works for both, with no extra configuration needed.
 
-A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP `401` and `The person who created this API key is no longer in its team. Ask a team admin for a new key.` Public endpoints such as `Agent/List` still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit (see [Spend Limits](/docs/spend-limits)).
+A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP `401` and `The person who created this API key is no longer in its team. Ask a team admin for a new key.` Public endpoints such as `Agent/List` still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit and the limits of their departments (see [Spend Limits](/docs/spend-limits)).
 
 API keys can't change teams or organizations. `Organization/Create`, `Organization/Remove`, `Organization/Restore`, `Team/Create`, `Team/Update`, `Team/Remove`, `Team/Member/Invite`, `Team/Member/CancelInvite`, `Team/Member/UpdateRole`, `Team/Member/Remove`, `Team/TransferAgent`, `Team/TransferProject` and `Team/TransferCredit` need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP `401` and `API keys can't manage teams or organizations. Sign in and try again.` Endpoints that only read, such as `Organization/List`, `Team/Member/List`, `SpendLimit/List`, `SpendLimit/Usage`, `ModelAccess/List` and `ModelAccess/Check`, work with a Full Access API key; of these, a Run Access key can call only the last four, and a Read Access key none (see [Key Access](/docs/projects#key-access)). Spend limits and Model Access rules are not team settings, and Full Access API keys can change them: `SpendLimit/Set`, `SpendLimit/Remove`, `SpendLimit/Preview`, `ModelAccess/Set`, `ModelAccess/Remove` and `ModelAccess/Preview` work with a personal project's Full Access key and with the Full Access key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. Run Access and Read Access keys can never change them. See [Spend Limits](/docs/spend-limits#changing-limits-with-the-api) and [Model Access](/docs/model-access#changing-rules-with-the-api).
 
@@ -36261,7 +36604,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana" \
   -d '{"prompt": "A mountain landscape"}'
 ```
 
-The task is created with the team's `teamguid`. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code `92` when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code `93` once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or the key's own limit. See [Model Access](/docs/model-access) and [Spend Limits](/docs/spend-limits).
+The task is created with the team's `teamguid`. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code `92` when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code `93` once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or their department's, or the key's own limit. See [Model Access](/docs/model-access) and [Spend Limits](/docs/spend-limits).
 
 ### Listing Team Agents with API Key
 

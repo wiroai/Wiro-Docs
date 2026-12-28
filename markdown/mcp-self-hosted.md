@@ -248,13 +248,13 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and [Model Access](/docs/model-access) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
 
 | Tool | API Endpoint | What it does |
 |------|-------------|-------------|
-| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
+| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
-| `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit. It shows a change summary first and changes nothing until you confirm. |
+| `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides

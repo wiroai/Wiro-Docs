@@ -259,6 +259,7 @@ Retrieves the current status and output of a task. You can query by either `task
     "modelslugowner": "wiro",
     "modelslugproject": "flux-2-dev",
     "surface": "api",
+    "code": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -288,6 +289,7 @@ Retrieves the current status and output of a task. You can query by either `task
 | `modelslugowner` | `string` | Model owner slug (e.g. `"google"`, `"wiro"`). |
 | `modelslugproject` | `string` | Model project slug (e.g. `"nano-banana-pro"`). |
 | `surface` | `string \| null` | The way the task came in, such as `"api"` (see [Surfaces](#task-surfaces)). `null` for an older task whose surface is not known for certain. |
+| `code` | `string \| null` | The [client or project code](/docs/spend-limits#codes) the work was for, from the `x-wiro-code` header of the call that started it. `null` when it had none. |
 | `outputs` | `array` | Output files (CDN URLs) or structured LLM content (`contenttype: "raw"`). Each file also has its `id`. |
 
 > **How long outputs are kept:** Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention).
@@ -340,6 +342,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
     "modelslugowner": "google",
     "modelslugproject": "nano-banana-pro",
     "surface": "studio",
+    "code": "ACME-2026",
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -353,7 +356,7 @@ Without `surface`, the list leaves out the tasks that workflow runs start for th
 | Field | Type | Description |
 |-------|------|-------------|
 | `total` | `string` | How many tasks match, counting every page. |
-| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` included. |
+| `tasklist` | `array` | The tasks of this page, newest first, each with the fields of [Task/Detail](#task-detail), `surface` and `code` included. |
 
 ### Errors
 
@@ -711,6 +714,7 @@ print(response.body);
     "modelslugowner": "wiro",
     "modelslugproject": "flux-2-dev",
     "surface": "api",
+    "code": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",

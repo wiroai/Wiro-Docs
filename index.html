@@ -988,7 +988,7 @@
                             </tr>
                             <tr>
                               <td>Spend Limits and Model Access, read only</td>
-                              <td><code>/SpendLimit/List</code>, <code>/SpendLimit/Usage</code>, <code>/ModelAccess/List</code>, <code>/ModelAccess/Check</code></td>
+                              <td><code>/SpendLimit/List</code>, <code>/SpendLimit/Usage</code>, <code>/SpendLimit/Codes</code>, <code>/ModelAccess/List</code>, <code>/ModelAccess/Check</code></td>
                               <td>Yes</td>
                               <td>No</td>
                             </tr>
@@ -1692,6 +1692,9 @@
                           </tbody>
                         </table>
                       </div>
+                    </div>
+                    <div class="info-callout">
+                      <p><strong>Client and project codes.</strong> In a team that keeps <a href="/docs/spend-limits#codes">client and project codes</a>, send one of them in the <code>x-wiro-code</code> header to say which client or project the run is for. The task returns it as <code>code</code>. A code the list doesn't have is refused with error code <code>90</code> before a task starts.</p>
                     </div>
                     <div class="info-callout">
                       <p><strong>URL inputs must be public too.</strong> When you send a file input as a URL, Wiro downloads the file itself, so the URL must be a public <code>http(s)</code> address, and so must every address it redirects to. A host that is, or resolves to, a private, loopback or link-local address isn't fetched. When Wiro cannot download a URL input, for this or any other reason, the Run is refused before a task starts and nothing is charged. Most of these refusals name the input and say why; see <a href="/docs/error-reference#error-run">Run Errors</a>.</p>
@@ -5564,6 +5567,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
     "modelslugowner": "wiro",
     "modelslugproject": "flux-2-dev",
     "surface": "api",
+    "code": null,
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -5667,6 +5671,11 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                             <td><code>surface</code></td>
                             <td><code>string | null</code></td>
                             <td>The way the task came in, such as <code>"api"</code> (see <a href="#task-surfaces">Surfaces</a>). <code>null</code> for an older task whose surface is not known for certain.</td>
+                          </tr>
+                          <tr>
+                            <td><code>code</code></td>
+                            <td><code>string | null</code></td>
+                            <td>The <a href="/docs/spend-limits#codes">client or project code</a> the work was for, from the <code>x-wiro-code</code> header of the call that started it. <code>null</code> when it had none.</td>
                           </tr>
                           <tr>
                             <td><code>outputs</code></td>
@@ -5775,6 +5784,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
     "modelslugowner": "google",
     "modelslugproject": "nano-banana-pro",
     "surface": "studio",
+    "code": "ACME-2026",
     "outputs": [{
       "name": "0.png",
       "contenttype": "image/png",
@@ -5802,7 +5812,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/{owner-slug}/{model-slug}" \
                           <tr>
                             <td><code>tasklist</code></td>
                             <td><code>array</code></td>
-                            <td>The tasks of this page, newest first, each with the fields of <a href="#task-detail">Task/Detail</a>, <code>surface</code> included.</td>
+                            <td>The tasks of this page, newest first, each with the fields of <a href="#task-detail">Task/Detail</a>, <code>surface</code> and <code>code</code> included.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -8939,7 +8949,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>View your overall balance, usage history, and billing details in the <a href="https://wiro.ai/panel/billing" target="_blank">Dashboard</a>.</p>
 
                     <h3>Spend Limits</h3>
-                    <p>To cap what you spend, set monthly or daily spend limits under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard or with the <code>/SpendLimit</code> endpoints: for the whole wallet, one API key, one team member, one way in such as the API or the LLM gateway, or one agent. Once a limit is reached, new work it covers is refused with error code <code>93</code>, and an alert email can warn you before that. See <a href="/docs/spend-limits">Spend Limits</a>.</p>
+                    <p>To cap what you spend, set monthly or daily spend limits under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard or with the <code>/SpendLimit</code> endpoints: for the whole wallet, one API key, one team member, a department of a team, one way in such as the API or the LLM gateway, or one agent. Once a limit is reached, new work it covers is refused with error code <code>93</code>, and an alert email can warn you before that. See <a href="/docs/spend-limits">Spend Limits</a>.</p>
                   </section>
                 </article>
               </div>
@@ -9144,7 +9154,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                   <div class="docs-section-md-row"><span>This section as Markdown:</span> <a href="/docs/markdown/spend-limits.md" target="_blank" class="docs-section-md-btn">View</a> <a href="/docs/markdown/spend-limits.md" download class="docs-section-md-btn">Download</a></div>
 
                   <h1>Spend Limits</h1>
-                  <p class="section-subtitle">Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, one API key, a surface such as the LLM gateway, or one agent.</p>
+                  <p class="section-subtitle">Cap what a personal account or a team can spend in a month or a day: the whole wallet, one team member, a department of a team, one API key, a surface such as the LLM gateway, or one agent.</p>
 
                   <section id="how-spend-limits-work">
                     <h2>How Spend Limits Work</h2>
@@ -9175,6 +9185,11 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>One team member's spending in the team (team wallets only). A member's spending includes their dashboard runs in the team workspace and every run made with the API key of a team project they created</td>
                             </tr>
                             <tr>
+                              <td><code>group</code></td>
+                              <td>The department's <code>guid</code>, its limit's own. Leave it out to make a new department</td>
+                              <td>A department: some of a team's members, under a name, who share one monthly amount (team wallets only). See <a href="#departments">Departments</a></td>
+                            </tr>
+                            <tr>
                               <td><code>project</code></td>
                               <td>The project's <code>id</code> from <code>/Project/List</code></td>
                               <td>One API key: what is spent with that project's key</td>
@@ -9194,6 +9209,17 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       </div>
                     </div>
                     <p>A <code>project</code> limit covers everything its key starts, its saved-workflow runs included, while a <code>surface</code> limit does not follow the key: the key's saved-workflow runs count as the <code>workflow</code> surface, not the <code>api</code> surface.</p>
+
+                    <h3 id="departments">Departments</h3>
+                    <p>A department is a spend limit with a name and people: some of a team's members share one monthly amount. To make one, send <a href="#spend-limit-set"><code>/SpendLimit/Set</code></a> the <code>scope</code> <code>group</code> with a <code>name</code>, its <code>members</code> and the amount.</p>
+                    <ul>
+                      <li>It has spent what its members have spent in the team this month, each of them counted as a <code>member</code> limit counts one person. Someone who joins brings along what they spent earlier in the month, and someone who leaves takes theirs out of it.</li>
+                      <li>Once it is used up, new work of each of its members is refused. The rest of the team goes on.</li>
+                      <li>A person can be in more than one department and can have a member limit too. Each of those limits applies to their work.</li>
+                      <li>An agent's AI usage belongs to no member, so it counts toward no department. The payment for an agent's plan counts toward the departments of the member who bought it.</li>
+                      <li>Only active members of the team can join. Someone who has left the team stays in the department, with a <code>null</code> <code>label</code>, until you send <code>members</code> without them.</li>
+                      <li>A team can have up to 100 departments with up to 1,000 people each, and no two with the same name.</li>
+                    </ul>
 
                     <h3>Surfaces</h3>
                     <div class="docs-param-table">
@@ -9265,13 +9291,13 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>Studio, the Workflow Agent and workflows used to have no surface of their own. Studio and Workflow Agent work counted on <code>web</code>, or on <code>api</code> when it was sent with an API key, and a workflow run counted on the surface that started it. Limits that were already set were not changed, so a limit on <code>web</code> or <code>api</code> no longer covers this work: to cap it by surface, set a limit on <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>.</p>
 
                     <h3>Periods and Amounts</h3>
-                    <p>A limit's <code>period</code> is <code>month</code> (the default), which resets on the 1st of each month at 00:00 UTC, or <code>day</code>, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit.</p>
+                    <p>A limit's <code>period</code> is <code>month</code> (the default), which resets on the 1st of each month at 00:00 UTC, or <code>day</code>, which resets every day at 00:00 UTC. A scope and target can have one monthly limit and one daily limit. A department has a monthly limit only.</p>
                     <p><code>amountusd</code> is the limit in USD, rounded to cents. Once rounded, it must be at least <code>0.01</code>. A limit counts everything spent in its current period, also what was spent before the limit was added, so a new limit below that amount is used up at once.</p>
 
                     <h3>What Counts</h3>
                     <p>Every charge to the wallet for usage counts: model runs, workflow runs, realtime sessions, Studio, the Workflow Agent, agent plans and upgrades, and the AI usage of an agent that the balance pays. Deposits are not spending.</p>
-                    <p>The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, your member limit in a team, the limit of the turn's project (the API key you sent the message with, or the workspace's <a href="/docs/studio#costs">Studio project</a> for a message sent from wiro.ai) and the limit of the <code>studio</code> surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the <code>studio</code> and <code>workflow-agent</code> surfaces.</p>
-                    <p>An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the <code>agent</code> surface. Member and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.</p>
+                    <p>The models Studio runs for you are checked and counted like the runs you start yourself: against the account's or the team's limits, in a team your member limit and your departments' limits, the limit of the turn's project (the API key you sent the message with, or the workspace's <a href="/docs/studio#costs">Studio project</a> for a message sent from wiro.ai) and the limit of the <code>studio</code> surface. What the chat of Studio and the Workflow Agent costs counts toward your limits too, on the <code>studio</code> and <code>workflow-agent</code> surfaces.</p>
+                    <p>An agent's AI usage counts in two ways. What its plan's included usage covers counts only toward the agent's own limit: the plan payment already counted toward the wallet's limits. What the balance pays once the included usage is used up counts toward the agent's own limit, the account's or the team's limit and the limit of the <code>agent</code> surface. Member, department and API key limits don't apply to an agent's AI usage. The models an agent runs count like any other model run, and toward the agent's own limit too.</p>
 
                     <h3>When Limits Are Checked</h3>
                     <p>Limits are checked before work starts:</p>
@@ -9283,7 +9309,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     </ul>
                     <p>When the price of the work is known before it starts, as for fixed-price models, workflow runs and agent plans, the work is refused if spending so far, plus what work in progress holds, plus that price would go over the limit. Otherwise it is refused once the limit has no room left.</p>
                     <p>Work that is already running finishes and is charged, with two exceptions. A realtime session ends after the turn that uses up a limit, the same way it ends when the balance runs out: its WebSocket clients get a <code>task_session_stopped</code> event with <code>reason</code> <code>spend_limit</code>, code <code>93</code> and the refusal <code>/Run</code> would give (see <a href="/docs/realtime-voice-conversation#realtime-end-session">Realtime Voice</a>). An agent's voice call is a realtime session too and ends the same way: a web voice call then gets <code>session_end</code> with <code>reason</code> <code>spend_limit</code> (see <a href="/docs/agent-chat-integration#server-browser-frames">Web Voice in Your App</a>), and a caller on the phone hears a short notice before the call ends. An agent pauses at its next model call when a limit that covers it is used up, even in the middle of a reply (see below).</p>
-                    <p>Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the <code>agent</code> surface, whichever way it was made, and in a team toward the limit of the member who bought the plan. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.</p>
+                    <p>Every agent plan payment, a deploy, a move to a higher plan or a renewal, counts toward the account's or the team's limit and the limit of the <code>agent</code> surface, whichever way it was made, and in a team toward the limits of the member who bought the plan and of their departments. A payment made with an API key also counts toward that key's limit. A plan payment never counts toward the agent's own limit. Automatic renewals of agent plans, every 30 days whether or not the agent is running, count the same way, with no API key, and are never refused by a limit.</p>
 
                     <h3 id="work-in-progress">Work in Progress</h3>
                     <p>A run that starts holds its expected price against every limit that covers it, until it is charged or ends. Runs on one wallet are checked one at a time, and each check counts what the runs let in before it hold. How far runs started at the same time can go past a limit depends on how much of their price is known before they start (see <a href="/docs/pricing">Pricing</a> for the billing methods):</p>
@@ -9370,6 +9396,10 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>Your monthly spend limit in this team</code></td>
                             </tr>
                             <tr>
+                              <td><code>group</code></td>
+                              <td><code>Your department's monthly spend limit</code> and the department's name in brackets, for example <code>Your department's monthly spend limit (Design)</code></td>
+                            </tr>
+                            <tr>
                               <td><code>project</code></td>
                               <td><code>This API key's monthly spend limit</code></td>
                             </tr>
@@ -9389,15 +9419,15 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>When a limit that covers an agent is used up, the agent pauses: its own limit at any time, and the account's or the team's limit or the <code>agent</code> surface's limit once its plan's included usage is used up. While included usage is left, those wallet limits don't stop it. A turn that is running stops at its next model call (see <a href="/docs/agent-messaging#failed-turns">Failed turns</a>), new messages to the agent are refused, and its Scheduled Tasks are paused rather than failed. Its <a href="/docs/agent-overview#usage-object"><code>usage</code></a> on <code>UserAgent/Detail</code>, <code>MyAgents</code> and <code>PinnedAgents</code> reads <code>paused: true</code> with <code>pausedreason: "spendlimit"</code>. In Telegram, Slack and Discord it tells people so in a plain sentence, with the time the limit resets when that is known. Once the limit resets, is raised or is removed, the agent answers again and each Scheduled Task runs at its next scheduled time, with no restart.</p>
 
                     <h3>Alert Emails</h3>
-                    <p>A limit sends an alert email when spending reaches its <code>alertpct</code>: 50, 80 (the default) or 90 percent of the limit, or <code>null</code> for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. The emails link to the Spend Limits page of the workspace the limit belongs to.</p>
-                    <p>A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for.</p>
+                    <p>A limit sends an alert email when spending reaches its <code>alertpct</code>: 50, 80 (the default) or 90 percent of the limit, or <code>null</code> for no alert email. It sends a used-up email when the limit is reached. Each email goes out once per limit and period, and changing the limit re-arms both for the current period. So does changing who is in a department; giving it a new name does not. The emails link to the Spend Limits page of the workspace the limit belongs to.</p>
+                    <p>A personal account's limits email the account. A team's limits email the team's admins and the organization owner, and also the member a member limit is for, the person who created the API key a key limit is for, and the owner of the agent an agent limit is for. A department's limit emails the team's admins and the organization owner, not the department's members.</p>
 
                     <h3 id="who-can-change-limits">Who Can Change Limits</h3>
                     <ul>
                       <li><strong>Personal account</strong>: its owner</li>
                       <li><strong>Team</strong>: a team admin or the organization owner. The person who created the team is one of its admins</li>
                     </ul>
-                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see <a href="#spend-limit-usage"><code>/SpendLimit/Usage</code></a>). A member who is not an admin can't change any limit: not their own member limit, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the <code>/SpendLimit</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
+                    <p>Every team member can read the team's limits and spending with <code>/SpendLimit/List</code> and <code>/SpendLimit/Usage</code>. Where another member's spending went, and the whole team's spending by model, take a team admin or the organization owner (see <a href="#spend-limit-usage"><code>/SpendLimit/Usage</code></a>). A member who is not an admin can't change any limit: not their own member limit or their department's, and not the limits of the API keys they created or the agents they deployed. A deployed agent's own calls to the <code>/SpendLimit</code> endpoints are refused with HTTP <code>403</code>, reads included. A Run Access key can read limits and spending but can't change any limit, in a personal account too, and a Read Access key can't call the <code>/SpendLimit</code> endpoints (see <a href="/docs/projects#key-access">Key Access</a>).</p>
 
                     <h3 id="changing-limits-with-the-api">Changing Limits With the API</h3>
                     <p><code>/SpendLimit/Set</code>, <code>/SpendLimit/Remove</code> and <code>/SpendLimit/Preview</code> work in the dashboard, with a signed-in user's Bearer token and with a Full Access API key:</p>
@@ -9406,6 +9436,59 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><strong>With a Bearer token</strong>, the call acts as you, in your personal account. To work in a team, send the team's guid in the <code>x-team-guid</code> header. A call whose <code>x-team-guid</code> names a team you are not a member of, and whose organization you don't own, is refused with <code>You are not a member of this team.</code> Calls with an API key ignore this header.</li>
                     </ul>
                     <p><code>/SpendLimit/List</code> and <code>/SpendLimit/Preview</code> return the <code>workspace</code> they work in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access rules together. Preview does not count. Each change is recorded with who made it and how.</p>
+                  </section>
+
+                  <section id="codes">
+                    <h2>Client and Project Codes</h2>
+                    <p>A team can mark each piece of work with the client or project it is for, and see what each of them cost. The team's admins and its organization owner keep the list of codes, such as <code>ACME-2026</code>, on the <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> page or with <code>codes</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>. A personal account has no codes.</p>
+                    <p>A call that starts paid work names its code in the <code>x-wiro-code</code> header:</p>
+                    <pre><code class="language-bash">curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana-pro" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "x-wiro-code: ACME-2026" \
+  -H "Content-Type: application/json" \
+  -d '{ "prompt": "Square banner for a bakery weekend sale" }'</code></pre>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Call</th>
+                              <th>What counts on the code</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><a href="/docs/run-a-model"><code>/Run</code></a> and its <a href="/docs/run-a-model#run-sync"><code>/sync</code></a> form</td>
+                              <td>The run</td>
+                            </tr>
+                            <tr>
+                              <td><a href="/docs/workflows#post-workflowrun"><code>/Workflow/Run</code></a></td>
+                              <td>Every step of the run, also after a resume</td>
+                            </tr>
+                            <tr>
+                              <td><a href="/docs/agent-messaging#post-useragentmessagesend"><code>/UserAgent/Message/Send</code></a></td>
+                              <td>The turn's AI usage and the model runs the agent starts for it. The code is one of the agent's team</td>
+                            </tr>
+                            <tr>
+                              <td><a href="/docs/studio#post-studiomessagesend"><code>/Studio/Message/Send</code></a> and <code>SendForm</code></td>
+                              <td>The turn and the models Studio runs for it</td>
+                            </tr>
+                            <tr>
+                              <td><a href="/docs/workflow-agent#post-studioworkflowmessagesend"><code>/StudioWorkflow/Message/Send</code></a> and <code>SendForm</code></td>
+                              <td>The turn</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <ul>
+                      <li>Capitals make no difference in the header, and answers spell a code as the list does.</li>
+                      <li>A code the list doesn't have is refused with error code <code>90</code>, and so is any code in a workspace that has none: <code>ACME-2027 is not one of your team's client or project codes.</code> Nothing starts and nothing is charged.</li>
+                      <li>Work started without the header has no code. A team can ask people for one each time they start work in the dashboard (<code>required</code>); calls with an API key are never refused for having none.</li>
+                      <li>Scheduled Tasks, voice calls, and calls through the LLM gateway or the MCP server have no code.</li>
+                      <li>What was spent on a code stays when the code is taken off the list.</li>
+                    </ul>
+                    <p>A task returns its code as <code>code</code> in <a href="/docs/tasks#task-detail">Task/Detail</a>, <a href="/docs/tasks#task-list">Task/List</a> and the <a href="/docs/model-parameters#callback-url">webhook</a>, and a message in its <code>metadata.code</code>. To offer the list in your own app, call <code>/Wallet/List</code> with <code>{ "uuid": "me" }</code>: <code>workspace.settings.codes</code> in the answer holds <code>list</code> and <code>required</code>. What each code cost comes from <a href="#spend-limit-codes"><code>/SpendLimit/Codes</code></a>.</p>
                   </section>
 
                   <section id="spend-limit-list">
@@ -9460,6 +9543,26 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
       "updatedat": 1793805600,
       "updatedby": null,
       "spentusd": 120.5
+    },
+    {
+      "guid": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "scope": "group",
+      "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+      "targetlabel": "Design",
+      "members": [
+        { "useruuid": "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61", "label": "Jane Doe", "spentusd": 120.5 },
+        { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe", "spentusd": 108.2 }
+      ],
+      "period": "month",
+      "amountusd": 300,
+      "alertpct": 80,
+      "periodstart": 1793491200,
+      "resetsat": 1796083200,
+      "createdat": 1794474300,
+      "updatedat": 1794474300,
+      "updatedby": { "useruuid": "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "label": "John Doe" },
+      "spentusd": 228.7,
+      "heldusd": 3.5
     },
     {
       "guid": "15be7fb3-c602-4ff1-a3f1-3afaa3996974",
@@ -9519,15 +9622,19 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>limits[].scope</code></td>
-                              <td><code>account</code>, <code>member</code>, <code>project</code>, <code>surface</code> or <code>agent</code></td>
+                              <td><code>account</code>, <code>member</code>, <code>group</code>, <code>project</code>, <code>surface</code> or <code>agent</code></td>
                             </tr>
                             <tr>
                               <td><code>limits[].target</code></td>
-                              <td>The member's <code>useruuid</code>, the project id, the surface or the agent's guid; <code>""</code> for <code>account</code></td>
+                              <td>The member's <code>useruuid</code>, the department's guid (its limit's own), the project id, the surface or the agent's guid; <code>""</code> for <code>account</code></td>
                             </tr>
                             <tr>
                               <td><code>limits[].targetlabel</code></td>
-                              <td>The member's name, the project's name, the agent's title or the surface's label; <code>null</code> for <code>account</code></td>
+                              <td>The member's name, the department's name, the project's name, the agent's title or the surface's label; <code>null</code> for <code>account</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>limits[].members</code></td>
+                              <td>Only on a department: its people, each with <code>useruuid</code>, <code>label</code> (their name, or <code>null</code> once they have left the team) and <code>spentusd</code>, what they have spent in the current period</td>
                             </tr>
                             <tr>
                               <td><code>limits[].period</code></td>
@@ -9576,7 +9683,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Set
                     </h2>
-                    <p>Adds a spend limit to the call's workspace, or changes the existing limit with the same <code>scope</code>, <code>target</code> and <code>period</code>. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see <a href="#who-can-change-limits">Who Can Change Limits</a>), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to <a href="#spend-limit-preview"><code>/SpendLimit/Preview</code></a>.</p>
+                    <p>Adds a spend limit to the call's workspace, or changes the existing limit with the same <code>scope</code>, <code>target</code> and <code>period</code>. For a department, <code>target</code> names the one to change, and a call without it makes a new one. Changing a limit re-arms its emails for the current period. Only the people who can change limits can call it (see <a href="#who-can-change-limits">Who Can Change Limits</a>), in the dashboard, with a Bearer token or with a Full Access API key. To check a change first, send the same body to <a href="#spend-limit-preview"><code>/SpendLimit/Preview</code></a>.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -9594,19 +9701,19 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td><code>scope</code></td>
                               <td>string</td>
                               <td>Yes</td>
-                              <td><code>"account"</code>, <code>"member"</code>, <code>"project"</code>, <code>"surface"</code> or <code>"agent"</code>. See <a href="#how-spend-limits-work">Spend Limits</a></td>
+                              <td><code>"account"</code>, <code>"member"</code>, <code>"group"</code>, <code>"project"</code>, <code>"surface"</code> or <code>"agent"</code>. See <a href="#how-spend-limits-work">Spend Limits</a></td>
                             </tr>
                             <tr>
                               <td><code>target</code></td>
                               <td>string</td>
-                              <td>For every scope but <code>account</code></td>
-                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid. Leave it out for <code>account</code></td>
+                              <td>For every scope but <code>account</code> and <code>group</code></td>
+                              <td>The member's <code>useruuid</code>, the project's <code>id</code>, the surface (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>) or the agent's guid; for <code>group</code>, the guid of the department to change. Leave it out for <code>account</code>, and to make a new department</td>
                             </tr>
                             <tr>
                               <td><code>period</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td><code>"month"</code> or <code>"day"</code>. Default: <code>"month"</code></td>
+                              <td><code>"month"</code> or <code>"day"</code>. Default: <code>"month"</code>, the only one for <code>group</code></td>
                             </tr>
                             <tr>
                               <td><code>amountusd</code></td>
@@ -9619,6 +9726,18 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>number</td>
                               <td>No</td>
                               <td>When the alert email goes out: <code>50</code>, <code>80</code> or <code>90</code> percent of the limit, or <code>null</code> for no alert email. Default: <code>80</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>name</code></td>
+                              <td>string</td>
+                              <td>To make a department</td>
+                              <td>Only for <code>group</code>: the department's name, up to 60 characters. Left out of a change, the name stays</td>
+                            </tr>
+                            <tr>
+                              <td><code>members</code></td>
+                              <td>array</td>
+                              <td>To make a department</td>
+                              <td>Only for <code>group</code>: the <code>useruuid</code> of each of its people. The list replaces the one before, so send everyone who stays. Left out of a change, the members stay</td>
                             </tr>
                           </tbody>
                         </table>
@@ -9646,6 +9765,23 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
   "period": "day",
   "amountusd": 25,
   "alertpct": null
+}</code></pre>
+  <p><strong>Give two members of the team $300 a month to share, as the department Design:</strong></p>
+  <pre><code class="language-json">{
+  "scope": "group",
+  "name": "Design",
+  "members": [
+    "3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61",
+    "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+  ],
+  "amountusd": 300
+}</code></pre>
+  <p><strong>Take one of them out again, and keep the name and the amount:</strong></p>
+  <pre><code class="language-json">{
+  "scope": "group",
+  "target": "8c1f7d52-0b3e-4f6a-9d27-41e6a5c08b93",
+  "members": ["3f5a9c20-6d41-4b8e-a1c7-5e9d0f2b4c61"],
+  "amountusd": 300
 }</code></pre>
 
                     <h3>Response</h3>
@@ -9682,12 +9818,16 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                           </thead>
                           <tbody>
                             <tr>
-                              <td><code>scope must be one of account, member, project, surface, agent.</code></td>
-                              <td><code>scope</code> is missing or not one of the five scopes</td>
+                              <td><code>scope must be one of account, member, project, surface, agent, group.</code></td>
+                              <td><code>scope</code> is missing or not one of the six scopes</td>
                             </tr>
                             <tr>
                               <td><code>Member limits exist only in a team workspace.</code></td>
                               <td>A <code>member</code> limit in a personal account</td>
+                            </tr>
+                            <tr>
+                              <td><code>Departments exist only in a team workspace.</code></td>
+                              <td>A <code>group</code> limit in a personal account</td>
                             </tr>
                             <tr>
                               <td><code>target is required for this scope.</code></td>
@@ -9702,8 +9842,16 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                               <td>A <code>project</code> limit whose <code>target</code> is not a project id</td>
                             </tr>
                             <tr>
+                              <td><code>target must be a department's guid.</code></td>
+                              <td>A <code>group</code> limit whose <code>target</code> is not a guid</td>
+                            </tr>
+                            <tr>
                               <td><code>period must be month or day.</code></td>
                               <td>Another <code>period</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>A department's limit is by the month.</code></td>
+                              <td>A <code>group</code> limit with <code>period</code> <code>day</code></td>
                             </tr>
                             <tr>
                               <td><code>amountusd must be a positive number.</code></td>
@@ -9720,6 +9868,30 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>alertpct must be 50, 80 or 90, or null for no alert.</code></td>
                               <td>Another <code>alertpct</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>name is required for a department.</code></td>
+                              <td>A new department has no <code>name</code>, or <code>name</code> is empty</td>
+                            </tr>
+                            <tr>
+                              <td><code>name can have at most 60 characters.</code></td>
+                              <td>A longer <code>name</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>members is required for a department.</code></td>
+                              <td>A new department has no <code>members</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>members must be a list of people's uuids.</code></td>
+                              <td><code>members</code> is not a list of uuids</td>
+                            </tr>
+                            <tr>
+                              <td><code>A department needs at least one member.</code></td>
+                              <td><code>members</code> is an empty list</td>
+                            </tr>
+                            <tr>
+                              <td><code>A department can have at most 1000 members.</code></td>
+                              <td><code>members</code> names more than 1,000 people</td>
                             </tr>
                             <tr>
                               <td><code>You are not a member of this team.</code></td>
@@ -9740,6 +9912,22 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             <tr>
                               <td><code>That person is not an active member of this team.</code></td>
                               <td>A <code>member</code> limit for someone who is not an active member of the team</td>
+                            </tr>
+                            <tr>
+                              <td><code>That department is not in this workspace.</code></td>
+                              <td>The <code>target</code> of a <code>group</code> limit is not a department of the team</td>
+                            </tr>
+                            <tr>
+                              <td><code>This team already has a department called Design.</code></td>
+                              <td>Another department of the team has this <code>name</code>, in capitals or not</td>
+                            </tr>
+                            <tr>
+                              <td><code>Only active members of this team can join a department.</code></td>
+                              <td><code>members</code> adds someone who is not an active member of the team</td>
+                            </tr>
+                            <tr>
+                              <td><code>A team can have at most 100 departments.</code></td>
+                              <td>A new department in a team that already has 100</td>
                             </tr>
                             <tr>
                               <td><code>That API key's project is not in this workspace.</code></td>
@@ -9837,7 +10025,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                             </tr>
                             <tr>
                               <td><code>limit</code></td>
-                              <td>The limit as <code>/SpendLimit/Set</code> would save it, shaped like a row of <code>/SpendLimit/List</code>, with what has been spent in its current period. Its <code>guid</code> and <code>createdat</code> are those of the limit it would replace, or <code>null</code> for a new limit, and its <code>updatedat</code> and <code>updatedby</code> are <code>null</code></td>
+                              <td>The limit as <code>/SpendLimit/Set</code> would save it, shaped like a row of <code>/SpendLimit/List</code>, with what has been spent in its current period. Its <code>guid</code> and <code>createdat</code> are those of the limit it would replace, or <code>null</code> for a new limit, and its <code>updatedat</code> and <code>updatedby</code> are <code>null</code>. A new department's <code>target</code> is <code>""</code></td>
                             </tr>
                             <tr>
                               <td><code>existing</code></td>
@@ -9855,7 +10043,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <span class="endpoint-badge post">POST</span>
                       /SpendLimit/Remove
                     </h2>
-                    <p>Removes a spend limit from the call's workspace. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.</p>
+                    <p>Removes a spend limit from the call's workspace. Removing a department's limit deletes the department, and its people stay in the team. The people who can change limits can remove one, in the dashboard, with a Bearer token or with a Full Access API key.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -10166,8 +10354,135 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       </div>
                     </div>
                     <p>An agent plan's automatic renewal counts in <code>totalusd</code>, in the <code>agent</code> row of <code>usage.surfaces</code> and, in a team, in the row of the member who bought the plan, but in no row of <code>usage.projects</code> or <code>usage.agents</code>, so those rows can add up to less than <code>totalusd</code>. An agent's row counts what its own limit counts, so it also holds the AI usage its plan covered, which is not in <code>totalusd</code>: the plan payment already is.</p>
-                    <p>For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
+                    <p>What a department has spent, with each of its people, is on its row in <a href="#spend-limit-list"><code>/SpendLimit/List</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
                     <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
+                  </section>
+
+                  <section id="spend-limit-codes">
+                    <h2>
+                      <span class="endpoint-badge post">POST</span>
+                      /SpendLimit/Codes
+                    </h2>
+                    <p>Returns what the team spent on each of its <a href="#codes">client and project codes</a> in a range of days, the most first: model runs, workflows, Studio, the Workflow Agent, what agents cost for messages sent with a code, and the chats in Wiro's own apps that have one. A team admin and the organization owner read the whole team's, everyone else their own by sending their uuid as <code>member</code>. Work without a code isn't in the answer, and a personal account gets an empty list.</p>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Parameter</th>
+                              <th>Type</th>
+                              <th>Required</th>
+                              <th>Description</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>from</code></td>
+                              <td>string</td>
+                              <td>No</td>
+                              <td>The first day, in UTC, such as <code>"2026-12-01"</code>. Default: the first day of this month</td>
+                            </tr>
+                            <tr>
+                              <td><code>to</code></td>
+                              <td>string</td>
+                              <td>No</td>
+                              <td>The last day, included. Default: today</td>
+                            </tr>
+                            <tr>
+                              <td><code>member</code></td>
+                              <td>string</td>
+                              <td>No</td>
+                              <td>A team member's uuid: only what that person's work cost. A member can read their own; another member's needs a team admin or the organization owner</td>
+                            </tr>
+                            <tr>
+                              <td><code>daily</code></td>
+                              <td>boolean</td>
+                              <td>No</td>
+                              <td><code>true</code> gives a row for each day, person and code, in the order of the days, up to 31 days in one answer. Default: <code>false</code></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <h3>Response</h3>
+                    <pre><code class="language-json">{
+  "result": true,
+  "errors": [],
+  "codes": [
+    { "code": "ACME-2026", "name": "Acme website", "runs": 214, "spentusd": 86.42 },
+    { "code": "NORTH-7", "name": "North campaign", "runs": 31, "spentusd": 9.15 }
+  ],
+  "next": null
+}</code></pre>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Field</th>
+                              <th>Description</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>codes[].code</code>, <code>codes[].name</code></td>
+                              <td>The code and its name. <code>name</code> is <code>null</code> once the code is off the list</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes[].runs</code></td>
+                              <td>How many model runs there were, plus the replies of Studio, the Workflow Agent and agents that used AI</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes[].spentusd</code></td>
+                              <td>What they cost, in USD. An agent's AI usage counts here at its price, also when the agent's plan covered it</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes[].day</code>, <code>codes[].useruuid</code>, <code>codes[].label</code></td>
+                              <td>With <code>daily</code>: the day, and the person whose work it was, with their name. <code>label</code> is <code>null</code> for someone no longer in the team</td>
+                            </tr>
+                            <tr>
+                              <td><code>next</code></td>
+                              <td>With <code>daily</code>: the day to send as <code>from</code> to read on, or <code>null</code> when that was all</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Error</th>
+                              <th>When</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>from and to must be days, like 2026-12-28.</code></td>
+                              <td><code>from</code> or <code>to</code> is not a day</td>
+                            </tr>
+                            <tr>
+                              <td><code>to must not be before from.</code></td>
+                              <td>The days are the wrong way round</td>
+                            </tr>
+                            <tr>
+                              <td><code>Only a team admin or the organization owner can see what the whole team spent. Send your own uuid as member to see yours.</code></td>
+                              <td>A member who is not a team admin left <code>member</code> out</td>
+                            </tr>
+                            <tr>
+                              <td><code>Only a team admin or the organization owner can see where another member's spending went.</code></td>
+                              <td><code>member</code> names someone else and the caller is not a team admin or the organization owner</td>
+                            </tr>
+                            <tr>
+                              <td><code>member must be a person's uuid.</code></td>
+                              <td><code>member</code> is not a uuid</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </section>
                 </article>
               </div>
@@ -10185,7 +10500,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>Manage rules in the dashboard under <a href="https://wiro.ai/panel/controls/model-access" target="_blank">Controls &gt; Model Access</a>, for your personal account or for the team workspace you have selected, or with the <code>/ModelAccess</code> endpoints below. A workspace without rules can run every model. Team allowlists and blocklists set before this system were moved into it as rules for the whole team.</p>
 
                     <h3>What a Rule Covers</h3>
-                    <p>Each rule covers one scope of the wallet's work, the same scopes as <a href="/docs/spend-limits">spend limits</a>. A scope and target can have one rule:</p>
+                    <p>Each rule covers one scope of the wallet's work, the same scopes as <a href="/docs/spend-limits">spend limits</a>, departments aside. A scope and target can have one rule:</p>
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
                         <table>
@@ -11326,6 +11641,11 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                           <td>Resource not found or not accessible</td>
                         </tr>
                         <tr>
+                          <td><code>90</code></td>
+                          <td>Client or Project Code</td>
+                          <td>The <code>x-wiro-code</code> header names no code of the team's list, or the team asks for a code. See <a href="/docs/spend-limits#codes">Client and Project Codes</a></td>
+                        </tr>
+                        <tr>
                           <td><code>92</code></td>
                           <td>Model Access</td>
                           <td>A Model Access rule of the workspace blocks the model. See <a href="/docs/model-access">Model Access</a></td>
@@ -11574,6 +11894,12 @@ x-nonce: Unix timestamp or random integer</code></pre>
                           <td><code>93</code></td>
                           <td>This API key's monthly spend limit is reached ($50.20 of $50.00). It resets on December 1, 2026 at 00:00 UTC.</td>
                           <td>Wait for the limit to reset, or have someone who manages it raise it under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a>. The message names the limit. See <a href="/docs/spend-limits">Spend Limits</a></td>
+                        </tr>
+                        <tr>
+                          <td>Unknown client or project code</td>
+                          <td><code>90</code></td>
+                          <td>ACME-2027 is not one of your team's client or project codes.</td>
+                          <td>Send a code of the team's list in <code>x-wiro-code</code>, or leave the header out. See <a href="/docs/spend-limits#codes">Client and Project Codes</a></td>
                         </tr>
                         <tr>
                           <td>Concurrent task limit</td>
@@ -11850,6 +12176,9 @@ x-nonce: Unix timestamp or random integer</code></pre>
 if (!data.result) {
   const error = data.errors[0];
   switch (error.code) {
+    case 90:
+      console.log('Unknown client or project code: send one of the team list');
+      break;
     case 92:
       console.log('Model blocked by a Model Access rule: run a model the rules allow');
       break;
@@ -11907,6 +12236,11 @@ if (!data.result) {
                           <td><code>1</code></td>
                           <td>No</td>
                           <td>Check model slug or task token</td>
+                        </tr>
+                        <tr>
+                          <td><code>90</code></td>
+                          <td>No</td>
+                          <td>Send a code of the team's list, or leave the <code>x-wiro-code</code> header out</td>
                         </tr>
                         <tr>
                           <td><code>92</code></td>
@@ -13103,7 +13437,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       <tbody>
                         <tr>
                           <td><code>get_controls</code></td>
-                          <td>Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent</td>
+                          <td>Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent</td>
                         </tr>
                         <tr>
                           <td><code>check_model_access</code></td>
@@ -13111,7 +13445,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>manage_spend_limit</code></td>
-                          <td>Set or remove a spend limit, after your confirmation</td>
+                          <td>Set or remove a spend limit, or make, change or delete a department, after your confirmation</td>
                         </tr>
                         <tr>
                           <td><code>manage_model_access</code></td>
@@ -13119,7 +13453,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                       </tbody>
                     </table>
-                    <p>The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.</p>
+                    <p>The two manage tools always show a change summary first: what the change covers, the old and new values and, for a limit, what was spent this period. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.</p>
 
                     <h3>Account and guides</h3>
                     <p>These three tools are always available, whichever groups are loaded.</p>
@@ -13307,6 +13641,9 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <h3>Cap your spending</h3>
                     <div class="info-callout"><p>"Cap this team's spending at $200 a month"</p></div>
                     <p>The assistant calls <code>manage_spend_limit</code> to set a $200 monthly limit on the whole team (<code>scope: "account"</code>). Nothing changes yet: it shows you the change summary, with what was already spent this month, and saves the limit with <code>confirm: true</code> once you agree.</p>
+                    <h3>Give a department a shared budget</h3>
+                    <div class="info-callout"><p>"Give Jane and John $300 a month to share, as the department Design"</p></div>
+                    <p>The assistant finds the two in the team with <code>get_controls</code>, then calls <code>manage_spend_limit</code> to make the <a href="/docs/spend-limits#departments">department</a> (<code>scope: "group"</code>, <code>group: "Design"</code>, with both in <code>add_members</code>). It shows you the change summary and makes the department with <code>confirm: true</code> once you agree. Later you can ask it to put someone in, take someone out, or change the name or the amount.</p>
                     <h3>Find out why a model is blocked</h3>
                     <div class="info-callout"><p>"Why can't I run this video model here?"</p></div>
                     <p>The assistant calls <code>check_model_access</code> with the model and shows each rule that applies and the one that blocks it. It changes a rule with <code>manage_model_access</code> only when you ask, after you agree to the change summary.</p>
@@ -13713,7 +14050,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     </table>
                     <p>Returns relevant documentation sections matching your query.</p>
                     <h3>get_account and get_playbook</h3>
-                    <p><code>get_account</code> names the workspace of the connected project, personal or a team, and shows that wallet's balance. It is also the call that proves the connection works, since model search, schema reads and <code>search_docs</code> answer without credentials. Without arguments it reads the balance and the workspace's spend limits, each with what it has used this period and whether it is used up. A used-up limit refuses new work with error code <code>93</code> even when the wallet has money. With <code>recent_transactions</code> (1 to 50) it also lists that many of the wallet's latest transactions, newest first, as the Transactions page of the Wiro dashboard shows them: each row's time, type, whether it adds to the wallet or takes from it, the amount in USD and what it was for, such as a model run, a store item or an agent. That is how to check that a charge or a credit landed. In a team the wallet is shared, so the list holds the whole team's activity. <code>transactions_start</code> pages back: pass the <code>nextStart</code> of the last answer. <code>get_playbook</code> takes <code>topics</code>, one or more of the playbook topics listed under <a href="#mcp-tools">Available Tools</a>, such as <code>["workflows"]</code> or <code>["agents", "billing"]</code>.</p>
+                    <p><code>get_account</code> names the workspace of the connected project, personal or a team, and shows that wallet's balance. It is also the call that proves the connection works, since model search, schema reads and <code>search_docs</code> answer without credentials. Without arguments it reads the balance and the workspace's spend limits, departments included, each with what it has used this period and whether it is used up. A used-up limit refuses new work with error code <code>93</code> even when the wallet has money. With <code>recent_transactions</code> (1 to 50) it also lists that many of the wallet's latest transactions, newest first, as the Transactions page of the Wiro dashboard shows them: each row's time, type, whether it adds to the wallet or takes from it, the amount in USD and what it was for, such as a model run, a store item or an agent. That is how to check that a charge or a credit landed. In a team the wallet is shared, so the list holds the whole team's activity. <code>transactions_start</code> pages back: pass the <code>nextStart</code> of the last answer. <code>get_playbook</code> takes <code>topics</code>, one or more of the playbook topics listed under <a href="#mcp-tools">Available Tools</a>, such as <code>["workflows"]</code> or <code>["agents", "billing"]</code>.</p>
 
                     <h3>Workflow tools</h3>
                     <p>The workflow, conversation, agent and Controls tools publish their full input schemas, which your MCP client reads, so the tables below list only their main arguments. A workflow is named by its full slug, such as <code>product-shots-a1B2c</code>, and a run by its run token. The <a href="/docs/workflows">Workflows</a> page describes the API behind these tools.</p>
@@ -13919,7 +14256,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <p><code>list_projects</code> lists the projects of the connected project's workspace by id and name. It marks the connection's own project, the projects this connection can connect to an agent (the ones you created, or any project of a team you are an admin of) and the projects with an IP whitelist, and it shows no keys. <code>bind_agent_project</code> sets the Wiro project an agent's video and voice skills run models with. It does not connect the Wiro AI Models connector (<code>wiro</code>), which gives the agent Wiro's model tools and always runs with this same project. Called without <code>confirm</code>, it changes nothing: it shows the project, the one it replaces, whether a running agent restarts and which wallet pays for the agent's model runs (the wallet of the workspace that owns the project). After you agree, the assistant repeats the call with <code>confirm: true</code>, as its <code>nextAction</code> shows. Connecting the project an agent already has changes nothing and restarts nothing. On a team agent, a team admin can connect any project of the team, and the person who deployed the agent the projects they created. The API behind it is <a href="/docs/agent-overview#post-useragentcredentialprojectbind"><code>POST /UserAgent/CredentialProjectBind</code></a>.</p>
 
                     <h3>Controls tools</h3>
-                    <p>A limit or a rule is for one scope: <code>account</code>, <code>member</code> (a team member, by e-mail or user uuid), <code>project</code> (an API key, by its project's id or name; left out, the key of this connection), <code>surface</code> or <code>agent</code> (by guid or name). See <a href="/docs/spend-limits">Spend Limits</a> and <a href="/docs/model-access">Model Access</a> for the API behind these tools.</p>
+                    <p>A limit or a rule is for one scope: <code>account</code>, <code>member</code> (a team member, by e-mail or user uuid), <code>project</code> (an API key, by its project's id or name; left out, the key of this connection), <code>surface</code> or <code>agent</code> (by guid or name). A limit can also be a department's: <code>group</code> (some of a team's members, by the department's name or guid). See <a href="/docs/spend-limits">Spend Limits</a> and <a href="/docs/model-access">Model Access</a> for the API behind these tools.</p>
                     <table>
                       <thead>
                         <tr>
@@ -13938,7 +14275,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>manage_spend_limit</code></td>
-                          <td><code>action</code> (<code>set</code> or <code>remove</code>), <code>scope</code> and its target (<code>member</code>, <code>project</code>, <code>surface</code> or <code>agent</code>), <code>period</code> (<code>month</code> or <code>day</code>), <code>amount_usd</code>, <code>alert_percent</code> (<code>50</code>, <code>80</code>, <code>90</code> or <code>null</code>), <code>limit_guid</code> (to remove), <code>confirm</code></td>
+                          <td><code>action</code> (<code>set</code> or <code>remove</code>), <code>scope</code> and its target (<code>member</code>, <code>group</code>, <code>project</code>, <code>surface</code> or <code>agent</code>), <code>period</code> (<code>month</code> or <code>day</code>), <code>amount_usd</code>, <code>alert_percent</code> (<code>50</code>, <code>80</code>, <code>90</code> or <code>null</code>), for a department <code>add_members</code>, <code>remove_members</code> (e-mails or user uuids) and <code>new_name</code>, <code>limit_guid</code> (in place of <code>scope</code> and its target), <code>confirm</code></td>
                         </tr>
                         <tr>
                           <td><code>manage_model_access</code></td>
@@ -13947,6 +14284,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       </tbody>
                     </table>
                     <p>Called without <code>confirm</code>, the two manage tools change nothing: they return the change summary. After you agree, the assistant repeats the call with <code>confirm: true</code>, as its <code>nextAction</code> shows. <code>update</code> keeps the entries of a rule that you don't name, and <code>replace</code> writes the whole rule again.</p>
+                    <p><code>set</code> with a <code>group</code> the team doesn't have makes a new department, which needs <code>amount_usd</code> and <code>add_members</code>. With one it has, <code>set</code> changes only what you give, so the amount, the name and the people you leave out stay. <code>remove</code> deletes the department, and its people stay in the team. In their structured output, <code>get_controls</code> and <code>get_account</code> list departments under <code>departments</code>, apart from the other limits.</p>
                   </section>
 
                   <section id="mcp-faq">
@@ -14456,7 +14794,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                       </tbody>
                     </table>
                     <h3 id="self-hosted-controls">Controls</h3>
-                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
+                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later, and departments with 2.13.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
                     <table>
                       <thead>
                         <tr>
@@ -14469,7 +14807,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>get_controls</code></td>
                           <td><code>POST /SpendLimit/List</code>, <code>/ModelAccess/List</code>, <code>/SpendLimit/Usage</code></td>
-                          <td>Read the workspace's spend limits, with what each has used and when it resets, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent.</td>
+                          <td>Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent.</td>
                         </tr>
                         <tr>
                           <td><code>check_model_access</code></td>
@@ -14479,7 +14817,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>manage_spend_limit</code></td>
                           <td><code>POST /SpendLimit/List</code>, <code>/SpendLimit/Preview</code>, <code>/SpendLimit/Set</code>, <code>/SpendLimit/Remove</code></td>
-                          <td>Set or remove a spend limit. It shows a change summary first and changes nothing until you confirm.</td>
+                          <td>Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm.</td>
                         </tr>
                         <tr>
                           <td><code>manage_model_access</code></td>
@@ -15932,6 +16270,7 @@ import type {
 <li>An unknown input key is refused with <code>Unknown input field(s): &lt;keys&gt;. Check your workflow's Start Node schema for valid field names.</code>, and a Start field that a step needs and that has no value is refused with <code>A required input value is missing: &lt;key&gt;.</code></li>
 <li>Missing inputs and broken references are all returned at once, and nothing is charged for a refused run.</li>
 <li>File inputs are fetched from public http(s) URLs, up to about 100 MB each.</li>
+<li>In a team that keeps <a href="/docs/spend-limits#codes">client and project codes</a>, an <code>x-wiro-code</code> header says which client or project the run is for. Every step's task carries the code, and a resumed run keeps it.</li>
 </ul>
 <h2 id="post-workflowrundetail"><strong>POST</strong> /Workflow/RunDetail</h2>
 <p>Returns a run and its steps. Call it until <code>status</code> is <code>completed</code>, <code>failed</code>, <code>stopped</code> or <code>cancelled</code>.</p>
@@ -16350,6 +16689,11 @@ import type {
 <td>Run without a value for a Start field a step needs.</td>
 </tr>
 <tr>
+<td><code>ACME-2027 is not one of your team's client or project codes.</code></td>
+<td>90</td>
+<td>Run with an <code>x-wiro-code</code> header that names no code of the team (see <a href="/docs/spend-limits#codes">Client and Project Codes</a>).</td>
+</tr>
+<tr>
 <td><code>Workflows cannot include train tools as they take days to complete</code></td>
 <td>0</td>
 <td>A step uses a training model.</td>
@@ -16478,7 +16822,7 @@ import type {
 <li><strong>$10 to start a turn.</strong> Send and SendForm need at least $10 spendable in the wallet of the key's workspace. Below that, the message is refused with code <code>97</code> (<code>Insufficient balance</code>), with <code>walletUsd</code> and <code>minTopup</code> in the response, and nothing is charged.</li>
 <li><strong>Project.</strong> A call with an API key runs on that key's project. Messages sent from wiro.ai run on the workspace's Studio project, which the Workflow Agent shares with <a href="/docs/studio#costs">Studio</a>: the first Studio or Workflow Agent message from wiro.ai creates it, or uses the workspace's existing project named "Studio". <a href="#post-studioworkflowstatus">StudioWorkflow/Status</a> shows it, and <a href="/docs/studio#post-studioprojectset">Studio/ProjectSet</a> changes it.</li>
 <li><strong>Chat.</strong> Each turn is charged after it ends for the tokens it used, at the chat model's rates in <a href="#post-studioworkflowstatus">StudioWorkflow/Status</a> (cents per 1M tokens), on the turn's project and the <code>workflow-agent</code> surface. The reply's <code>tokencost</code> shows the charge in cents: <code>tokencost / 100</code> is the amount in USD.</li>
-<li><strong>Spend limits and Model Access.</strong> The chat counts toward your workspace's <a href="/docs/spend-limits">spend limits</a>, and its chat model follows your <a href="/docs/model-access">Model Access</a> rules: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the <code>workflow-agent</code> <a href="/docs/tasks#task-surfaces">surface</a>. A message whose chat model a rule blocks is refused with code <code>92</code> before anything runs.</li>
+<li><strong>Spend limits and Model Access.</strong> The chat counts toward your workspace's <a href="/docs/spend-limits">spend limits</a>, and its chat model follows your <a href="/docs/model-access">Model Access</a> rules: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the <code>workflow-agent</code> <a href="/docs/tasks#task-surfaces">surface</a>. A message whose chat model a rule blocks is refused with code <code>92</code> before anything runs. In a team, the chat also counts toward the spend limits of your <a href="/docs/spend-limits#departments">departments</a>.</li>
 <li>The agent only reads the catalog, so its turns start no model runs. Saving a proposal is free, and running the saved workflow is billed like any <a href="/docs/workflows#costs">workflow run</a>.</li>
 <li><a href="#post-studioworkflowtransactions">StudioWorkflow/Transactions</a> lists the charges.</li>
 </ul>
@@ -16527,6 +16871,7 @@ import type {
 </table>
 </div>
 </div>
+<p>In a team that keeps <a href="/docs/spend-limits#codes">client and project codes</a>, an <code>x-wiro-code</code> header says which client or project the message is for. The turn counts on that code.</p>
 <h3 id="response">Response</h3>
 <pre><code class="language-json">{
   &quot;result&quot;: true,
@@ -16746,6 +17091,11 @@ import type {
 <td>Send or SendForm when a <a href="/docs/model-access">Model Access</a> rule that covers the message blocks its chat model: the <code>model</code> it names, or the default chat model when it names none. It is checked before the balance and the spend limits. Nothing is sent or charged.</td>
 </tr>
 <tr>
+<td><code>ACME-2027 is not one of your team's client or project codes.</code></td>
+<td>90</td>
+<td>Send or SendForm with an <code>x-wiro-code</code> header that names no code of the team (see <a href="/docs/spend-limits#codes">Client and Project Codes</a>). Nothing is sent or charged.</td>
+</tr>
+<tr>
 <td><code>Request parameter [message] required</code></td>
 <td>0</td>
 <td>No message, and no file on SendForm.</td>
@@ -16878,7 +17228,7 @@ import type {
 <li><strong>Project.</strong> Studio works on a project of the workspace. A call with an API key runs on that key's project. Work sent from wiro.ai runs on the workspace's Studio project: one for a personal workspace and one for each team, shared by Studio and the <a href="/docs/workflow-agent">Workflow Agent</a>. The first Studio or Workflow Agent message sent from wiro.ai in a workspace that has none creates a project named "Studio" there, or uses the workspace's existing project of that name. It is a normal project: like any project you create, it gets an API key, and you get the email that comes with a new key. <a href="#post-studiostatus">Studio/Status</a> shows it, and <a href="#post-studioprojectset">Studio/ProjectSet</a> changes it.</li>
 <li><strong>Chat.</strong> Each turn is charged for the tokens it used, at the chat model's rates in <a href="#post-studiostatus">Studio/Status</a> (cents per 1M tokens), on the turn's project and the <code>studio</code> surface. The reply shows the chat charge in <code>tokencost</code>, in cents: <code>tokencost / 100</code> is the amount in USD.</li>
 <li><strong>Model runs.</strong> The models Studio runs for you are your own tasks, on the turn's project: <a href="/docs/tasks#task-list">Task/List</a> and <a href="/docs/tasks#task-detail">Task/Detail</a> return them with <code>surface</code> <code>studio</code>, and <a href="#post-studiotasks">Studio/Tasks</a> lists them too. Each is charged like any model run when it finishes: at the model's price when it succeeds, and not at all when it fails or is cancelled. Studio/Tasks shows each run's <code>totalcost</code>, its list price, and <code>chargedcost</code>, what your wallet paid. The runs Studio made before its runs became your own tasks are not your tasks: Studio/Tasks still lists them, but Task/List does not show them and Task/Detail does not find them.</li>
-<li><strong>Spend limits and Model Access.</strong> The models Studio runs for you follow your workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules, the same as the runs you start yourself: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the <code>studio</code> <a href="/docs/tasks#task-surfaces">surface</a>. So does the chat: what it costs counts toward spend limits, and a message whose chat model a Model Access rule blocks is refused with code <code>92</code> before anything runs.</li>
+<li><strong>Spend limits and Model Access.</strong> The models Studio runs for you follow your workspace's <a href="/docs/spend-limits">spend limits</a> and <a href="/docs/model-access">Model Access</a> rules, the same as the runs you start yourself: the account's or the team's, your own in a team, those of the turn's project (the API key you sent the message with, or the Studio project for a message sent from wiro.ai), and those of the <code>studio</code> <a href="/docs/tasks#task-surfaces">surface</a>. So does the chat: what it costs counts toward spend limits, and a message whose chat model a Model Access rule blocks is refused with code <code>92</code> before anything runs. In a team, the runs and the chat also count toward the spend limits of your <a href="/docs/spend-limits#departments">departments</a>.</li>
 <li><strong>Concurrency limit.</strong> The models Studio runs for you count toward your workspace's <a href="/docs/concurrency-limits">concurrency limit</a>, like the runs you start yourself: while its balance is $250 or less, one unfinished task for each full $10 of balance, never less than 1, so one at a time below $20. Studio can't start a model while your unfinished tasks fill that limit, and while Studio's runs are unfinished, your own runs over it are refused with code <code>96</code>.</li>
 <li>Chat charges are made within about a minute of the turn ending, and model runs are charged when they finish, like any model run. Both appear in the wallet's transactions, and <a href="#post-studiotransactions">Studio/Transactions</a> lists the chat charges.</li>
 </ul>
@@ -17153,6 +17503,7 @@ import type {
 </div>
 </div>
 <p>To attach files, use <a href="#post-studiomessagesendform">Message/SendForm</a>.</p>
+<p>In a team that keeps <a href="/docs/spend-limits#codes">client and project codes</a>, an <code>x-wiro-code</code> header says which client or project the message is for. The turn and the models Studio runs for it count on that code.</p>
 <h3 id="response_1">Response</h3>
 <pre><code class="language-json">{
   &quot;result&quot;: true,
@@ -17737,6 +18088,11 @@ import type {
 <td>Send or SendForm when a <a href="/docs/model-access">Model Access</a> rule that covers the message blocks its chat model: the <code>model</code> it names, or the default chat model when it names none. It is checked before the balance and the spend limits. Nothing is sent or charged.</td>
 </tr>
 <tr>
+<td><code>ACME-2027 is not one of your team's client or project codes.</code></td>
+<td>90</td>
+<td>Send or SendForm with an <code>x-wiro-code</code> header that names no code of the team (see <a href="/docs/spend-limits#codes">Client and Project Codes</a>). Nothing is sent or charged.</td>
+</tr>
+<tr>
 <td><code>Request parameter [message] required</code></td>
 <td>0</td>
 <td>Send without a message, or SendForm with neither a message nor a file.</td>
@@ -18051,7 +18407,7 @@ import type {
 </code></pre>
 <p>Add at least <code>neededusd</code> to the balance, then send the same call again.</p>
 <p>What pays a plan is the balance's deposits and store revenue, and its coupon credit that isn't limited to certain models: a coupon for certain models pays no plan. The same rule holds for <code>Deploy</code>, <code>CreateSubscriptionCheckout</code>, <code>UpgradeTier</code>, <code>RenewSubscription</code> and the automatic renewal, and the balance a code <code>97</code> message names is that amount. A team agent's plan counts the team's balance and coupons. The agent's AI usage past its plan counts the same: deposits, store revenue and coupon credit that isn't limited to certain models (see <a href="#usage-object"><code>usage.balanceusd</code></a>).</p>
-<p>Every plan payment also counts on <a href="/docs/spend-limits">Spend Limits</a>: the account's or team's limit and the <code>agent</code> surface's, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, <code>Deploy</code>, <code>CreateSubscriptionCheckout</code>, <code>UpgradeTier</code> and <code>RenewSubscription</code> are refused with code <code>93</code> and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.</p>
+<p>Every plan payment also counts on <a href="/docs/spend-limits">Spend Limits</a>: the account's or team's limit, the <code>agent</code> surface's and, in a team, those of the member who bought the plan and of their departments, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, <code>Deploy</code>, <code>CreateSubscriptionCheckout</code>, <code>UpgradeTier</code> and <code>RenewSubscription</code> are refused with code <code>93</code> and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.</p>
 <p>A plan that was paid by card before agent plans moved to the balance keeps its current period as paid. Until that period ends, its <code>subscription</code> reads <code>provider: "stripe"</code> with <code>nextprovider: "prepaid"</code>, and a move to a higher plan is paid from the balance. At the end of the period the plan switches to the balance (<code>provider: "prepaid"</code>) and renews from it like every other plan: when the balance can't pay the renewal, it gets up to one day to add funds before it ends. A card plan whose period ends within 7 days of the email announcing its move to the balance renews once more by card; until it switches, its <code>subscription</code> reads <code>provider: "stripe"</code> with <code>nextprovider: null</code>. The switch itself charges and refunds nothing. Such a plan can also be cancelled with <a href="#post-useragentcancelsubscription"><code>CancelSubscription</code></a>: it then ends at the end of its period instead of switching.</p>
 <h3 id="adding-funds">Adding Funds</h3>
 <p>An agent has no balance of its own: past its plan's included usage it uses the Wiro balance of its workspace, which also pays its plan. Add funds to that balance as a normal wallet deposit in the Wiro dashboard, under <strong>Credit Balance</strong> (<a href="https://wiro.ai/panel/wallet/deposit/credit-card">add funds</a>), with the agent's workspace selected. A team's balance is funded the same way (see <a href="/docs/organizations-billing">Team Billing</a>). Funds added from an agent's page in the dashboard land in the same balance and are also listed in that agent's <a href="/docs/agent-transactions">Transactions</a>. Automatic Payment tops the balance up when it runs low, agent usage included.</p>
@@ -18198,10 +18554,10 @@ import type {
 </div>
 <h3 id="live-changes-and-restarts">Live Changes and Restarts</h3>
 <p>Most changes reach a <strong>running</strong> agent (status <code>4</code>) live: it keeps running, a reply it is writing goes on, and it uses the change from its next message. The rest restart it: the agent is moved to <strong>Stopping</strong> (status <code>1</code>) and flagged to restart, Wiro queues it again once it has fully stopped, and it loads the change as it starts, in a minute or two. Either way, you never stop and start the agent yourself.</p>
-<p>These reach a running agent live when they change something: the connector calls <code>ConnectorConnect</code>, <code>ConnectorSetAccounts</code>, <code>ConnectorDisconnect</code> and <code>ConnectorSetPermissions</code>, and a connector's sign-in when it comes back (see <a href="/docs/agent-connectors#live-changes-and-restarts">Agent Connectors</a>), <code>SkillsApply</code> and <code>SkillToggle</code> (except for the Skills <code>util-voice-receptionist</code>, <code>util-twilio-channel</code>, <code>util-web-channel</code> and <code>util-newsletter-compose</code>), <code>CustomSkillUpsert</code> (a new custom skill or scheduled task, its text, description, <code>interval</code> or <code>enabled</code> state, <code>cs-approval-policy</code> included), <code>CustomSkillRename</code>, <code>CustomSkillDelete</code>, <code>CustomSkillRevert</code>, <code>Update</code> with a changed <code>title</code>, and a setup card applied from chat that makes one of these changes (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>).</p>
+<p>These reach a running agent live when they change something: the connector calls <code>ConnectorConnect</code>, <code>ConnectorSetAccounts</code>, <code>ConnectorDisconnect</code> and <code>ConnectorSetPermissions</code>, and a connector's sign-in when it comes back (see <a href="/docs/agent-connectors#live-changes-and-restarts">Agent Connectors</a>), <code>SkillsApply</code> and <code>SkillToggle</code> (except for the Skills <code>util-voice-receptionist</code>, <code>util-twilio-channel</code>, <code>util-web-channel</code> and <code>util-newsletter-compose</code>), <code>CustomSkillUpsert</code> (a new custom skill or scheduled task, its text, description, <code>interval</code> or <code>enabled</code> state, <code>cs-approval-policy</code> included), <code>CustomSkillRename</code>, <code>CustomSkillDelete</code>, <code>CustomSkillRevert</code>, <code>Update</code> with a changed <code>title</code>, <code>UpdateSettings</code> with a changed <a href="#allowed-sites">Allowed Sites</a> rule, and a setup card applied from chat that makes one of these changes (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>).</p>
 <p>These restart a starting or running agent when they change something: <code>CredentialUpsert</code>, <code>CredentialFileUpload</code>, <code>CredentialProjectBind</code> (when the project changes), <code>UpdateSettings</code> (a new time zone, Chat Mode, model, slash-command list or Wiro API path list, or turning <code>chatsetup</code> on or off), <code>Update</code> with a body that names no field, which is how you ask for a restart, turning one of the four Skills above on or off, and a setup card that sets the time zone. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> restarts a starting or running agent every time: the browser is reset as the agent starts again.</p>
 <p>The answer says which happened: <code>live: true</code> (<code>restart: "live"</code> on the connector calls) when the running agent got the change with no restart, and <code>restarting: true</code> (<code>restart: "scheduled"</code>) when it restarts. A live change that can't be applied in full restarts the agent instead, by itself. A change saved while the agent is still stopping or queued for a restart loads with that restart. One saved while it is starting reaches it once it runs: live, with no second restart, or with one more restart when the change needs one; its answer reads <code>restarting: true</code>. The agent's activity log records each one: <code>AGENT_CHANGE_APPLIED</code> for a change it got with no restart, and <code>AGENT_CHANGE_RESTARTED</code> when it restarted to load one (see <a href="/docs/agent-logs#who-did-what-rows">Who-did-what rows</a>).</p>
-<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code> or <code>pii</code> change through <code>UpdateSettings</code>, and a description, categories or cover edit through <code>Update</code>.</p>
+<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code>, <code>pii</code> or <code>records</code> change through <code>UpdateSettings</code>, and a description, categories or cover edit through <code>Update</code>.</p>
 <h2 id="screen-and-take-control">Screen and Take Control</h2>
 <p>Every agent has its own computer in the cloud: a 1920 x 1080 desktop that holds the agent's web browser, where its browser and desktop tools do their work. In the Wiro panel, the people who manage an agent can open its <strong>Screen</strong> beside the chat and watch that computer live while the agent works. The owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can also press <strong>Take Control</strong> and use the keyboard and mouse there, for example to sign in to a site for the agent or to finish a step by hand.</p>
 <p>The Screen opens in the Wiro panel at <a href="https://wiro.ai/panel/agents">wiro.ai/panel/agents</a> for people signed in there, and in your own product through the API: your backend asks for it with your project API key through <a href="#post-useragentrealtimescreeninfo"><code>ScreenInfo</code></a> and <a href="#post-useragentrealtimescreenstart"><code>ScreenStart</code></a>, and your page shows it, Take Control included (see <a href="#screen-in-your-own-app">Screen in Your Own App</a>). Chats in Telegram, Slack and Discord never show it. The <code>screen</code> setting on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a> and <a href="#post-useragentdetail"><code>Detail</code></a> turns it off or on for an agent, and the agent's <a href="#screen-in-the-activity-log">activity log</a> records who watched and who took control. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> signs the agent's browser out of every site, which is also how an agent that was in a team gets Take Control back (see <a href="#resetting-the-browser">Resetting the Browser</a>).</p>
@@ -18568,6 +18924,62 @@ import type {
 <p>The agent's browser keeps every sign-in made there, by the agent's chats and by people in control. <strong>Reset Browser</strong> signs it out of every site: the agent's whole browser profile is deleted, with its sign-ins, cookies, history and saved site data, and the agent restarts with a fresh browser. Its files, memory and Connectors stay as they are.</p>
 <p>The agent's owner or a team admin resets it with <strong>Reset Browser</strong> in the <strong>Browser</strong> row of the agent's <strong>Settings</strong> tab, under <strong>Screen</strong>, or with <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a>. The button works while the agent is starting or running; otherwise the row says "Start the agent to reset its browser." The panel asks first: "Reset this agent's browser?", followed by "The browser is signed out of every site, and its history and saved site data are cleared. The agent restarts. Connectors stay connected." Press <strong>Reset Browser</strong> there to go ahead. The panel then shows "Browser reset. Agent restarting…", and the agent runs again in a minute or two. Each reset adds an <code>AGENT_BROWSER_RESET</code> row, <code>Agent browser reset</code>, to the agent's activity log, with who did it.</p>
 <p><strong>Getting Take Control back.</strong> A reset is how an agent that was in a team gets <a href="#take-control">Take Control</a> back. Reset its browser once the agent is in its owner's personal workspace; when it runs again, its owner can take control. A reset made while the agent was still in a team doesn't count once it leaves, and moving it into a team again turns Take Control off until the next reset.</p>
+<h2 id="allowed-sites">Allowed Sites</h2>
+<p>An agent can open every site on the web. Its owner, or an admin of its team, can limit that under <strong>Allowed Sites</strong> on the agent's <strong>Settings</strong> tab, or with <code>sites</code> on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a>, signed in or with a project API key:</p>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th><code>rule</code></th>
+<th>What the agent may open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>all</code></td>
+<td>Every site. This is the default.</td>
+</tr>
+<tr>
+<td><code>only</code></td>
+<td>The sites in <code>list</code> and no others. With an empty list it opens no site at all.</td>
+</tr>
+<tr>
+<td><code>except</code></td>
+<td>Every site but the ones in <code>list</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<ul>
+<li><strong>A site covers the ones under it.</strong> <code>acme.com</code> on the list covers <code>shop.acme.com</code> too, and <code>www.acme.com</code> stands for <code>acme.com</code>.</li>
+<li><strong>The rule holds for every page the agent opens in its browser or reads from the web</strong>, with the links and redirects that lead there. The frames, pictures and scripts of a page it may open load with that page.</li>
+<li><strong>Connectors and model runs don't follow the list.</strong> A connector's actions have their own <a href="/docs/agent-connectors#permissions-and-approvals">permissions</a>, and <a href="/docs/model-access">Model Access</a> decides which models can run.</li>
+<li><strong>A Skill that reads a site needs that site.</strong> Weather, for example, reads <code>api.met.no</code> and <code>nominatim.openstreetmap.org</code>, so an agent with <code>only</code> needs both on its list.</li>
+</ul>
+<p>The rule is checked where the agent's requests go out, so a message in a chat can't lift it. A change reaches a running agent at once, with no restart. During <a href="#take-control">Take Control</a> a person can open any site, and the agent reads nothing from a page on a site it may not open.</p>
+<p>When a site is refused, the page doesn't open and the agent is told which site it was. The step's <a href="/docs/agent-messaging#public-timeline-block-fields">tool block</a> in the chat and its row in the <a href="/docs/agent-logs">activity log</a> read <code>blocked</code>, and the row names the site. Nothing failed, so don't show it as a failure:</p>
+<pre><code class="language-json">{
+  &quot;ts&quot;: &quot;2026-12-28T09:14:02.118Z&quot;,
+  &quot;kind&quot;: &quot;tool_blocked&quot;,
+  &quot;tool&quot;: &quot;browser&quot;,
+  &quot;title&quot;: &quot;Blocked: shop.example.com is not an allowed site&quot;,
+  &quot;status&quot;: &quot;blocked&quot;,
+  &quot;summary&quot;: { &quot;reason&quot;: &quot;site_not_allowed&quot;, &quot;site&quot;: &quot;shop.example.com&quot; },
+  &quot;userUuid&quot;: &quot;ada-uuid&quot;
+}
+</code></pre>
+<p>Read the rule back as <code>sites</code> on <a href="#post-useragentdetail"><code>Detail</code></a>. A change writes an <code>AGENT_SETTINGS_UPDATED</code> row, such as <code>Agent settings updated: Allowed Sites (only 3 sites)</code>, which gives the number of sites and never their names. Studio and the Workflow Agent open every site.</p>
+<h2 id="keep-records">Keep Records</h2>
+<p>Keep Records deletes an agent's chats and activity log once they are older than a number of days you choose, from 30 to 3650. No number is set by default, and then this setting deletes nothing.</p>
+<ul>
+<li><strong>A personal agent:</strong> its owner sets the number under <strong>Keep Records</strong> on the agent's <strong>Settings</strong> tab, or with <code>records</code> on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a>.</li>
+<li><strong>A team's agents:</strong> a team admin or the organization owner sets one number for all of them, in <strong>Team Settings</strong> or with <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>. <code>records</code> is refused on a team's agent.</li>
+</ul>
+<p>What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts. The activity log goes back 180 days at most, whatever the number.</p>
+<p>Keep Records doesn't delete tasks and their results, usage, invoices, the agent's memory and files, or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted.</p>
+<p><a href="#post-useragentolderrecords"><code>OlderRecords</code></a> counts what a number would delete now, so you can show it before you save. Saving a number never restarts the agent. An agent that moves into a team, or out of one, follows the number of its new workspace, and the answer of <a href="/docs/organizations-managing-teams#transferring-agents"><code>/Team/TransferAgent</code></a> says so in <code>notes</code> when its older records go because of the move. Read the number back as <code>records</code> on <a href="#post-useragentdetail"><code>Detail</code></a>.</p>
 <h2 id="endpoints">Endpoints</h2>
 <h3 id="browse-the-catalog">Browse the Catalog</h3>
 <h4 id="post-agentlist"><strong>POST</strong> /Agent/List</h4>
@@ -19994,6 +20406,16 @@ for the channel contract.</p>
 <td>The agent's PII Protection setting, <code>{ "default": level, "minimum": level }</code>, each level <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>: the level of a message that names none, and the lowest level any message may use. An agent that never had one reads <code>{ "default": "off", "minimum": "off" }</code>, and so do Studio and the Workflow Agent. Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>; <code>PinnedAgents</code> carries it too. Your chat reads it to start its level picker and to offer no level below the minimum. <code>null</code> when it could not be read. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
 </tr>
 <tr>
+<td><code>sites</code></td>
+<td><code>object|null</code></td>
+<td>The sites the agent may open: <code>{ "rule": "only", "list": ["example.com"] }</code>, <code>rule</code> being <code>"all"</code>, <code>"only"</code> or <code>"except"</code>. An agent that never had a rule reads <code>{ "rule": "all", "list": [] }</code>, and so do Studio and the Workflow Agent. The list stays stored while <code>rule</code> is <code>"all"</code>. Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>. <code>null</code> when it could not be read. See <a href="#allowed-sites">Allowed Sites</a>.</td>
+</tr>
+<tr>
+<td><code>records</code></td>
+<td><code>object|null</code></td>
+<td>After how many days the agent's chats and activity log are deleted: <code>{ "days": 90, "source": "agent" }</code>. <code>days</code> is a whole number from 30 to 3650, or <code>null</code> when no number is set. <code>source</code> is <code>"team"</code> on a team's agent, where the team's number counts, and <code>"agent"</code> on any other. Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>, or for a team's agents with <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>. <code>null</code> when it could not be read. See <a href="#keep-records">Keep Records</a>.</td>
+</tr>
+<tr>
 <td><code>disk</code></td>
 <td><code>object</code></td>
 <td>The agent's disk space and how much of it its files use: <code>{ limitMb, limitBytes, usedBytes, state, measuredAt }</code> (see "Disk object" below). The limit follows the agent's <code>tier</code>. See <a href="#disk-space">Disk Space</a>.</td>
@@ -20561,12 +20983,16 @@ for the channel contract.</p>
 <td><a href="#post-useragentcover"><code>POST /UserAgent/Cover</code></a></td>
 </tr>
 <tr>
-<td>Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat and Screen</td>
+<td>Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat, Screen, Allowed Sites and Keep Records</td>
 <td><a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a></td>
 </tr>
 <tr>
 <td>Sign the agent's browser out of every site (the agent restarts)</td>
 <td><a href="#post-useragentresetbrowser"><code>POST /UserAgent/ResetBrowser</code></a></td>
+</tr>
+<tr>
+<td>Count what a Keep Records number would delete</td>
+<td><a href="#post-useragentolderrecords"><code>POST /UserAgent/OlderRecords</code></a></td>
 </tr>
 <tr>
 <td>View / download / delete activity logs</td>
@@ -20653,9 +21079,9 @@ for the channel contract.</p>
 <p><strong><code>restarting</code> and <code>live</code>.</strong> <code>restarting</code> is <code>true</code> when this call restarts the agent, <code>false</code> otherwise. With <code>true</code>, the row shows the transition mid-flight: <code>status: 1</code> (Stopping) with a fresh <code>stoppingat</code> timestamp, and Wiro re-queues the agent once it has stopped, so it comes back with what was saved. <code>live</code> is <code>true</code> when a running agent got the new <code>title</code> with no restart. A restart request that can't be carried out answers <code>Failed to restart user agent</code>; try again.</p>
 </blockquote>
 <h4 id="post-useragentupdatesettings"><strong>POST</strong> /UserAgent/UpdateSettings</h4>
-<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (the IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
+<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (the IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>), <code>sites</code> (<a href="#allowed-sites">Allowed Sites</a>: every site, only the listed ones, or all but the listed ones), and <code>records</code> (<a href="#keep-records">Keep Records</a>: after how many days a personal agent's chats and activity log are deleted). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
 <p><strong>Permission</strong>: owner or team admin only, as for <code>/UserAgent/Update</code>. Team members cannot change these settings.</p>
-<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> or <code>pii</code> never restarts it. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
+<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code>, <code>pii</code> or <code>records</code> never restarts it, and a running agent gets a changed <code>sites</code> rule live. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -20739,6 +21165,18 @@ for the channel contract.</p>
 <td>object|null</td>
 <td>No</td>
 <td>PII Protection: <code>{ "default": level, "minimum": level }</code>, each level <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, the default never below the minimum. The default is the level of a message that names none, and the minimum is the lowest level any message may use: a lower one is raised to it. Above <code>"off"</code>, the agent's AI model gets placeholders such as <code>[PERSON_4821]</code> instead of the personal data, and never the values themselves. At <code>"ai"</code>, your chat, history, callbacks and the agent's connectors get the values filled back in. At <code>"client"</code> and <code>"live"</code>, Wiro keeps no value and the caller's own client fills them in. Messages from Telegram, Slack and Discord go at <code>"ai"</code> when the default or the minimum is above <code>"off"</code>, and unprotected otherwise. <code>null</code> clears it back to <code>{ "default": "off", "minimum": "off" }</code>, and any other value is rejected with <code>pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum</code>. It never restarts the agent. Read it back as <code>pii</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>.</td>
+</tr>
+<tr>
+<td><code>sites</code></td>
+<td>object|null</td>
+<td>No</td>
+<td>Allowed Sites: <code>{ "rule": rule, "list": [name, …] }</code>, always both. The rule is <code>"all"</code> (every site, the default), <code>"only"</code> (the sites in <code>list</code> and no others) or <code>"except"</code> (every site but the ones in <code>list</code>). Write each name without <code>https://</code> and without a path, like <code>example.com</code>: it covers the sites under it too. Up to 500 names; the list you send replaces the stored one, and a name sent twice is stored once. <code>"only"</code> with an empty <code>list</code> opens no site. With <code>"all"</code> the list is stored and not used, so you can turn a rule off and on again. <code>null</code> clears it back to <code>{ "rule": "all", "list": [] }</code>. A running agent gets it live, with no restart. Read it back as <code>sites</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="#allowed-sites">Allowed Sites</a>.</td>
+</tr>
+<tr>
+<td><code>records</code></td>
+<td>object|null</td>
+<td>No</td>
+<td>Keep Records: <code>{ "days": 90 }</code>, a whole number from 30 to 3650. The agent's chats and activity log older than that are deleted within a day, for good; count them first with <a href="#post-useragentolderrecords"><code>OlderRecords</code></a>. <code>{ "days": null }</code> or <code>null</code> removes the number. Only for an agent outside a team: a team's agents follow <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>, and <code>records</code> is refused on them. It never restarts the agent. Read it back as <code>records</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="#keep-records">Keep Records</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -20833,6 +21271,24 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
     &quot;pii&quot;: { &quot;default&quot;: &quot;ai&quot;, &quot;minimum&quot;: &quot;off&quot; }
   }'
 
+# Let the agent open only these sites and the ones under them
+curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
+  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+    &quot;sites&quot;: { &quot;rule&quot;: &quot;only&quot;, &quot;list&quot;: [&quot;example.com&quot;, &quot;docs.example.org&quot;] }
+  }'
+
+# Delete a personal agent's chats and activity log once they are 90 days old
+curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
+  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+    &quot;records&quot;: { &quot;days&quot;: 90 }
+  }'
+
 # Update both preference toggles in one call
 curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
   -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
@@ -20877,7 +21333,7 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <tr>
 <td>0</td>
 <td><code>No fields supplied to update.</code></td>
-<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code>, <code>screen</code> or <code>pii</code>).</td>
+<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code>, <code>screen</code>, <code>pii</code>, <code>sites</code> or <code>records</code>).</td>
 </tr>
 <tr>
 <td>0</td>
@@ -20933,6 +21389,36 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <td>0</td>
 <td><code>pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum</code></td>
 <td><code>pii</code> wasn't <code>null</code> or an object with a <code>default</code> and a <code>minimum</code>, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>, with the default not below the minimum.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>sites must be null or { rule, list }, with rule all, only or except and list an array of site names</code></td>
+<td><code>sites</code> had another shape.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>sites.list: "&lt;name&gt;" is not a site name. Write it without https:// and without a path, like example.com</code></td>
+<td>A name in <code>sites.list</code> isn't a site name.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>sites.list can hold up to 500 sites</code></td>
+<td><code>sites.list</code> had more than 500 names.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>records must be null or { days }, with days a whole number from 30 to 3650 or null</code></td>
+<td><code>records</code> had another shape.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>records.days must be null or a whole number of days from 30 to 3650</code></td>
+<td><code>records.days</code> wasn't <code>null</code> or a whole number in that range.</td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>This agent belongs to a team, and the team's admins choose how long its records are kept (Team/Update agentrecorddays)</code></td>
+<td><code>records</code> was sent for a team's agent.</td>
 </tr>
 <tr>
 <td>95</td>
@@ -21069,6 +21555,137 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <td><code>The browser could not be reset just now. Try again in a minute.</code></td>
 <td>0</td>
 <td>The reset could not be started. Try again in a minute</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<h4 id="post-useragentolderrecords"><strong>POST</strong> /UserAgent/OlderRecords</h4>
+<p>Counts what a <a href="#keep-records">Keep Records</a> number would delete now: the messages older than that many days and the chats they are in. It deletes and saves nothing. Call it before you save a number, so the person who chooses it sees what goes. The days of the activity log aren't in the count; <a href="#post-useragentlogslist"><code>LogsList</code></a> lists them.</p>
+<p><strong>Permission</strong>: for one agent, its owner or a team admin, as for <code>UpdateSettings</code>; for a team, its admins and the organization owner. Call it signed in or with a project API key, which counts only the agents of its own workspace.</p>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>useragentguid</code></td>
+<td>string</td>
+<td>One of the two</td>
+<td>One agent.</td>
+</tr>
+<tr>
+<td><code>teamguid</code></td>
+<td>string</td>
+<td>One of the two</td>
+<td>All of a team's agents.</td>
+</tr>
+<tr>
+<td><code>days</code></td>
+<td>number</td>
+<td>Yes</td>
+<td>A whole number from 30 to 3650.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<h5 id="olderrecords-request">Request</h5>
+<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/OlderRecords&quot; \
+  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
+    &quot;days&quot;: 90
+  }'
+</code></pre>
+<h5 id="olderrecords-response">Response</h5>
+<pre><code class="language-json">{
+  &quot;result&quot;: true,
+  &quot;errors&quot;: [],
+  &quot;messages&quot;: 1240,
+  &quot;chats&quot;: 37,
+  &quot;capped&quot;: false
+}
+</code></pre>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>messages</code></td>
+<td>number</td>
+<td>The messages older than <code>days</code>, counted up to 10,000.</td>
+</tr>
+<tr>
+<td><code>chats</code></td>
+<td>number</td>
+<td>The chats those messages are in. A chat that also has newer messages stays, with those.</td>
+</tr>
+<tr>
+<td><code>capped</code></td>
+<td>boolean</td>
+<td><code>true</code> when there are more than 10,000 such messages.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<h5 id="olderrecords-errors">Common errors</h5>
+<div class="docs-param-table">
+<div class="docs-param-table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Request parameter [useragentguid or teamguid] required</code></td>
+<td>0</td>
+<td>Neither of the two was sent, or both were</td>
+</tr>
+<tr>
+<td><code>days must be a whole number from 30 to 3650</code></td>
+<td>0</td>
+<td><code>days</code> is missing or out of range</td>
+</tr>
+<tr>
+<td><code>User agent not found</code></td>
+<td>95</td>
+<td>Unknown guid, or the agent has been deleted</td>
+</tr>
+<tr>
+<td><code>You don't have access to this user agent</code></td>
+<td>96</td>
+<td>The caller is neither the agent's owner nor on its team</td>
+</tr>
+<tr>
+<td><code>Only a team admin can perform this action on a team-owned agent.</code></td>
+<td>97</td>
+<td>The caller is a plain member of the agent's team</td>
+</tr>
+<tr>
+<td><code>You don't have any permission for this action.</code></td>
+<td>0</td>
+<td>With <code>teamguid</code>: the caller doesn't manage that team, or the API key belongs to another workspace</td>
 </tr>
 </tbody>
 </table>
@@ -23066,7 +23683,7 @@ channel-enable endpoint or persisted switch.</p>
 <tr>
 <td><code>events[].status</code></td>
 <td>string | null</td>
-<td>On <code>tool_blocked</code> and <code>tool_completed</code> rows of a tool call that neither ran nor failed, in place of <code>ok</code> and <code>error</code>. <code>"held"</code>: a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. <code>"paused"</code>: a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), on its <code>tool_completed</code> row. <code>"blocked"</code>: a connector call refused because its tool is set to <code>block</code> (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. Show none of them as a failure. Rows written before <code>status</code> existed don't carry it, and a blocked call's rows written before <code>"blocked"</code> existed read <code>ok: false</code>.</td>
+<td>On <code>tool_blocked</code> and <code>tool_completed</code> rows of a tool call that neither ran nor failed, in place of <code>ok</code> and <code>error</code>. <code>"held"</code>: a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. <code>"paused"</code>: a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), on its <code>tool_completed</code> row. <code>"blocked"</code>: a connector call refused because its tool is set to <code>block</code> (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. It is also what a page on a site the agent may not open reads (see <a href="/docs/agent-overview#allowed-sites">Allowed Sites</a>), on either row, with <code>site_not_allowed</code> as the <code>reason</code> in <code>summary</code>. Show none of them as a failure. Rows written before <code>status</code> existed don't carry it, and a blocked call's rows written before <code>"blocked"</code> existed read <code>ok: false</code>.</td>
 </tr>
 <tr>
 <td><code>events[].model</code></td>
@@ -23237,7 +23854,7 @@ channel-enable endpoint or persisted switch.</p>
   ]
 }
 </code></pre>
-<p>The host retains activity files for 180 days (rolling); older dates are removed and won't appear here.</p>
+<p>The host retains activity files for 180 days (rolling), or for fewer when <a href="#keep-records">Keep Records</a> is set to fewer; older dates are removed and won't appear here.</p>
 <h4 id="post-useragentlogsdelete"><strong>POST</strong> /UserAgent/LogsDelete</h4>
 <p>Deletes the agent's own turns and tool calls for one date, plain or compressed, without waiting for the 180-day rotation. Who-did-what rows stay: the date can stay in <code>LogsList</code> with <code>sizeBytes: 0</code>, and reads of an earlier day you deleted start with a <code>runtime_log_deleted</code> note that says when.</p>
 <div class="docs-param-table">
@@ -24991,6 +25608,10 @@ channel-enable endpoint or persisted switch.</p>
 <td><code>Message/Send</code> with a <code>model</code> that a <a href="/docs/model-access">Model Access</a> rule for the agent blocks: its own rule, the account's or team's rule, or the <code>agent</code> surface's rule. <code>UpdateSettings</code> with such a model override too. Nothing runs and nothing is charged</td>
 </tr>
 <tr>
+<td><code>ACME-2027 is not one of your team's client or project codes.</code> (code <code>90</code>)</td>
+<td><code>Message/Send</code> with an <code>x-wiro-code</code> header that names no code of the agent's team (see <a href="/docs/spend-limits#codes">Client and Project Codes</a>). Nothing is stored, sent or charged</td>
+</tr>
+<tr>
 <td><code>Message not found</code></td>
 <td><code>Detail</code> / <code>Cancel</code> with invalid messageguid</td>
 </tr>
@@ -25800,6 +26421,9 @@ print(response.body);
 <blockquote>
 <p><strong>Per-turn model selection.</strong> <code>model</code> selects the chat model for a single turn instead of the agent's configured default. Valid values are the agent's <strong>selectable</strong> slugs: the slugs in <code>tokenRates.models</code> whose <code>selectable</code> is <code>true</code>, returned by <code>UserAgent/Detail</code> (see <a href="/docs/agent-overview">Agent Overview</a>). The set changes over time, so read it from that field each time instead of keeping a list. The server applies the chosen model to that turn only.</p>
 </blockquote>
+<blockquote>
+<p><strong>Client or project code.</strong> An agent of a team that keeps <a href="/docs/spend-limits#codes">client and project codes</a> takes one of the team's codes in the <code>x-wiro-code</code> header. The turn's AI usage and the model runs it starts then count on that code, and the message carries it as <code>metadata.code</code>. A code the list doesn't have is refused with code <code>90</code>, with nothing stored or sent. A message without the header has no code.</p>
+</blockquote>
 <h3 id="response">Response</h3>
 <pre><code class="language-json">{
   &quot;result&quot;: true,
@@ -26176,7 +26800,7 @@ print(response.body);
 <tr>
 <td><code>metadata</code></td>
 <td><code>object</code></td>
-<td>Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only <code>type</code> and a few keys are returned: on a finished turn (<code>type: "progressGenerate"</code>) <code>task</code>, <code>speed</code>, <code>speedType</code>, <code>elapsedTime</code>, <code>tokenCount</code> and <code>wordCount</code>; on a <code>model_change</code> marker row <code>fromModel</code> and <code>toModel</code>; on a <code>setup_result</code> row, a <a href="#handled-setup-replies">reply Wiro handles itself</a>, the answer's <code>next</code> when it left connectors to connect (as in <code>setupresult</code>), and <code>listed</code> and <code>listedfrom</code> when it was the <a href="#setup-card-listing">card listing</a>: the ids of the cards it showed and the <code>guid</code> of the message they are on, and <code>approvalresult</code> when it answered or listed approval cards (see <a href="/docs/agent-connectors#answering-with-a-reply">Answering with a reply</a>); on an <code>approval_resume</code> row, the turn Wiro queued after someone answered an approval card, <code>serverProvenance</code>, <code>resumecolumn</code> and <code>approvals</code> (see <a href="/docs/agent-connectors#the-resume-turn">The resume turn</a>); on other rows (<code>system</code>, <code>subagent</code>) usually <code>type</code> alone, <code>modelrun</code> on a <a href="#model-run-results">model run's result</a>, and in History <code>systemcost: true</code> on a row whose cost came from a scheduled or background run. The answer text is in <code>response</code> and <code>timeline</code>, never in metadata. A turn that ended with a coded failure, such as <code>[SPEND_LIMIT_REACHED]</code> or <code>[CREDITS_EXHAUSTED]</code>, keeps <code>type: "progressGenerate"</code> and its metrics. Empty object <code>{}</code> for <code>agent_cancel</code>, for an <code>agent_error</code> that cut the turn off, such as <code>[TURN_INTERRUPTED]</code>, and while the turn is still running. Message status lives in the top-level <code>status</code> field, so don't read it from <code>metadata.type</code>: read a turn's outcome from <code>status</code> and <code>response</code>.</td>
+<td>Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only <code>type</code> and a few keys are returned: on a finished turn (<code>type: "progressGenerate"</code>) <code>task</code>, <code>speed</code>, <code>speedType</code>, <code>elapsedTime</code>, <code>tokenCount</code> and <code>wordCount</code>; on a <code>model_change</code> marker row <code>fromModel</code> and <code>toModel</code>; on a message sent with a <a href="/docs/spend-limits#codes">client or project code</a>, <code>code</code>; on a <code>setup_result</code> row, a <a href="#handled-setup-replies">reply Wiro handles itself</a>, the answer's <code>next</code> when it left connectors to connect (as in <code>setupresult</code>), and <code>listed</code> and <code>listedfrom</code> when it was the <a href="#setup-card-listing">card listing</a>: the ids of the cards it showed and the <code>guid</code> of the message they are on, and <code>approvalresult</code> when it answered or listed approval cards (see <a href="/docs/agent-connectors#answering-with-a-reply">Answering with a reply</a>); on an <code>approval_resume</code> row, the turn Wiro queued after someone answered an approval card, <code>serverProvenance</code>, <code>resumecolumn</code> and <code>approvals</code> (see <a href="/docs/agent-connectors#the-resume-turn">The resume turn</a>); on other rows (<code>system</code>, <code>subagent</code>) usually <code>type</code> alone, <code>modelrun</code> on a <a href="#model-run-results">model run's result</a>, and in History <code>systemcost: true</code> on a row whose cost came from a scheduled or background run. The answer text is in <code>response</code> and <code>timeline</code>, never in metadata. A turn that ended with a coded failure, such as <code>[SPEND_LIMIT_REACHED]</code> or <code>[CREDITS_EXHAUSTED]</code>, keeps <code>type: "progressGenerate"</code> and its metrics. Empty object <code>{}</code> for <code>agent_cancel</code>, for an <code>agent_error</code> that cut the turn off, such as <code>[TURN_INTERRUPTED]</code>, and while the turn is still running. Message status lives in the top-level <code>status</code> field, so don't read it from <code>metadata.type</code>: read a turn's outcome from <code>status</code> and <code>response</code>.</td>
 </tr>
 <tr>
 <td><code>attachments</code></td>
@@ -26293,7 +26917,7 @@ print(response.body);
 <tr>
 <td><code>toolstatus</code></td>
 <td><code>string</code></td>
-<td>Tool blocks only. <code>requested</code> while the step runs, then <code>completed</code> or <code>error</code>. A call that neither ran nor failed reads <code>held</code>, a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), <code>paused</code>, a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), or <code>blocked</code>, a connector call refused because its tool is set to <code>block</code>. Show none of them as a failure. Blocks saved before these values existed keep <code>error</code> for such a call (a paused call saved just before the change can read <code>completed</code>).</td>
+<td>Tool blocks only. <code>requested</code> while the step runs, then <code>completed</code> or <code>error</code>. A call that neither ran nor failed reads <code>held</code>, a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), <code>paused</code>, a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), or <code>blocked</code>, a connector call refused because its tool is set to <code>block</code>, or a page on a site the agent may not open (see <a href="/docs/agent-overview#allowed-sites">Allowed Sites</a>). Show none of them as a failure. Blocks saved before these values existed keep <code>error</code> for such a call (a paused call saved just before the change can read <code>completed</code>).</td>
 </tr>
 <tr>
 <td><code>toolintegration</code></td>
@@ -26441,7 +27065,7 @@ print(response.body);
 ]
 </code></pre>
 <h2 id="post-useragentmessagehistory"><strong>POST</strong> /UserAgent/Message/History</h2>
-<p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination.</p>
+<p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination. Messages older than the agent's <a href="/docs/agent-overview#keep-records">Keep Records</a> number are deleted, so they no longer come back here.</p>
 <p>At <code>"ai"</code>, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value, so you read the placeholders and your client fills them in.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
@@ -36414,7 +37038,7 @@ Your app shows &quot;Applied&quot;, and the agent uses the change from its next 
 <tr>
 <td><code>tool</code></td>
 <td><code>toollabel</code>, <code>toolstatus</code> (<code>requested</code>, <code>completed</code>, <code>error</code>, <code>held</code>, <code>paused</code>, <code>blocked</code>), <code>toolintegration</code>, <code>toolaction</code></td>
-<td>A small status line, such as "Working in Shopify" or "Taking a screenshot". Use your own labels for the <code>toolintegration</code> and <code>toolaction</code> words, and <code>toollabel</code> when both are <code>null</code>. <code>held</code> is a connector call held for a person's approval, <code>paused</code> a browser or desktop call refused during Take Control, and <code>blocked</code> a connector call refused because its tool is set to <code>block</code>: none of them ran, so show none as a failure.</td>
+<td>A small status line, such as "Working in Shopify" or "Taking a screenshot". Use your own labels for the <code>toolintegration</code> and <code>toolaction</code> words, and <code>toollabel</code> when both are <code>null</code>. <code>held</code> is a connector call held for a person's approval, <code>paused</code> a browser or desktop call refused during Take Control, and <code>blocked</code> a connector call refused because its tool is set to <code>block</code> or a page on a site the agent may not open (see <a href="/docs/agent-overview#allowed-sites">Allowed Sites</a>): none of them ran, so show none as a failure.</td>
 </tr>
 <tr>
 <td><code>setup</code></td>
@@ -39991,7 +40615,7 @@ page &lt;&gt; binary RFB 3.8 frames: noVNC draws the agent's browser, view only
 <li>Each conversation has its own <code>sessionkey</code>, and you check that every <code>messageguid</code> a person acts on is in their session.</li>
 <li>Message rows and cards name your key's owner: your UI shows your own names for the sender.</li>
 <li>Messages go out with <code>Message/Send</code>; replies are followed on the WebSocket or with <code>Message/Detail</code>, and loaded with <code>Message/History</code>; rows added between turns arrive on the session's <code>sessiontoken</code>.</li>
-<li>Failed turns are told apart by their bracketed code. Send's refusals are told apart by <code>agentstatus</code>, by <code>agentusage</code> and its <code>pausedreason</code> (<code>"balance"</code> or <code>"plan"</code>), and by codes <code>93</code> (spend limit) and <code>92</code> (Model Access).</li>
+<li>Failed turns are told apart by their bracketed code. Send's refusals are told apart by <code>agentstatus</code>, by <code>agentusage</code> and its <code>pausedreason</code> (<code>"balance"</code> or <code>"plan"</code>), and by codes <code>93</code> (spend limit), <code>92</code> (Model Access) and <code>90</code> (a <a href="/docs/spend-limits#codes">client or project code</a> the team doesn't have).</li>
 <li>Timeline blocks are merged by <code>blockid</code> and newer <code>version</code>, sorted by <code>callindex</code>, <code>contentindex</code>, <code>blockid</code>, and drawn by <code>type</code>; unknown types and kinds are skipped.</li>
 <li>Replies Wiro answers itself (<code>agenttoken: null</code>, <code>status: "agent_end"</code>) show <code>response</code> as plain text.</li>
 <li>Setup cards show the right title, body and buttons for their kind and state, <code>add</code> cards together with their <code>connect</code> cards.</li>
@@ -42543,7 +43167,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                   <section id="logs-overview">
                     <h2>Overview</h2>
                     <p>Every Wiro agent appends one structured <code>ActivityEvent</code> JSON line per tool call, LLM turn boundary, scheduled task run and billed turn, plus each message that arrives on a connected Telegram, Slack or Discord channel. Secrets (matched by field name and by high-entropy value), internal tool-call IDs and API credentials are redacted before an event is written, so what shows up in <code>Logs</code> is safe to show end users.</p>
-                    <p>A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance.</p>
+                    <p>A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer days.</p>
                     <p>The feed also lists what people and API keys did to the agent: starts and stops, renames, skill, connector and billing changes, connections, Screen views and Take Control sessions, browser resets, and deleted log days, each with who did it. These <a href="#who-did-what-rows">who-did-what rows</a> don't depend on the agent running.</p>
                     <p>The endpoints below are <strong>owner-or-team-admin</strong> scoped. Plain members of the agent's team get code <code>97</code> (<code>Only a team admin can perform this action on a team-owned agent.</code>); outside callers get code <code>96</code> (<code>You don't have access to this user agent</code>).</p>
                     <div class="docs-param-table">
@@ -42604,7 +43228,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                             <tr><td><code>durationMs</code></td><td><code>number?</code></td><td>Wall-clock duration in milliseconds. Populated on <code>tool_completed</code>, <code>turn_ended</code>, <code>cron_finished</code> and <code>token_usage</code> events.</td></tr>
                             <tr><td><code>ok</code></td><td><code>boolean?</code></td><td><code>true</code> for a successful completion, <code>false</code> for a failure. Populated on <code>tool_completed</code>, <code>turn_ended</code> and <code>cron_finished</code> events, and <code>false</code> on <code>tool_blocked</code>. The rows of a held, paused or blocked tool call carry <code>status</code> in place of <code>ok</code> and <code>error</code>. Pair with <code>error</code> for failure rows. It is always <code>true</code> on <code>AGENT_*</code> and <code>CONNECTOR_*</code> rows. A <code>turn_ended</code> for a turn the caller cancelled has no <code>ok</code>, and its title reads <code>Agent turn cancelled</code>. One for a turn that failed, such as a turn whose model calls were refused, has <code>ok: false</code> and the title <code>Agent turn failed</code>. A <code>cron_finished</code> for a Scheduled Task run that was paused has no <code>ok</code> either. Its title starts with <code>Paused without an active plan:</code> when the agent has no active plan, else with <code>Paused by a spend limit:</code> when the agent's spend limit is reached, else with <code>Paused by a Model Access rule:</code> when its Model Access rule blocks the task's model.</td></tr>
                             <tr><td><code>error</code></td><td><code>string?</code></td><td>On a failure row (<code>ok: false</code>): a fixed sentence, whatever failed. The failure's own reason never reaches the log. A failed tool call's <code>tool_completed</code> row reads <code>The operation could not be completed.</code>, or <code>The external request could not be completed.</code> for a Reddit call. A failed turn whose failure has a code reads, on its <code>turn_ended</code> row, that code in brackets, the one <code>summary.code</code> holds, and the sentence the agent says for it in Telegram, Slack and Discord (see <a href="/docs/agent-messaging#failed-turns">Failed turns</a>), such as <code>[NO_ACTIVE_PLAN] This agent has no active plan, so it paused.</code> Match the code, never the sentence. Any other <code>error</code> reads <code>Agent is temporarily unavailable. Please try again shortly.</code></td></tr>
-                            <tr><td><code>status</code></td><td><code>string?</code></td><td>On <code>tool_blocked</code> and <code>tool_completed</code> rows of a tool call that neither ran nor failed, in place of <code>ok</code> and <code>error</code>. <code>"held"</code>: a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. <code>"paused"</code>: a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), on its <code>tool_completed</code> row. <code>"blocked"</code>: a connector call refused because its tool is set to <code>block</code> (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. Show none of them as a failure. Rows written before <code>status</code> existed don't carry it, and a blocked call's rows written before <code>"blocked"</code> existed read <code>ok: false</code>.</td></tr>
+                            <tr><td><code>status</code></td><td><code>string?</code></td><td>On <code>tool_blocked</code> and <code>tool_completed</code> rows of a tool call that neither ran nor failed, in place of <code>ok</code> and <code>error</code>. <code>"held"</code>: a connector call held for a person's approval (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. <code>"paused"</code>: a browser or desktop call refused during Take Control (see <a href="/docs/agent-overview#while-you-have-control">While You Have Control</a>), on its <code>tool_completed</code> row. <code>"blocked"</code>: a connector call refused because its tool is set to <code>block</code> (see <a href="/docs/agent-connectors#permissions-and-approvals">Permissions and Approvals</a>), on its <code>tool_blocked</code> row and, when it has one, its <code>tool_completed</code> row. It is also what a page on a site the agent may not open reads (see <a href="/docs/agent-overview#allowed-sites">Allowed Sites</a>), on either row, with <code>site_not_allowed</code> as the <code>reason</code> in <code>summary</code>. Show none of them as a failure. Rows written before <code>status</code> existed don't carry it, and a blocked call's rows written before <code>"blocked"</code> existed read <code>ok: false</code>.</td></tr>
                             <tr><td><code>cost</code></td><td><code>object?</code></td><td>Legacy per-action charge, <code>{ credits, skill, action }</code>. Only events recorded before agents switched to per-turn token billing can carry it; current events never do. See the <code>token_usage</code> event for what a turn cost.</td></tr>
                             <tr><td><code>userUuid</code></td><td><code>string?</code></td><td>UUID of the actor who triggered the event. <code>"system"</code> for Scheduled Task runs and other automatic events. May be missing on older rows, in which case the server falls back to the agent owner.</td></tr>
                             <tr><td><code>user</code></td><td><code>object|null</code></td><td>Resolved actor: <code>{ uuid, firstname, lastname, email, username, avatar, avatarinitials }</code>. <code>null</code> when <code>userUuid</code> is <code>"system"</code> (automation, Scheduled Tasks) or when the user record was deleted.</td></tr>
@@ -42612,7 +43236,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                         </table>
                       </div>
                     </div>
-                    <div class="info-callout"><strong>What is <code>summary</code> for?</strong> Tool events carry a short summary of the call: for example the file path for file tools, the program for <code>exec</code>, or the method, host and path for web requests. Turn events carry a short <code>preview</code> (plus <code>messageCount</code> on <code>turn_ended</code>, and <code>code</code> on a failed turn whose failure has one: the code of <a href="/docs/agent-messaging#failed-turns">Failed turns</a> without its brackets, such as <code>NO_ACTIVE_PLAN</code>); <code>cron_finished</code> carries <code>{ jobId, status }</code>, plus <code>reason</code> (<code>plan</code>, <code>spend_limit</code> or <code>model_access</code>) when <code>status</code> is <code>paused</code>; <code>user_message</code> carries <code>{ preview }</code>; <code>tool_blocked</code> carries the <code>reason</code>. A connector's tool is named <code>&lt;slug&gt;__&lt;tool&gt;</code>, such as <code>wordpress__create_post</code>: its <code>tool</code> and <code>title</code> are that name, <code>toolintegration</code> is the connector's <code>slug</code>, and <code>summary</code> is <code>{}</code>, because a connector call's arguments and results never reach the log. A Reddit (<code>reddit</code>) call is titled <code>Reddit API operation</code>, and its <code>summary</code> is <code>{ "service": "reddit", "retentionRedacted": true }</code>. Treat the object as opaque and render-on-expand, since its shape depends on the tool and may change without a docs revision.</div>
+                    <div class="info-callout"><strong>What is <code>summary</code> for?</strong> Tool events carry a short summary of the call: for example the file path for file tools, the program for <code>exec</code>, or the method, host and path for web requests. Turn events carry a short <code>preview</code> (plus <code>messageCount</code> on <code>turn_ended</code>, and <code>code</code> on a failed turn whose failure has one: the code of <a href="/docs/agent-messaging#failed-turns">Failed turns</a> without its brackets, such as <code>NO_ACTIVE_PLAN</code>); <code>cron_finished</code> carries <code>{ jobId, status }</code>, plus <code>reason</code> (<code>plan</code>, <code>spend_limit</code> or <code>model_access</code>) when <code>status</code> is <code>paused</code>; <code>user_message</code> carries <code>{ preview }</code>; <code>tool_blocked</code> carries the <code>reason</code>, and for a site the agent may not open the <code>site</code> too. A connector's tool is named <code>&lt;slug&gt;__&lt;tool&gt;</code>, such as <code>wordpress__create_post</code>: its <code>tool</code> and <code>title</code> are that name, <code>toolintegration</code> is the connector's <code>slug</code>, and <code>summary</code> is <code>{}</code>, because a connector call's arguments and results never reach the log. A Reddit (<code>reddit</code>) call is titled <code>Reddit API operation</code>, and its <code>summary</code> is <code>{ "service": "reddit", "retentionRedacted": true }</code>. Treat the object as opaque and render-on-expand, since its shape depends on the tool and may change without a docs revision.</div>
                     <p>To tell what a tool call is doing, read <code>toolintegration</code> and <code>toolaction</code> instead of parsing <code>title</code> or <code>summary</code>. Both are missing when no word fits the step, and <code>tool_blocked</code> events don't carry them.</p>
 
                     <h3>Token-usage events</h3>
@@ -42682,7 +43306,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                             <tr><td><code>AGENT_RUNNING</code></td><td><code>Agent running: started in 32 seconds</code> (written by Wiro once a start has the agent running, whatever started it: the first start after a deploy, a restart to load a change or a <code>Start</code>; <code>summary.seconds</code> is how long the start took, and without it the title reads <code>Agent running</code>)</td></tr>
                             <tr><td><code>AGENT_RENAMED</code></td><td><code>Agent renamed from "Inbox Bot" to "Inbox Watcher"</code></td></tr>
                             <tr><td><code>AGENT_UPDATED</code></td><td><code>Agent details updated: description, cover</code></td></tr>
-                            <tr><td><code>AGENT_SETTINGS_UPDATED</code></td><td><code>Agent settings updated: Time Zone (Europe/Istanbul)</code>, <code>Agent settings updated: Screen (off)</code></td></tr>
+                            <tr><td><code>AGENT_SETTINGS_UPDATED</code></td><td><code>Agent settings updated: Time Zone (Europe/Istanbul)</code>, <code>Agent settings updated: Screen (off)</code>, <code>Agent settings updated: Allowed Sites (only 3 sites)</code>, <code>Agent settings updated: Keep Records (90 days)</code></td></tr>
                             <tr><td><code>AGENT_TRANSFERRED</code></td><td><code>Agent moved to a team workspace</code>, <code>Agent moved to the personal workspace</code>; the system's rows when the agent's team or organization is deleted read <code>Agent moved to the personal workspace: its team was deleted</code> and <code>Agent moved to the personal workspace: its organization was deleted</code></td></tr>
                             <tr><td><code>AGENT_INSTRUCTION_ADDED</code>, <code>AGENT_INSTRUCTION_UPDATED</code>, <code>AGENT_INSTRUCTION_RENAMED</code>, <code>AGENT_INSTRUCTION_DELETED</code>, <code>AGENT_INSTRUCTION_REVERTED</code></td><td><code>Custom skill added: Brand voice for social posts</code>, <code>Scheduled task updated: Weekly inbox health check (text, schedule 0 9 * * 1)</code>, <code>Custom skill renamed: Brand Voice to House Style</code>, <code>Scheduled task deleted: Weekly inbox health check</code>, <code>Custom skill reverted to its preset: Brand voice for social posts</code></td></tr>
                             <tr><td><code>AGENT_SKILLS_UPDATED</code></td><td><code>Skills updated: Diagrams on, Weather off</code></td></tr>
@@ -42923,7 +43547,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
     { "date": "2026-05-01", "sizeBytes": 0,      "compressed": false }
   ]
 }</code></pre>
-                    <p>Each entry exposes <code>date</code> (<code>YYYY-MM-DD</code>, sorted newest-first), <code>sizeBytes</code> (raw byte size on disk; compressed size when <code>compressed: true</code>), and <code>compressed</code> (<code>true</code> once the day's log has been compressed to <code>&lt;date&gt;.jsonl.gz</code>; <code>false</code> for the active day's plain <code>.jsonl</code>). <code>sizeBytes</code> is <code>0</code> on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via <code>LogsFile</code> returns the same decoded events. The host retains activity files for 180 days (rolling); older dates are removed and won't appear here.</p>
+                    <p>Each entry exposes <code>date</code> (<code>YYYY-MM-DD</code>, sorted newest-first), <code>sizeBytes</code> (raw byte size on disk; compressed size when <code>compressed: true</code>), and <code>compressed</code> (<code>true</code> once the day's log has been compressed to <code>&lt;date&gt;.jsonl.gz</code>; <code>false</code> for the active day's plain <code>.jsonl</code>). <code>sizeBytes</code> is <code>0</code> on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via <code>LogsFile</code> returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer; older dates are removed and won't appear here.</p>
                     <p><strong>Reading a stopped agent.</strong> When the agent isn't running, or its host doesn't answer, and it has who-did-what days, <code>LogsList</code> still answers <code>result: true</code> with those days and two more fields:</p>
                     <pre><code class="language-json">{
   "result": true,
@@ -43215,7 +43839,7 @@ for e in cron_runs:
                         </table>
                       </div>
                     </div>
-                    <p>Who-did-what rows are kept for the same 180 days.</p>
+                    <p>When <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever Keep Records says.</p>
                     <div class="info-callout"><strong>Persistence is per-agent.</strong> If Wiro re-allocates the agent's runtime (rare; happens during platform maintenance), the activity history starts fresh from that point. For long-term audit trails, schedule a daily <code>LogsFile</code> download to your own storage.</div>
                   </section>
 
@@ -43909,7 +44533,7 @@ Organization (created by you)
                             <tr>
                               <td><strong>Admin</strong></td>
                               <td>Team</td>
-                              <td>Edit team settings (name and description); set the team's spend limits, member limits included, and its Model Access rules; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay</td>
+                              <td>Edit team settings (name, description and how long its agents' records are kept); set the team's spend limits, member limits and departments included, and its Model Access rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay</td>
                             </tr>
                             <tr>
                               <td><strong>Member</strong></td>
@@ -44436,7 +45060,7 @@ Organization (created by you)
                         </table>
                       </div>
                     </div>
-                    <p>The call changes only the role. To cap what a member can spend in the team, add a member limit with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a> (<code>scope: "member"</code>, with the member's <code>useruuid</code> as <code>target</code>), or under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard.</p>
+                    <p>The call changes only the role. To cap what a member can spend in the team, add a member limit with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a> (<code>scope: "member"</code>, with the member's <code>useruuid</code> as <code>target</code>), or under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard. To have several members share one monthly amount, make a <a href="/docs/spend-limits#departments">department</a> there.</p>
                   </section>
 
                   <section id="deleting-a-team">
@@ -44619,7 +45243,7 @@ Organization (created by you)
                     <ul>
                       <li>The agent's <code>teamguid</code> is updated</li>
                       <li>Active subscriptions move with the agent, and its plan and its AI usage past the plan are paid from the wallet of its new workspace</li>
-                      <li>Its chat history moves with it</li>
+                      <li>Its chat history moves with it. From then on its chats and activity log follow the <a href="/docs/agent-overview#keep-records">Keep Records</a> number of the new workspace, which is the team's or, outside a team, the agent's own. When that deletes its older ones, <code>notes</code> says after how many days</li>
                       <li>The agent is restarted with the new context</li>
                       <li>Future billing is charged to the new workspace's wallet</li>
                       <li>When the agent's Wiro project isn't in the new workspace, the agent is disconnected from it, and its <a href="/docs/agent-connectors#moving-the-agent-to-another-workspace">Wiro AI Models (<code>wiro</code>)</a> connector is disconnected too (see <code>wiroproject</code> below)</li>
@@ -44755,12 +45379,12 @@ Organization (created by you)
 
                   <section id="spend-limits">
                     <h2>Spend Limits</h2>
-                    <p>Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, per month or per day, under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard or with the <code>/SpendLimit</code> endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See <a href="/docs/spend-limits">Spend Limits</a>.</p>
+                    <p>Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, a department (some of its members, who share one monthly amount), one API key, a surface such as the LLM gateway, or one agent, per month or per day, under <a href="https://wiro.ai/panel/controls/spend-limits" target="_blank">Controls &gt; Spend Limits</a> in the dashboard or with the <code>/SpendLimit</code> endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See <a href="/docs/spend-limits">Spend Limits</a>.</p>
                   </section>
 
                   <section id="spending-tracking">
                     <h2>Tracking Team Spending</h2>
-                    <p>What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from <a href="/docs/spend-limits#spend-limit-usage"><code>/SpendLimit/Usage</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
+                    <p>What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from <a href="/docs/spend-limits#spend-limit-usage"><code>/SpendLimit/Usage</code></a>. What each client or project cost comes from <a href="/docs/spend-limits#spend-limit-codes"><code>/SpendLimit/Codes</code></a>. For other breakdowns, <code>/Project/UsageSummary</code> gives usage per project and <code>/Task/Stat</code> gives time-series task execution data. Both filter by the active workspace.</p>
                     <p><code>/Project/UsageSummary</code> counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. <code>/Wallet/TransactionList</code> lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a <code>USAGE (AGENT PLAN)</code> row that took nothing from the balance (see <a href="/docs/organizations-api-access#billing-flow">Wallet Billing Flow</a>). <code>/Project/UsageSummary</code> and <code>/Wallet/TransactionList</code> take an optional <code>surface</code> (<code>web</code>, <code>api</code>, <code>mcp</code>, <code>llm-gateway</code>, <code>extension</code>, <code>apps</code>, <code>agent</code>, <code>studio</code>, <code>workflow-agent</code> or <code>workflow</code>; see <a href="/docs/tasks#task-surfaces">Surfaces</a>) to show only what one surface charged. <code>/Wallet/TransactionList</code> also takes <code>useragentguid</code> to list one agent's rows. Any other <code>surface</code> is refused with <code>surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.</code> Rows from before surfaces were recorded have no surface, so a <code>surface</code> filter leaves them out.</p>
                   </section>
 
@@ -44774,7 +45398,7 @@ Organization (created by you)
                       <span class="endpoint-badge post">POST</span>
                       /Team/Update
                     </h2>
-                    <p>Updates a team's name and description. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP <code>401</code>. Spend limits and Model Access rules are not team settings: set them with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a> and <a href="/docs/model-access#model-access-set"><code>/ModelAccess/Set</code></a>.</p>
+                    <p>Updates a team: its name and description, how long its agents' records are kept, and its <a href="/docs/spend-limits#codes">client and project codes</a>. Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP <code>401</code>. Spend limits and Model Access rules are not team settings: set them with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a> and <a href="/docs/model-access#model-access-set"><code>/ModelAccess/Set</code></a>.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -44805,6 +45429,69 @@ Organization (created by you)
                               <td>string</td>
                               <td>No</td>
                               <td>Team description</td>
+                            </tr>
+                            <tr>
+                              <td><code>agentrecorddays</code></td>
+                              <td>number|null</td>
+                              <td>No</td>
+                              <td><a href="/docs/agent-overview#keep-records">Keep Records</a> for all of the team's agents: after how many days their chats and activity logs are deleted, for good. A whole number from 30 to 3650; <code>null</code> removes the number. <a href="/docs/agent-overview#post-useragentolderrecords"><code>/UserAgent/OlderRecords</code></a> counts what a number would delete now</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes</code></td>
+                              <td>object|null</td>
+                              <td>No</td>
+                              <td>The team's <a href="/docs/spend-limits#codes">client and project codes</a>: <code>{ "list": [{ "id", "name" }], "required" }</code>. It replaces the whole list, and <code>null</code> empties it. An <code>id</code> is what a call names: 1 to 40 letters, digits, dots, hyphens and underscores, starting with a letter or a digit. A <code>name</code> has at most 80 characters; a code sent without one gets its <code>id</code> as its name. Up to 500 codes. With <code>required: true</code>, people choose a code for each piece of work they start in the dashboard</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <pre><code class="language-json">// Request
+{
+  "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
+  "agentrecorddays": 90,
+  "codes": {
+    "list": [
+      { "id": "ACME-2026", "name": "Acme website" },
+      { "id": "NORTH-7", "name": "North campaign" }
+    ],
+    "required": false
+  }
+}</code></pre>
+                    <p>The answer's <code>team</code> holds the team as it now is, with <code>agentrecorddays</code> and, as <code>settings.codes</code>, its codes. <code>/Team/List</code> returns both too.</p>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Error</th>
+                              <th>When</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>agentrecorddays must be null or a whole number of days from 30 to 3650</code></td>
+                              <td><code>agentrecorddays</code> is anything else</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes.list can have at most 500 codes</code></td>
+                              <td>The list is longer</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes.list needs an id of letters, digits, dots and hyphens for every code</code></td>
+                              <td>An <code>id</code> is missing or has another character</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes.list names ACME-2026 twice</code></td>
+                              <td>Two ids are the same, or differ only in capitals</td>
+                            </tr>
+                            <tr>
+                              <td><code>The name of ACME-2026 can have at most 80 characters</code></td>
+                              <td>A <code>name</code> is longer</td>
+                            </tr>
+                            <tr>
+                              <td><code>codes.required needs codes in codes.list</code></td>
+                              <td><code>required</code> is <code>true</code> and the list is empty</td>
                             </tr>
                           </tbody>
                         </table>
@@ -44992,7 +45679,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana" \
   -d '{"prompt": "Hello"}'</code></pre>
                     <p>These examples use API-key-only authentication. For projects that use signature authentication, also send <code>x-nonce</code> and <code>x-signature</code> (see <a href="/docs/authentication">Authentication</a>).</p>
                     <p>Create a project inside a team to get a team API key, or use a personal project for personal context. The same <code>x-api-key</code> header works for both, with no extra configuration needed.</p>
-                    <p>A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP <code>401</code> and <code>The person who created this API key is no longer in its team. Ask a team admin for a new key.</code> Public endpoints such as <code>Agent/List</code> still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit (see <a href="/docs/spend-limits">Spend Limits</a>).</p>
+                    <p>A team project's API key works only while the user who created the project is an active member of the team or the owner of its organization. Once the creator is removed from the team, the key stops working right away, in your apps and in any agent that uses it. The project stays in the team. Requests with the key then fail with HTTP <code>401</code> and <code>The person who created this API key is no longer in its team. Ask a team admin for a new key.</code> Public endpoints such as <code>Agent/List</code> still answer, as if the request had no key. While the key works, runs made with it count toward the creator's member limit and the limits of their departments (see <a href="/docs/spend-limits">Spend Limits</a>).</p>
                     <p>API keys can't change teams or organizations. <code>Organization/Create</code>, <code>Organization/Remove</code>, <code>Organization/Restore</code>, <code>Team/Create</code>, <code>Team/Update</code>, <code>Team/Remove</code>, <code>Team/Member/Invite</code>, <code>Team/Member/CancelInvite</code>, <code>Team/Member/UpdateRole</code>, <code>Team/Member/Remove</code>, <code>Team/TransferAgent</code>, <code>Team/TransferProject</code> and <code>Team/TransferCredit</code> need a signed-in user: use the dashboard, or send that user's Bearer token. With any API key, personal or team, they fail with HTTP <code>401</code> and <code>API keys can't manage teams or organizations. Sign in and try again.</code> Endpoints that only read, such as <code>Organization/List</code>, <code>Team/Member/List</code>, <code>SpendLimit/List</code>, <code>SpendLimit/Usage</code>, <code>ModelAccess/List</code> and <code>ModelAccess/Check</code>, work with a Full Access API key; of these, a Run Access key can call only the last four, and a Read Access key none (see <a href="/docs/projects#key-access">Key Access</a>). Spend limits and Model Access rules are not team settings, and Full Access API keys can change them: <code>SpendLimit/Set</code>, <code>SpendLimit/Remove</code>, <code>SpendLimit/Preview</code>, <code>ModelAccess/Set</code>, <code>ModelAccess/Remove</code> and <code>ModelAccess/Preview</code> work with a personal project's Full Access key and with the Full Access key of a team project whose creator is a team admin or the organization owner. A key follows its creator's current role: while its creator is a member who is not an admin, it can only read them. Run Access and Read Access keys can never change them. See <a href="/docs/spend-limits#changing-limits-with-the-api">Spend Limits</a> and <a href="/docs/model-access#changing-rules-with-the-api">Model Access</a>.</p>
                     <p>A team project's API key works only for its team. A team's admins and its organization owner can see every team project's key, so the key never reaches the personal account of the user who created the project. Endpoints that act on that account rather than on a workspace refuse the key with HTTP <code>403</code> and <code>A team project's API key works only for its team. This endpoint acts on your own account: use a personal project's API key, or sign in to wiro.ai.</code> These include the account's profile, password, email, two-factor authentication and settings, its signed-in devices, activity and support chat, its billing addresses, saved cards, card payments, checkouts and auto top-up setup, changing or deleting projects (such as <code>/Project/Update</code>), and what the user posts in public under their name: comments, follows, points, Marketplace posts and collections. <code>/Task/Cancel</code>, <code>/Task/Kill</code> and <code>/Studio/Task/DeleteOutput</code> act only on the team's own tasks and runs, and answer any other one as if it did not exist. Everything else the team works with keeps working with the key: models and runs, tasks, files, workflows, agents, Studio and the Workflow Agent, the team's wallet and transactions, Spend Limits, Model Access and <code>/Project/List</code>. A personal project's key and a signed-in session are not affected.</p>
                   </section>
@@ -45173,7 +45860,7 @@ curl -X POST "https://api.wiro.ai/v1/Run/google/nano-banana" \
   -H "Content-Type: application/json" \
   -H "x-api-key: YOUR_TEAM_PROJECT_API_KEY" \
   -d '{"prompt": "A mountain landscape"}'</code></pre>
-                    <p>The task is created with the team's <code>teamguid</code>. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code <code>92</code> when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code <code>93</code> once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or the key's own limit. See <a href="/docs/model-access">Model Access</a> and <a href="/docs/spend-limits">Spend Limits</a>.</p>
+                    <p>The task is created with the team's <code>teamguid</code>. The cost is deducted from the team wallet. The task appears in the team's usage statistics. The team's Model Access rules and spend limits also apply. A run is refused with code <code>92</code> when a Model Access rule that covers it blocks the model, such as the team's rule, the key creator's member rule or the key's own rule, and with code <code>93</code> once a spend limit that covers it is reached, such as the team's limit, the key creator's member limit or their department's, or the key's own limit. See <a href="/docs/model-access">Model Access</a> and <a href="/docs/spend-limits">Spend Limits</a>.</p>
 
                     <h3>Listing Team Agents with API Key</h3>
                     <p>Use a team project API key to list agents deployed in the team:</p>

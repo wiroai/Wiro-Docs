@@ -131,7 +131,7 @@ Add at least `neededusd` to the balance, then send the same call again.
 
 What pays a plan is the balance's deposits and store revenue, and its coupon credit that isn't limited to certain models: a coupon for certain models pays no plan. The same rule holds for `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier`, `RenewSubscription` and the automatic renewal, and the balance a code `97` message names is that amount. A team agent's plan counts the team's balance and coupons. The agent's AI usage past its plan counts the same: deposits, store revenue and coupon credit that isn't limited to certain models (see [`usage.balanceusd`](#usage-object)).
 
-Every plan payment also counts on [Spend Limits](/docs/spend-limits): the account's or team's limit and the `agent` surface's, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` and `RenewSubscription` are refused with code `93` and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.
+Every plan payment also counts on [Spend Limits](/docs/spend-limits): the account's or team's limit, the `agent` surface's and, in a team, those of the member who bought the plan and of their departments, automatic renewals included. When a new plan, a move to a higher plan or a renewal you ask for would take spending over one of them, `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` and `RenewSubscription` are refused with code `93` and the limit's message, and nothing is created or charged. An automatic renewal is counted, never refused.
 
 A plan that was paid by card before agent plans moved to the balance keeps its current period as paid. Until that period ends, its `subscription` reads `provider: "stripe"` with `nextprovider: "prepaid"`, and a move to a higher plan is paid from the balance. At the end of the period the plan switches to the balance (`provider: "prepaid"`) and renews from it like every other plan: when the balance can't pay the renewal, it gets up to one day to add funds before it ends. A card plan whose period ends within 7 days of the email announcing its move to the balance renews once more by card; until it switches, its `subscription` reads `provider: "stripe"` with `nextprovider: null`. The switch itself charges and refunds nothing. Such a plan can also be cancelled with [`CancelSubscription`](#post-useragentcancelsubscription): it then ends at the end of its period instead of switching.
 
@@ -215,13 +215,13 @@ Every deployed agent instance has a numeric status that reflects its current sta
 
 Most changes reach a **running** agent (status `4`) live: it keeps running, a reply it is writing goes on, and it uses the change from its next message. The rest restart it: the agent is moved to **Stopping** (status `1`) and flagged to restart, Wiro queues it again once it has fully stopped, and it loads the change as it starts, in a minute or two. Either way, you never stop and start the agent yourself.
 
-These reach a running agent live when they change something: the connector calls `ConnectorConnect`, `ConnectorSetAccounts`, `ConnectorDisconnect` and `ConnectorSetPermissions`, and a connector's sign-in when it comes back (see [Agent Connectors](/docs/agent-connectors#live-changes-and-restarts)), `SkillsApply` and `SkillToggle` (except for the Skills `util-voice-receptionist`, `util-twilio-channel`, `util-web-channel` and `util-newsletter-compose`), `CustomSkillUpsert` (a new custom skill or scheduled task, its text, description, `interval` or `enabled` state, `cs-approval-policy` included), `CustomSkillRename`, `CustomSkillDelete`, `CustomSkillRevert`, `Update` with a changed `title`, and a setup card applied from chat that makes one of these changes (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)).
+These reach a running agent live when they change something: the connector calls `ConnectorConnect`, `ConnectorSetAccounts`, `ConnectorDisconnect` and `ConnectorSetPermissions`, and a connector's sign-in when it comes back (see [Agent Connectors](/docs/agent-connectors#live-changes-and-restarts)), `SkillsApply` and `SkillToggle` (except for the Skills `util-voice-receptionist`, `util-twilio-channel`, `util-web-channel` and `util-newsletter-compose`), `CustomSkillUpsert` (a new custom skill or scheduled task, its text, description, `interval` or `enabled` state, `cs-approval-policy` included), `CustomSkillRename`, `CustomSkillDelete`, `CustomSkillRevert`, `Update` with a changed `title`, `UpdateSettings` with a changed [Allowed Sites](#allowed-sites) rule, and a setup card applied from chat that makes one of these changes (see [Setup From Chat](/docs/agent-messaging#setup-from-chat)).
 
 These restart a starting or running agent when they change something: `CredentialUpsert`, `CredentialFileUpload`, `CredentialProjectBind` (when the project changes), `UpdateSettings` (a new time zone, Chat Mode, model, slash-command list or Wiro API path list, or turning `chatsetup` on or off), `Update` with a body that names no field, which is how you ask for a restart, turning one of the four Skills above on or off, and a setup card that sets the time zone. [`ResetBrowser`](#post-useragentresetbrowser) restarts a starting or running agent every time: the browser is reset as the agent starts again.
 
 The answer says which happened: `live: true` (`restart: "live"` on the connector calls) when the running agent got the change with no restart, and `restarting: true` (`restart: "scheduled"`) when it restarts. A live change that can't be applied in full restarts the agent instead, by itself. A change saved while the agent is still stopping or queued for a restart loads with that restart. One saved while it is starting reaches it once it runs: live, with no second restart, or with one more restart when the change needs one; its answer reads `restarting: true`. The agent's activity log records each one: `AGENT_CHANGE_APPLIED` for a change it got with no restart, and `AGENT_CHANGE_RESTARTED` when it restarted to load one (see [Who-did-what rows](/docs/agent-logs#who-did-what-rows)).
 
-These never restart a running agent: a plan change, a renewal or a cancellation, moving `chatsetup` between `"all"` and `"webchat"`, a `screen` or `pii` change through `UpdateSettings`, and a description, categories or cover edit through `Update`.
+These never restart a running agent: a plan change, a renewal or a cancellation, moving `chatsetup` between `"all"` and `"webchat"`, a `screen`, `pii` or `records` change through `UpdateSettings`, and a description, categories or cover edit through `Update`.
 
 ## Screen and Take Control
 
@@ -417,6 +417,52 @@ The agent's browser keeps every sign-in made there, by the agent's chats and by 
 The agent's owner or a team admin resets it with **Reset Browser** in the **Browser** row of the agent's **Settings** tab, under **Screen**, or with [`ResetBrowser`](#post-useragentresetbrowser). The button works while the agent is starting or running; otherwise the row says "Start the agent to reset its browser." The panel asks first: "Reset this agent's browser?", followed by "The browser is signed out of every site, and its history and saved site data are cleared. The agent restarts. Connectors stay connected." Press **Reset Browser** there to go ahead. The panel then shows "Browser reset. Agent restarting…", and the agent runs again in a minute or two. Each reset adds an `AGENT_BROWSER_RESET` row, `Agent browser reset`, to the agent's activity log, with who did it.
 
 **Getting Take Control back.** A reset is how an agent that was in a team gets [Take Control](#take-control) back. Reset its browser once the agent is in its owner's personal workspace; when it runs again, its owner can take control. A reset made while the agent was still in a team doesn't count once it leaves, and moving it into a team again turns Take Control off until the next reset.
+
+## Allowed Sites
+
+An agent can open every site on the web. Its owner, or an admin of its team, can limit that under **Allowed Sites** on the agent's **Settings** tab, or with `sites` on [`UpdateSettings`](#post-useragentupdatesettings), signed in or with a project API key:
+
+| `rule` | What the agent may open |
+|------|------|
+| `all` | Every site. This is the default. |
+| `only` | The sites in `list` and no others. With an empty list it opens no site at all. |
+| `except` | Every site but the ones in `list`. |
+
+- **A site covers the ones under it.** `acme.com` on the list covers `shop.acme.com` too, and `www.acme.com` stands for `acme.com`.
+- **The rule holds for every page the agent opens in its browser or reads from the web**, with the links and redirects that lead there. The frames, pictures and scripts of a page it may open load with that page.
+- **Connectors and model runs don't follow the list.** A connector's actions have their own [permissions](/docs/agent-connectors#permissions-and-approvals), and [Model Access](/docs/model-access) decides which models can run.
+- **A Skill that reads a site needs that site.** Weather, for example, reads `api.met.no` and `nominatim.openstreetmap.org`, so an agent with `only` needs both on its list.
+
+The rule is checked where the agent's requests go out, so a message in a chat can't lift it. A change reaches a running agent at once, with no restart. During [Take Control](#take-control) a person can open any site, and the agent reads nothing from a page on a site it may not open.
+
+When a site is refused, the page doesn't open and the agent is told which site it was. The step's [tool block](/docs/agent-messaging#public-timeline-block-fields) in the chat and its row in the [activity log](/docs/agent-logs) read `blocked`, and the row names the site. Nothing failed, so don't show it as a failure:
+
+```json
+{
+  "ts": "2026-12-28T09:14:02.118Z",
+  "kind": "tool_blocked",
+  "tool": "browser",
+  "title": "Blocked: shop.example.com is not an allowed site",
+  "status": "blocked",
+  "summary": { "reason": "site_not_allowed", "site": "shop.example.com" },
+  "userUuid": "ada-uuid"
+}
+```
+
+Read the rule back as `sites` on [`Detail`](#post-useragentdetail). A change writes an `AGENT_SETTINGS_UPDATED` row, such as `Agent settings updated: Allowed Sites (only 3 sites)`, which gives the number of sites and never their names. Studio and the Workflow Agent open every site.
+
+## Keep Records
+
+Keep Records deletes an agent's chats and activity log once they are older than a number of days you choose, from 30 to 3650. No number is set by default, and then this setting deletes nothing.
+
+- **A personal agent:** its owner sets the number under **Keep Records** on the agent's **Settings** tab, or with `records` on [`UpdateSettings`](#post-useragentupdatesettings).
+- **A team's agents:** a team admin or the organization owner sets one number for all of them, in **Team Settings** or with `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update). `records` is refused on a team's agent.
+
+What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts. The activity log goes back 180 days at most, whatever the number.
+
+Keep Records doesn't delete tasks and their results, usage, invoices, the agent's memory and files, or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted.
+
+[`OlderRecords`](#post-useragentolderrecords) counts what a number would delete now, so you can show it before you save. Saving a number never restarts the agent. An agent that moves into a team, or out of one, follows the number of its new workspace, and the answer of [`/Team/TransferAgent`](/docs/organizations-managing-teams#transferring-agents) says so in `notes` when its older records go because of the move. Read the number back as `records` on [`Detail`](#post-useragentdetail).
 
 ## Endpoints
 
@@ -1393,6 +1439,8 @@ Retrieves full details for a single deployed agent instance, including subscript
 | `chatSetup` | `string\|null` | Setup From Chat as it applies to this agent (camelCase read): `"all"`, `"webchat"` or `"off"`. Write it via [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) or at Deploy with the lowercase `chatsetup` key. See [Setup From Chat](/docs/agent-messaging#setup-from-chat). `null` when it could not be read. |
 | `screen` | `string\|null` | The agent's Screen setting: `"on"` or `"off"`. When it is on, the people who manage the agent can watch its computer live, in the Wiro panel or in your own app with a project API key, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it; `"off"` closes both, everywhere. On a team agent whose Chat Mode (`teamsessionmode`) is `"private"`, the Screen stays closed to the team even while this reads `"on"`. See [Screen and Take Control](#screen-and-take-control). Write it via [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. |
 | `pii` | `object\|null` | The agent's PII Protection setting, `{ "default": level, "minimum": level }`, each level `"off"`, `"ai"`, `"client"` or `"live"`: the level of a message that names none, and the lowest level any message may use. An agent that never had one reads `{ "default": "off", "minimum": "off" }`, and so do Studio and the Workflow Agent. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings); `PinnedAgents` carries it too. Your chat reads it to start its level picker and to offer no level below the minimum. `null` when it could not be read. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `sites` | `object\|null` | The sites the agent may open: `{ "rule": "only", "list": ["example.com"] }`, `rule` being `"all"`, `"only"` or `"except"`. An agent that never had a rule reads `{ "rule": "all", "list": [] }`, and so do Studio and the Workflow Agent. The list stays stored while `rule` is `"all"`. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. See [Allowed Sites](#allowed-sites). |
+| `records` | `object\|null` | After how many days the agent's chats and activity log are deleted: `{ "days": 90, "source": "agent" }`. `days` is a whole number from 30 to 3650, or `null` when no number is set. `source` is `"team"` on a team's agent, where the team's number counts, and `"agent"` on any other. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings), or for a team's agents with `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update). `null` when it could not be read. See [Keep Records](#keep-records). |
 | `disk` | `object` | The agent's disk space and how much of it its files use: `{ limitMb, limitBytes, usedBytes, state, measuredAt }` (see "Disk object" below). The limit follows the agent's `tier`. See [Disk Space](#disk-space). |
 
 **Lifecycle**
@@ -1543,8 +1591,9 @@ Updates an agent instance's **scalar fields only** (title, description, categori
 > | Turn one or more Skills on or off | [`POST /UserAgent/SkillsApply`](#post-useragentskillsapply) |
 > | Change the plan (Starter, Pro or Max) | [`POST /UserAgent/UpgradeTier`](#post-useragentupgradetier) |
 > | Upload a cover image (multipart) | [`POST /UserAgent/Cover`](#post-useragentcover) |
-> | Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat and Screen | [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) |
+> | Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat, Screen, Allowed Sites and Keep Records | [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings) |
 > | Sign the agent's browser out of every site (the agent restarts) | [`POST /UserAgent/ResetBrowser`](#post-useragentresetbrowser) |
+> | Count what a Keep Records number would delete | [`POST /UserAgent/OlderRecords`](#post-useragentolderrecords) |
 > | View / download / delete activity logs | [`POST /UserAgent/Logs`](#post-useragentlogs) · [`LogsList`](#post-useragentlogslist) · [`LogsFile`](#post-useragentlogsfile) · [`LogsDelete`](#post-useragentlogsdelete) |
 > | Follow Scheduled Tasks, background runs and model runs live | [`POST /UserAgent/RunStreamToken`](#post-useragentrunstreamtoken) |
 > | Show the agent's live Screen, and Take Control, in your own app | [`POST /UserAgent/Realtime/ScreenInfo`](#post-useragentrealtimescreeninfo) · [`ScreenStart`](#post-useragentrealtimescreenstart) |
@@ -1620,11 +1669,11 @@ A changed `title` on a running agent, which gets it with no restart:
 
 #### **POST** /UserAgent/UpdateSettings
 
-Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (the IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), and `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
+Writes per-agent preference toggles that are not credentials and not skill rows. Exposes `timezone` (the IANA zone the agent uses for scheduled tasks and voice calls), `teamsessionmode` (the one Chat Mode for team web-chat history and external-channel DMs), the four **model overrides** (`chatmodel`, `cronmodel`, `voiceprepmodel`, `voicepostcallmodel`) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, `enabledcommands` (the in-chat slash-command allowlist), `wiroapiallowedpaths` (the Wiro API endpoints the agent may call with its own Wiro project key), `chatsetup` (where people can change the agent's setup from chat), `screen` (whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), `pii` ([PII Protection](/docs/agent-chat-integration#pii-protection): the level of a message that names none, and the lowest level any message may use, each `"off"`, `"ai"`, `"client"` or `"live"`), `sites` ([Allowed Sites](#allowed-sites): every site, only the listed ones, or all but the listed ones), and `records` ([Keep Records](#keep-records): after how many days a personal agent's chats and activity log are deleted). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.
 
 **Permission**: owner or team admin only, as for `/UserAgent/Update`. Team members cannot change these settings.
 
-**Restart**: if the agent is **starting (status `3`)** or **running (status `4`)** and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (`teamsessionmode`), model, slash-command list (`enabledcommands`) or Wiro API path list (`wiroapiallowedpaths`), or turning `chatsetup` on or off. Moving `chatsetup` between `"all"` and `"webchat"` doesn't restart it: Wiro checks that difference on each message. Changing `screen` or `pii` never restarts it. A call that changes nothing restarts nothing. For agents in status `0`/`1`/`2`/`5`/`6` the change applies on the next start. The response says what the call did to the agent: `restart` is `scheduled` (it restarts to apply the change), `live` (a running agent got it with no restart), `none` (nothing for the agent to load, or it isn't starting or running) or `failed` (the change is saved, but the restart could not be scheduled: restart the agent yourself), with `restarting: true` for `scheduled` and `live: true` for `live`.
+**Restart**: if the agent is **starting (status `3`)** or **running (status `4`)** and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (`teamsessionmode`), model, slash-command list (`enabledcommands`) or Wiro API path list (`wiroapiallowedpaths`), or turning `chatsetup` on or off. Moving `chatsetup` between `"all"` and `"webchat"` doesn't restart it: Wiro checks that difference on each message. Changing `screen`, `pii` or `records` never restarts it, and a running agent gets a changed `sites` rule live. A call that changes nothing restarts nothing. For agents in status `0`/`1`/`2`/`5`/`6` the change applies on the next start. The response says what the call did to the agent: `restart` is `scheduled` (it restarts to apply the change), `live` (a running agent got it with no restart), `none` (nothing for the agent to load, or it isn't starting or running) or `failed` (the change is saved, but the restart could not be scheduled: restart the agent yourself), with `restarting: true` for `scheduled` and `live: true` for `live`.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -1640,6 +1689,8 @@ Writes per-agent preference toggles that are not credentials and not skill rows.
 | `chatsetup` | string\|null | No | Setup From Chat: where people can change the agent's setup by approving setup cards in chat. `"all"` (the default): in the Wiro web chat and in messages sent with a project API key, such as from your backend or an MCP client. `"webchat"`: only in the Wiro web chat on wiro.ai. `"off"`: never from chat; the agent says that an agent admin makes the change in the agent's settings. `null` goes back to `"all"`, and any other value is rejected with `chatsetup must be off, webchat or all`. Agents that your customers or many people talk to usually choose `"webchat"` or `"off"`; see [Setup From Chat](/docs/agent-messaging#setup-from-chat). Read it back as `chatSetup` on [`UserAgent/Detail`](#post-useragentdetail). |
 | `screen` | string\|null | No | Screen: whether the agent's [Screen](#screen-and-take-control) opens, in the Wiro panel and in your own app through [`ScreenStart`](#post-useragentrealtimescreenstart) with a project API key. The people who manage the agent (its owner and the team's admins) watch its computer live, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it. `"on"` (the default) or `"off"`. `"off"` closes it for everyone, watching and Take Control alike, in the panel and in your app, and also closes screens that are open, a Take Control session included, within about half a minute. On a team agent whose Chat Mode is `"private"` the screen stays closed to the team whatever this says. `null` goes back to `"on"`, and any other value is rejected with `screen must be on or off`. It never restarts the agent. Read it back as `screen` on [`UserAgent/Detail`](#post-useragentdetail). |
 | `pii` | object\|null | No | PII Protection: `{ "default": level, "minimum": level }`, each level `"off"`, `"ai"`, `"client"` or `"live"`, the default never below the minimum. The default is the level of a message that names none, and the minimum is the lowest level any message may use: a lower one is raised to it. Above `"off"`, the agent's AI model gets placeholders such as `[PERSON_4821]` instead of the personal data, and never the values themselves. At `"ai"`, your chat, history, callbacks and the agent's connectors get the values filled back in. At `"client"` and `"live"`, Wiro keeps no value and the caller's own client fills them in. Messages from Telegram, Slack and Discord go at `"ai"` when the default or the minimum is above `"off"`, and unprotected otherwise. `null` clears it back to `{ "default": "off", "minimum": "off" }`, and any other value is rejected with `pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum`. It never restarts the agent. Read it back as `pii` on [`UserAgent/Detail`](#post-useragentdetail). See [PII Protection](/docs/agent-chat-integration#pii-protection). |
+| `sites` | object\|null | No | Allowed Sites: `{ "rule": rule, "list": [name, …] }`, always both. The rule is `"all"` (every site, the default), `"only"` (the sites in `list` and no others) or `"except"` (every site but the ones in `list`). Write each name without `https://` and without a path, like `example.com`: it covers the sites under it too. Up to 500 names; the list you send replaces the stored one, and a name sent twice is stored once. `"only"` with an empty `list` opens no site. With `"all"` the list is stored and not used, so you can turn a rule off and on again. `null` clears it back to `{ "rule": "all", "list": [] }`. A running agent gets it live, with no restart. Read it back as `sites` on [`UserAgent/Detail`](#post-useragentdetail). See [Allowed Sites](#allowed-sites). |
+| `records` | object\|null | No | Keep Records: `{ "days": 90 }`, a whole number from 30 to 3650. The agent's chats and activity log older than that are deleted within a day, for good; count them first with [`OlderRecords`](#post-useragentolderrecords). `{ "days": null }` or `null` removes the number. Only for an agent outside a team: a team's agents follow `agentrecorddays` on [`/Team/Update`](/docs/organizations-billing#team-update), and `records` is refused on them. It never restarts the agent. Read it back as `records` on [`UserAgent/Detail`](#post-useragentdetail). See [Keep Records](#keep-records). |
 
 > **Slash-command catalog.** Valid `enabledcommands` keys are: `agent_help`, `new_session`, `agent_status`, `agent_limits`, `last_scan`, `last_heartbeat`, `agent_restart`, `clear_all_sessions`, `clear_history`. Read the agent's current allowlist from the `enabledCommands` field (camelCase) on [`UserAgent/Detail`](#post-useragentdetail) / `MyAgents` / `PinnedAgents`, where `null` means the operator never customized it (all commands available) and an array (including `[]`) is an explicit allowlist. Five of them act as the agent's owner, so a message sent with a project API key can't run them: `new_session`, `agent_limits`, `agent_restart`, `clear_all_sessions` and `clear_history` (see [Operator-only commands](/docs/agent-messaging#operator-only-commands)).
 
@@ -1734,6 +1785,24 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
     "pii": { "default": "ai", "minimum": "off" }
   }'
 
+# Let the agent open only these sites and the ones under them
+curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "sites": { "rule": "only", "list": ["example.com", "docs.example.org"] }
+  }'
+
+# Delete a personal agent's chats and activity log once they are 90 days old
+curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "records": { "days": 90 }
+  }'
+
 # Update both preference toggles in one call
 curl -X POST "https://api.wiro.ai/v1/UserAgent/UpdateSettings" \
   -H "Authorization: Bearer $WIRO_API_KEY" \
@@ -1768,7 +1837,7 @@ Each of these comes back with HTTP 200 and `result: false`, like every API answe
 | `errors[0].code` | Message | When |
 |------|-------------|------|
 | 0 | `Request parameter [useragentguid] required` | `useragentguid` missing from the body. |
-| 0 | `No fields supplied to update.` | Body had none of the recognised fields (`timezone`, `teamsessionmode`, a model override, `enabledcommands`, `wiroapiallowedpaths`, `chatsetup`, `screen` or `pii`). |
+| 0 | `No fields supplied to update.` | Body had none of the recognised fields (`timezone`, `teamsessionmode`, a model override, `enabledcommands`, `wiroapiallowedpaths`, `chatsetup`, `screen`, `pii`, `sites` or `records`). |
 | 0 | `Invalid timezone — must be a valid IANA identifier (e.g. 'Europe/Istanbul').` | `timezone` is not a valid IANA time zone. |
 | 0 | `teamsessionmode must be private or collaborative` | `teamsessionmode` wasn't one of the two supported values. |
 | 0 | `directchatmode is not accepted; teamsessionmode is the unified chat mode` | Obsolete separate mode was sent instead of unified `teamsessionmode`. |
@@ -1780,6 +1849,12 @@ Each of these comes back with HTTP 200 and `result: false`, like every API answe
 | 0 | `chatsetup must be off, webchat or all` | `chatsetup` wasn't `"all"`, `"webchat"`, `"off"` or `null`. |
 | 0 | `screen must be on or off` | `screen` wasn't `"on"`, `"off"` or `null`. |
 | 0 | `pii must be null or { default, minimum }, each off, ai, client or live, the default not below the minimum` | `pii` wasn't `null` or an object with a `default` and a `minimum`, each `"off"`, `"ai"`, `"client"` or `"live"`, with the default not below the minimum. |
+| 0 | `sites must be null or { rule, list }, with rule all, only or except and list an array of site names` | `sites` had another shape. |
+| 0 | `sites.list: "<name>" is not a site name. Write it without https:// and without a path, like example.com` | A name in `sites.list` isn't a site name. |
+| 0 | `sites.list can hold up to 500 sites` | `sites.list` had more than 500 names. |
+| 0 | `records must be null or { days }, with days a whole number from 30 to 3650 or null` | `records` had another shape. |
+| 0 | `records.days must be null or a whole number of days from 30 to 3650` | `records.days` wasn't `null` or a whole number in that range. |
+| 0 | `This agent belongs to a team, and the team's admins choose how long its records are kept (Team/Update agentrecorddays)` | `records` was sent for a team's agent. |
 | 95 | `User agent not found` | Unknown guid, or the agent has been deleted. |
 | 96 | `You don't have access to this user agent` | Caller is neither the owner nor on the agent's team. |
 | 97 | `Only a team admin can perform this action on a team-owned agent.` | Caller is a member of the agent's team but not a team admin. |
@@ -1849,6 +1924,59 @@ A refused call answers `result: false` and `restarting: false` with one entry in
 | `The agent is starting or stopping. Try again once it is running.` | 0 | The agent is stopping (status `1`) or queued (`2`) |
 | `Reset Browser is not available for this agent yet. Try again later.` | 0 | Reset Browser can't be used on this agent at the moment |
 | `The browser could not be reset just now. Try again in a minute.` | 0 | The reset could not be started. Try again in a minute |
+
+#### **POST** /UserAgent/OlderRecords
+
+Counts what a [Keep Records](#keep-records) number would delete now: the messages older than that many days and the chats they are in. It deletes and saves nothing. Call it before you save a number, so the person who chooses it sees what goes. The days of the activity log aren't in the count; [`LogsList`](#post-useragentlogslist) lists them.
+
+**Permission**: for one agent, its owner or a team admin, as for `UpdateSettings`; for a team, its admins and the organization owner. Call it signed in or with a project API key, which counts only the agents of its own workspace.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `useragentguid` | string | One of the two | One agent. |
+| `teamguid` | string | One of the two | All of a team's agents. |
+| `days` | number | Yes | A whole number from 30 to 3650. |
+
+##### Request
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/UserAgent/OlderRecords" \
+  -H "Authorization: Bearer $WIRO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "useragentguid": "f8e7d6c5-b4a3-2190-fedc-ba0987654321",
+    "days": 90
+  }'
+```
+
+##### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "messages": 1240,
+  "chats": 37,
+  "capped": false
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `messages` | number | The messages older than `days`, counted up to 10,000. |
+| `chats` | number | The chats those messages are in. A chat that also has newer messages stays, with those. |
+| `capped` | boolean | `true` when there are more than 10,000 such messages. |
+
+##### Common errors
+
+| Error | Code | When |
+|-------|------|------|
+| `Request parameter [useragentguid or teamguid] required` | 0 | Neither of the two was sent, or both were |
+| `days must be a whole number from 30 to 3650` | 0 | `days` is missing or out of range |
+| `User agent not found` | 95 | Unknown guid, or the agent has been deleted |
+| `You don't have access to this user agent` | 96 | The caller is neither the agent's owner nor on its team |
+| `Only a team admin can perform this action on a team-owned agent.` | 97 | The caller is a plain member of the agent's team |
+| `You don't have any permission for this action.` | 0 | With `teamguid`: the caller doesn't manage that team, or the API key belongs to another workspace |
 
 #### **POST** /UserAgent/Cover
 
@@ -2910,7 +3038,7 @@ Poll every 30 seconds or more.
 | `events[].durationMs` | number \| null | Wall-clock duration in milliseconds. Populated on `tool_completed`, `turn_ended`, `cron_finished` and `token_usage` events. |
 | `events[].ok` | boolean \| null | `true` on success, `false` on failure. Populated on `tool_completed`, `turn_ended` and `cron_finished` events, and `false` on `tool_blocked`. The rows of a held, paused or blocked tool call carry `status` in place of `ok` and `error`. Pair with `error` for failures. It is always `true` on `AGENT_*` and `CONNECTOR_*` rows. A `turn_ended` for a turn the caller cancelled has no `ok`, and its title reads `Agent turn cancelled`. One for a turn that failed, such as a turn whose model calls were refused, has `ok: false` and the title `Agent turn failed`. A `cron_finished` for a Scheduled Task run that was paused has no `ok` either. Its title starts with `Paused without an active plan:` when the agent has no active plan, else with `Paused by a spend limit:` when the agent's spend limit is reached, else with `Paused by a Model Access rule:` when its Model Access rule blocks the task's model. |
 | `events[].error` | string \| null | One-line failure message (when `ok: false`). |
-| `events[].status` | string \| null | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
+| `events[].status` | string \| null | On `tool_blocked` and `tool_completed` rows of a tool call that neither ran nor failed, in place of `ok` and `error`. `"held"`: a connector call held for a person's approval (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. `"paused"`: a browser or desktop call refused during Take Control (see [While You Have Control](/docs/agent-overview#while-you-have-control)), on its `tool_completed` row. `"blocked"`: a connector call refused because its tool is set to `block` (see [Permissions and Approvals](/docs/agent-connectors#permissions-and-approvals)), on its `tool_blocked` row and, when it has one, its `tool_completed` row. It is also what a page on a site the agent may not open reads (see [Allowed Sites](/docs/agent-overview#allowed-sites)), on either row, with `site_not_allowed` as the `reason` in `summary`. Show none of them as a failure. Rows written before `status` existed don't carry it, and a blocked call's rows written before `"blocked"` existed read `ok: false`. |
 | `events[].model` | string \| null | Canonical model slug billed for the turn. Present on `token_usage` / `token_usage_idempotent` events. |
 | `events[].tokens` | object \| null | Token breakdown on `token_usage` events: `{ input, output, cacheRead, cacheWrite, total }`, **nested camelCase** (distinct from the flat lowercase `inputtokens` / `outputtokens` / … columns on message + transaction rows; same underlying data, different shape). |
 | `events[].tokencost` | number \| null | The turn's AI usage, in cents: `5` is $0.05. Present on `token_usage` events. |
@@ -2979,7 +3107,7 @@ Lists the dates with activity: days with an activity log and days that only have
 }
 ```
 
-The host retains activity files for 180 days (rolling); older dates are removed and won't appear here.
+The host retains activity files for 180 days (rolling), or for fewer when [Keep Records](#keep-records) is set to fewer; older dates are removed and won't appear here.
 
 #### **POST** /UserAgent/LogsDelete
 
@@ -3898,6 +4026,7 @@ Agent-specific errors you may encounter:
 | `My Instagram Bot has no active plan. Choose a plan to keep it running.` (the agent's name) | `Message/Send` (code `97`) to an agent with no active plan while it is running, stopped or in error, and `Start` (code `97`) on a stopped or errored agent with no active plan, whatever its balance. The response includes `agentusage` with `pausedreason: "plan"`, and Send's also `agentstatus`. Adding funds doesn't help: renew a plan that ended with `RenewSubscription` (`{ guid }`). For an agent that never had a plan, `RenewSubscription` answers `No expired subscription found to renew`: start one with `CreateSubscriptionCheckout` (`useprepaid: true`). |
 | A spend limit refusal (code `93`), such as `This agent's monthly spend limit is reached ($20.35 of $20.00). It resets on December 1, 2026 at 00:00 UTC.` | `Message/Send` while the agent's own [spend limit](/docs/spend-limits) is used up or, once its included AI usage is used up, a limit of the wallet that covers it: the account's or team's, or the `agent` surface's. The response includes `agentstatus`. Paying from the balance with `Deploy`, `CreateSubscriptionCheckout`, `UpgradeTier` or `RenewSubscription` is refused the same way when the price would take spending over a limit of the wallet. Nothing runs and nothing is charged |
 | A Model Access refusal (code `92`), such as `This agent can't use openai/gpt-5-6-sol. Model Access rules decide which models can run.` | `Message/Send` with a `model` that a [Model Access](/docs/model-access) rule for the agent blocks: its own rule, the account's or team's rule, or the `agent` surface's rule. `UpdateSettings` with such a model override too. Nothing runs and nothing is charged |
+| `ACME-2027 is not one of your team's client or project codes.` (code `90`) | `Message/Send` with an `x-wiro-code` header that names no code of the agent's team (see [Client and Project Codes](/docs/spend-limits#codes)). Nothing is stored, sent or charged |
 | `Message not found` | `Detail` / `Cancel` with invalid messageguid |
 | `Message cannot be cancelled (status: {status})` | `Cancel` on a message that's already in a terminal state |
 | `Invalid redirect URL` | [`ConnectorConnect`](/docs/agent-connectors#the-redirect-url) with a `redirecturl` that isn't https (or http on localhost) |

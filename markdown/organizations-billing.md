@@ -27,11 +27,11 @@ In team context, the pre-run balance check and the [concurrency limit](/docs/con
 
 ## Spend Limits
 
-Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, per month or per day, under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See [Spend Limits](/docs/spend-limits).
+Spend limits are not a team setting: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can cap the whole team, one member, a department (some of its members, who share one monthly amount), one API key, a surface such as the LLM gateway, or one agent, per month or per day, under [Controls > Spend Limits](https://wiro.ai/panel/controls/spend-limits) in the dashboard or with the `/SpendLimit` endpoints, signed in or with the API key of a project they created. Other members can see the team's limits but can't change them, their own member limit included. See [Spend Limits](/docs/spend-limits).
 
 ## Tracking Team Spending
 
-What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
+What the team has spent this month or today, by member, API key, surface and agent, and where it went by model, comes from [`/SpendLimit/Usage`](/docs/spend-limits#spend-limit-usage). What each client or project cost comes from [`/SpendLimit/Codes`](/docs/spend-limits#spend-limit-codes). For other breakdowns, `/Project/UsageSummary` gives usage per project and `/Task/Stat` gives time-series task execution data. Both filter by the active workspace.
 
 `/Project/UsageSummary` counts only charges made with one of the workspace's projects, so an agent's plan payments and AI usage are not in it. `/Wallet/TransactionList` lists all of the wallet's rows, agents' charges included; AI usage an agent's plan covered is listed there as a `USAGE (AGENT PLAN)` row that took nothing from the balance (see [Wallet Billing Flow](/docs/organizations-api-access#billing-flow)). `/Project/UsageSummary` and `/Wallet/TransactionList` take an optional `surface` (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`; see [Surfaces](/docs/tasks#task-surfaces)) to show only what one surface charged. `/Wallet/TransactionList` also takes `useragentguid` to list one agent's rows. Any other `surface` is refused with `surface must be one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` Rows from before surfaces were recorded have no surface, so a `surface` filter leaves them out.
 
@@ -41,13 +41,41 @@ Model Access is not a team setting: it works the same way for a personal account
 
 ## **POST** /Team/Update
 
-Updates a team's name and description. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
+Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set) and [`/ModelAccess/Set`](/docs/model-access#model-access-set).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `teamguid` | string | Yes | Team guid |
 | `name` | string | No | New team name |
 | `description` | string | No | Team description |
+| `agentrecorddays` | number\|null | No | [Keep Records](/docs/agent-overview#keep-records) for all of the team's agents: after how many days their chats and activity logs are deleted, for good. A whole number from 30 to 3650; `null` removes the number. [`/UserAgent/OlderRecords`](/docs/agent-overview#post-useragentolderrecords) counts what a number would delete now |
+| `codes` | object\|null | No | The team's [client and project codes](/docs/spend-limits#codes): `{ "list": [{ "id", "name" }], "required" }`. It replaces the whole list, and `null` empties it. An `id` is what a call names: 1 to 40 letters, digits, dots, hyphens and underscores, starting with a letter or a digit. A `name` has at most 80 characters; a code sent without one gets its `id` as its name. Up to 500 codes. With `required: true`, people choose a code for each piece of work they start in the dashboard |
+
+```json
+// Request
+{
+  "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
+  "agentrecorddays": 90,
+  "codes": {
+    "list": [
+      { "id": "ACME-2026", "name": "Acme website" },
+      { "id": "NORTH-7", "name": "North campaign" }
+    ],
+    "required": false
+  }
+}
+```
+
+The answer's `team` holds the team as it now is, with `agentrecorddays` and, as `settings.codes`, its codes. `/Team/List` returns both too.
+
+| Error | When |
+|-------|------|
+| `agentrecorddays must be null or a whole number of days from 30 to 3650` | `agentrecorddays` is anything else |
+| `codes.list can have at most 500 codes` | The list is longer |
+| `codes.list needs an id of letters, digits, dots and hyphens for every code` | An `id` is missing or has another character |
+| `codes.list names ACME-2026 twice` | Two ids are the same, or differ only in capitals |
+| `The name of ACME-2026 can have at most 80 characters` | A `name` is longer |
+| `codes.required needs codes in codes.list` | `required` is `true` and the list is empty |
 
 ## **POST** /Team/TransferCredit
 
