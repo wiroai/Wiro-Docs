@@ -12162,12 +12162,13 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>So a rule can shorten what a wider rule allows, but never lengthen it. "5 minutes for everything, but keep this one project" is not possible: leave out the account's rule, and give a rule of its own to each API key whose runs should go.</p>
 
                     <h3 id="data-retention-changes">Changing a Rule</h3>
-                    <p>A run keeps the time it started with, and shows it as <a href="#data-retention-fields"><code>keepseconds</code></a>. When you change the rules:</p>
+                    <p>A run gets its time when it starts. When you change the rules:</p>
                     <ul>
                       <li><strong>A new rule or a shorter time</strong> counts for the runs that start after it. To use it for your earlier runs too, send <code>earlier: true</code> with <a href="#data-retention-set"><code>/DataRetention/Set</code></a>, or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. <a href="#data-retention-preview"><code>/DataRetention/Preview</code></a> counts these runs first.</li>
                       <li><strong>A longer time</strong> counts at once, also for the runs whose content is still there.</li>
                       <li><strong>Removing a rule</strong> keeps the content of the runs that were still waiting, unless another rule covers them.</li>
                     </ul>
+                    <p>A run's <a href="#data-retention-fields"><code>keepseconds</code></a> follows these changes: it shows the time that counts now, and <code>null</code> when the rule was removed and its content stays.</p>
 
                     <h3 id="data-retention-providers">Model Providers</h3>
                     <p>Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider.</p>
