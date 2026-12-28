@@ -2580,7 +2580,9 @@ Wiro project's existing upload folder. Uploads, lists, retrieval, and deletion
 use the same storage as `File/Upload`, `File/List`, and `File/Delete` on
 `api.wiro.ai`. Like every upload, Wiro keeps these files for 1 month: a file
 that nobody has used for 1 month is deleted (see
-[How Long Files Are Kept](/docs/files#files-retention)).
+[How Long Files Are Kept](/docs/files#files-retention)). A
+[Data Retention](/docs/data-retention) rule deletes a file sooner, with the last
+request that used it.
 
 The supported routes are:
 
@@ -2945,8 +2947,8 @@ an incomplete response. Native `usage` can be absent.
 
 `store` defaults to `true` for OpenAI compatibility. Set `store: false` for a
 one-off response that will not be used as `previous_response_id`. A request
-with a [PII Protection](/docs/completions-api#gateway-pii-protection) level above `"off"`
-is never stored.
+with a [PII Protection](/docs/completions-api#gateway-pii-protection) level above `"off"`,
+its own or one a rule sets, is never stored.
 
 Use the ID of a stored `completed` or `incomplete` response as
 `previous_response_id`. Never execute partial tool calls from an incomplete
@@ -2975,9 +2977,12 @@ Do not send `previousTaskToken` to `/v1/responses`. Direct Run clients use
 `previous_response_id` continuation instead.
 
 A stored response can be continued for up to 30 days by the same authenticated
-user, project, team, and model. Expired, unstored, unavailable, or mismatched
-responses return `response_not_found`; failed and cancelled responses are not
-continuable. Chains are limited to 32 responses, and the conversation plus
+user, project, team, and model. A
+[Data Retention](/docs/data-retention#data-retention-conversations) rule that
+covers the request makes that shorter: each response is deleted when its own time
+is up, and a conversation can't go on once one of its responses is deleted.
+Expired, deleted, unstored, unavailable, or mismatched responses return
+`response_not_found`; failed and cancelled responses are not continuable. Chains are limited to 32 responses, and the conversation plus
 requested output must fit the selected model's context window.
 
 `store` is not accepted on `/v1/chat/completions`; these persistence rules apply
@@ -3250,7 +3255,9 @@ Every protocol route takes the [PII Protection](/docs/pii-protection) levels:
 `"off"`, `"ai"`, `"client"` and `"live"`. The gateway passes the level to the
 run it starts, so a request at a level gets the masking a
 [Run](/docs/run-a-model#run-pii-protection) at that level gets, with the same
-checks and refusals. A request that names no level runs at `"off"`.
+checks and refusals. A request that names no level runs at `"off"`, unless a
+[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it: then
+it runs at `"ai"`. To run one request without protection, name `"off"`.
 
 Name the level in either of two ways:
 
@@ -3319,8 +3326,8 @@ event that carries it, and Messages on the message and on `message_start`. At
   lists once the values Wiro masked in transit. Keep them: Wiro does not. The
   steps are in
   [PII Protection in your own client](/docs/agent-chat-integration#pii-client-and-live).
-- Each request asks for protection itself: send the level on every turn, or
-  that turn's text reaches the model as it is.
+- Each request asks for protection itself: unless a rule covers your requests,
+  send the level on every turn, or that turn's text reaches the model as it is.
 - Send the same `session_id` on every turn of a Chat or Messages conversation:
   at `"ai"` a value then keeps its placeholder from turn to turn.
 - A protected Responses turn is never stored: `store` left out reads as
@@ -3332,7 +3339,7 @@ A refused request runs nothing and is not billed:
 | Refusal | HTTP | `code` and `param` |
 | --- | --- | --- |
 | A level, `piimap` or `piinew` that is not valid | `400` | `invalid_parameter` on that field (`invalid_header` for the header) |
-| A model that does not take PII Protection | `400` | `unsupported_parameter` on `piiprotection` |
+| A level on a model that does not take PII Protection | `400` | `unsupported_parameter` on `piiprotection` |
 | More than 2,000,000 characters of text, or more than 5,000 separate texts | `400` | `context_length_exceeded` |
 | Messages Wiro could not read | `400` | `invalid_request` on `messages` (`input` on Responses) |
 | PII Protection could not be applied | `503` | `pii_protection_unavailable`; send the request again |

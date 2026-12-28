@@ -38,7 +38,7 @@ Error codes indicate the category of the problem. Use these for conditional logi
 | `110` | Plan Payment Not Finished | The wallet paid for an agent plan (`Deploy`, `CreateSubscriptionCheckout`, `RenewSubscription` or `UpgradeTier`), but the plan change could not be saved. Never send the call again: a retry charges again. Contact support. See [Agent Overview](/docs/agent-overview#error-messages) |
 | `120` | Invalid Request Parameter | Run refused something the request sent: a required field or file is missing, a value is not a number, out of range or not one of the options, a file is in a format the field does not take, a file at a URL could not be downloaded, or a field holds a value it does not take. Most messages name the parameter. No task starts and nothing is charged; the same request fails the same way, so fix it first. See [Run Errors](/docs/error-reference#error-run) |
 | `121` | Request Too Large | An LLM request's messages, tools or tool outputs are over Run's size limits, in bytes or in how many items they hold. The message names the parameter, and the limit when it can. Send less |
-| `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
+| `122` | Conversation State Unavailable | The earlier turn that `previousTaskToken` points at can no longer be used for this request, for example because a [Data Retention](/docs/data-retention#data-retention-conversations) rule deleted it. Send the request again without it: the full conversation in `messages`, or the same `session_id` with the next `prompt` |
 
 ## Authentication Errors
 

@@ -258,6 +258,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 - Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.
 - Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with `Uploaded file format invalid. Supported: ...`.
 - The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`.
+- A [Data Retention](/docs/data-retention) rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.
 
 The response is the same as Send's.
 
@@ -470,7 +471,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 }
 ```
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput).
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput), or have it done for every run with a [Data Retention](/docs/data-retention) rule. What Studio's runs were given and what they made is then still kept for at least 3 days, so that Studio can finish its work.
 
 ## **POST** /Studio/Transactions
 

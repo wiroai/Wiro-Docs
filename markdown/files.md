@@ -69,6 +69,8 @@ Uploads a file using `multipart/form-data`. You can optionally assign it to a fo
 
 **Run Access keys:** the file goes to your default upload folder, as when `folderid` is left out. A Run Access key can't send `folderid` or upload a ZIP archive: the call is refused with code `0` and a message that says so (see [Key Access](/docs/projects#key-access-field-limits)). To give a saved workflow a file input with a Run Access key, pass the `url` this endpoint returns.
 
+**How long an upload is kept:** 1 month after its last use, or less when a [Data Retention](/docs/data-retention) rule covers a run that uses it (see [How Long Files Are Kept](/docs/files#files-retention)).
+
 ### Response
 
 ```json
@@ -104,6 +106,8 @@ You don't always need to upload files first. Most models take a public URL in pl
 ## How Long Files Are Kept
 
 Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
+
+A [Data Retention](/docs/data-retention) rule deletes files sooner by itself. When a run's time is up, the files the run was given and the files it made are deleted, files you uploaded with `/File/Upload` included. An upload goes with the last run that used it, at the earliest 15 minutes after that run ended. An upload you never used in a run follows the 1 month above.
 
 ## Code Examples
 

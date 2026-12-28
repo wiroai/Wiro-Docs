@@ -169,6 +169,12 @@ To test the first steps, start the run with `breakpointNodeId`. The run executes
 
 A resume runs the remaining steps exactly as the run started them, with the same inputs and settings: changes saved to the workflow since then apply to new runs only. So resume after a temporary failure, such as a timeout or a model that asked to try again later. An error about a parameter value, a file or a limit such as duration or size comes from the inputs or the settings: fix them and start a new run.
 
+### How long a run is kept
+
+When a [Data Retention](/docs/data-retention) rule covers a run, the content of the whole run is deleted together: the Start values and files it was given, and what every step made. The time counts from the end of the run, so a later step can still read what an earlier step made, and a resumed run counts from its new end. The run's line stays in the history with its status and price, and so do the workflow itself and the files saved in it.
+
+A `failed` or `stopped` run can be resumed only while its content is there. After that `canresume` is `false`: start a new run instead.
+
 ## Costs
 
 - Saving, reading, preparing, cloning and deleting workflows is free.
@@ -177,7 +183,7 @@ A resume runs the remaining steps exactly as the run started them, with the same
 - The expected cost of a run is the sum of the model prices for the settings each step uses, from [Tool/Detail](/docs/models). A run's `totalcost` shows the list price of the steps finished so far, and once the run has ended `chargedcost` and `discountamount` show what the wallet paid. `chargedcost` is `null` while a step's charge is still settling.
 - The workspace's [spend limits](/docs/spend-limits) apply when a run starts or resumes, and again before each step starts. A run is refused with code `93` when its known price would go over a limit that covers it, or once that limit has no room left. Each step is checked the same way with its own price, and holds that price until it is charged. A step a limit refuses fails with cause `spend-limit-reached`, and the run ends as `failed`: resume it with [RunResume](#post-workflowrunresume) once the limit allows.
 - The workspace's [Model Access](/docs/model-access) rules apply when a run starts or resumes: when a rule blocks the model of a step that will run, the run is refused with code `92` before anything runs, and the message names that model. When the workflow's steps are hidden from you, as on a protected workflow from another workspace, the message names your rule but not the model, for example `Your account can't use one of the models this workflow runs. Model Access rules decide which models can run.` Steps that will not run, such as the steps after a breakpoint, are not checked.
-- A run, its resumes and every step it runs count on the `workflow` [surface](/docs/tasks#task-surfaces) of spend limits and Model Access, whether you start it with an API key, through MCP or in the dashboard, and each step's task has `surface` `workflow`. A run or resume that one of your deployed agents sends counts on `agent` instead. Each resume counts on the surface of the call that resumes it, and the tasks of the steps it runs carry that surface. Before workflows had their own surface, a run counted on the surface it was started from, such as `api`.
+- A run, its resumes and every step it runs count on the `workflow` [surface](/docs/tasks#task-surfaces) of spend limits and of Model Access and Data Retention rules, whether you start it with an API key, through MCP or in the dashboard, and each step's task has `surface` `workflow`. A run or resume that one of your deployed agents sends counts on `agent` instead. Each resume counts on the surface of the call that resumes it, and the tasks of the steps it runs carry that surface. Before workflows had their own surface, a run counted on the surface it was started from, such as `api`.
 
 ## **POST** /Workflow/List
 
@@ -405,6 +411,8 @@ The response has `workflowrun` and `workflowrunnodes`. Runs are private: the per
 | `chargedcost`, `discountamount` | Once the run has ended: what the wallet paid and the discount. `null` while a charge is still settling. |
 | `startedAt` | Start time in milliseconds. `resumedAt` is added when the run was resumed. |
 | `elapsedseconds` | Running time, summed over resumes. |
+| `keepseconds` | How long the run's content is kept after the run ends, in seconds, when a [Data Retention](/docs/data-retention) rule covers it. `null` when no rule does. |
+| `erasetime` | When a rule deleted the run's content, in Unix seconds. `null` while the content is still there. |
 | `failedNodeCount`, `abortedNodeCount`, `cancelledNodeCount` | Step counts. |
 
 | `workflowrunnodes` field | Description |
@@ -438,6 +446,8 @@ When the workflow's steps are hidden from you, as on a protected workflow from a
     "totalcost": "0.84",
     "chargedcost": "0.84",
     "discountamount": "0",
+    "keepseconds": null,
+    "erasetime": null,
     "failedNodeCount": 0,
     "abortedNodeCount": 0,
     "cancelledNodeCount": 0,
@@ -862,7 +872,9 @@ func main() {
     "elapsedseconds": 74,
     "totalcost": "0.84",
     "chargedcost": "0.84",
-    "discountamount": "0"
+    "discountamount": "0",
+    "keepseconds": null,
+    "erasetime": null
   },
   "workflowrunnodes": [
     {

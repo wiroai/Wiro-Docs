@@ -30,7 +30,7 @@ Parameters vary by model. Use the [/Tool/Detail](/docs/models) endpoint to disco
 |-----------|------|----------|-------------|
 | `callbackUrl` | string | No | URL to receive a POST webhook when the task completes. It must be a public `http(s)` address: a host that is, or resolves to, a private, loopback or link-local address, or whose name does not resolve when the task ends, gets no webhook. The task still runs, and `Task/Detail` returns its result. A 2xx answer within 30 seconds counts as delivered; see [Webhook Callback](/docs/model-parameters#callback-url) for retries, repeats and redirects. |
 | `projectid` | string | No | Override the default project for billing (if you have multiple projects) |
-| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
+| `piiprotection` | string | No | Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: `"off"`, `"ai"`, `"client"` or `"live"`. Left out, the run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it. In a form, send the same word. `true` and `false` are refused. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piimap` | array or string | No | With `"ai"` only: the placeholders your app already put in the text, as `{ placeholder, kind, value }` entries (in a form, a JSON string). Refused at `"client"` and `"live"`. See [PII Protection](/docs/run-a-model#run-pii-protection). |
 | `piinew` | array or string | No | With `"client"` and `"live"` only: the placeholders your client put in the text, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). See [PII Protection](/docs/run-a-model#run-pii-protection). |
 
@@ -59,7 +59,7 @@ See [PII Protection](https://wiro.ai/docs/pii-protection) for where your data is
 
 Task/Detail, Task/List, `/sync` and the callback tag a protected task with the level it took: `"piiprotection": "ai"`, `"client"` or `"live"`. Any other task leaves the field out.
 
-- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`.
+- `"off"`: nothing is hidden. A run that leaves the field out goes at `"off"`, unless a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it.
 - `"ai"`: the model reads `[KIND_N]` placeholders. Wiro keeps the values encrypted and fills them back in when you read the task.
 - `"client"`: the model reads placeholders and Wiro keeps no value. Your own client masks the text before sending, keeps the values and fills them into what it shows.
 - `"live"`: like `"client"`, but your client keeps the values only while its page is open, so a reload shows placeholders.
@@ -70,8 +70,8 @@ Task/Detail, Task/List, `/sync` and the callback tag a protected task with the l
 - A number in a tool call's arguments or result that is personal data goes to the model as a quoted placeholder and comes back as a string: `{"phone": 5321234567}` becomes `{"phone": "[PHONE_1]"}`.
 - At `"ai"`, the values come back to the account or team that ran the task: in Task/Detail, Task/List, the task's WebSocket messages, [`/sync`](/docs/run-a-model#run-sync) and the `callbackUrl` webhook. Anything else that reads the task keeps the placeholders. At `"client"` and `"live"` Wiro holds no value, so all of those carry placeholders and your client fills them in.
 - A turn that continues a run, by `session_id` or `previousTaskToken`, gives the same value the same placeholder at `"ai"`.
-- Each turn asks for protection itself: send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
-- Left out or `"off"`, the run works as before. A run has no agent, so there is no default or minimum level to raise it.
+- Each turn asks for protection itself: unless a rule covers your runs, send `piiprotection` with the level on every turn, a `previousTaskToken` turn with `toolOutputs` included, or that turn's text reaches the model as it is. A protected run's task has `piiprotection` set to the level it took (`"ai"`, `"client"` or `"live"`) in Task/Detail, Task/List, `/sync` and the webhook.
+- At `"off"`, or left out with no [PII Protection rule](/docs/pii-protection#pii-protection-rules) that covers the run, the run works as before. A rule sets `"ai"` for the runs that leave the field out, and never changes a level you send, `"off"` included.
 
 A protected run's answer adds `piiprotection` (the level applied, as a string), `piimasked` (how many different placeholders the run's text holds) and, when it applies, `piiwarning`:
 
@@ -286,8 +286,9 @@ JSON contract set on the first turn still holds after the tool round-trip.
 
 A chat continues through its `session_id`. After a turn that ended with an
 answer, run the same model again with the same `session_id` and the next
-`prompt`. Wiro keeps the earlier turns of the session for 30 days; some chat
-models also need the same `user_id` on every turn (see
+`prompt`. Wiro keeps the earlier turns of the session for 30 days, or for less
+when a [Data Retention](/docs/data-retention#data-retention-conversations) rule
+covers them; some chat models also need the same `user_id` on every turn (see
 [LLM & Chat Streaming](/docs/llm-chat-streaming)). Send the same `session_id`
 on every turn, the first one included, and leave `previousTaskToken` out.
 
@@ -304,7 +305,9 @@ the `socketaccesstoken` of that completed task from the same project, model and
 session. After a plain prompt turn, a request that sends `previousTaskToken`
 with the next `prompt` is refused with code `122` ("The previous task state for
 this conversation is no longer available."). Send the same `session_id` and the
-next `prompt` instead.
+next `prompt` instead. A tool-call round trip gets the same code when a
+[Data Retention](/docs/data-retention#data-retention-conversations) rule has
+deleted one of its earlier turns.
 
 For OpenAI-compatible clients, `previous_response_id` remains the preferred
 public field on `/v1/responses`; do not send `previousTaskToken` to that
@@ -361,7 +364,9 @@ A run at a [PII Protection](/docs/run-a-model#run-pii-protection) level above
 `"off"` also returns its PII result at the top level of the JSON, timeouts and
 errors included, as Run's own answer does: `piiprotection`, `piimasked` and,
 when they apply, `piiwarning`, `piinames` and `piiadded`. A stream sends them
-in its `start` event.
+in its `start` event. That event also has the run's `keepseconds` and
+`erasetime`, which say how long its content is kept (see
+[Data Retention](/docs/data-retention#data-retention-fields)).
 
 Add `?stream=true` or send `Accept: text/event-stream` for named generic
 events: `start`, cumulative task snapshots as `task_output`, a final `done`,
@@ -433,6 +438,8 @@ The typical workflow after calling the Run endpoint:
    read its outputs
 
 For real-time streaming, use the WebSocket connection with the `socketaccesstoken` returned in the run response. For simpler integrations, poll the Task Detail endpoint every few seconds.
+
+When a [Data Retention](/docs/data-retention) rule covers the run, read the result before its time is up. [Read a Result in Time](/docs/data-retention#data-retention-read-in-time) lists the ways that always give you the whole result.
 
 ## Code Examples
 

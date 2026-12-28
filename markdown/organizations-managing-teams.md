@@ -6,7 +6,7 @@ Creating, changing, deleting or restoring organizations and teams, managing memb
 
 ## **POST** /Organization/Create
 
-Creates a new organization. The caller automatically becomes the organization **owner**, and only the owner can create teams, delete the organization, or restore it after deletion. A team named `Default Team` is created with it automatically: the caller is added as its admin, and it gets its own wallet (starting at $0.00), no spend limits and no [Model Access](/docs/model-access) rules, so it can run every model. Use `/Team/Create` only for additional teams.
+Creates a new organization. The caller automatically becomes the organization **owner**, and only the owner can create teams, delete the organization, or restore it after deletion. A team named `Default Team` is created with it automatically: the caller is added as its admin, and it gets its own wallet (starting at $0.00), no spend limits, no [Model Access](/docs/model-access) rules (it can run every model), and no [Data Retention](/docs/data-retention) or [PII Protection](/docs/pii-protection#pii-protection-rules) rules. Use `/Team/Create` only for additional teams.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -41,7 +41,7 @@ You can also create organizations from the [Dashboard](https://wiro.ai/panel/org
 
 ## **POST** /Team/Create
 
-Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules.
+Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs is kept, [Data Retention](/docs/data-retention) rules.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -328,5 +328,5 @@ Credit can be transferred between your personal wallet and team wallets. Transfe
 ## What's Next
 
 - [Organizations & Teams Overview](/docs/organizations-overview): Concepts and workspace hierarchy
-- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access rules
+- [Team Billing & Spending](/docs/organizations-billing): Wallets, spend limits, and Model Access, Data Retention and PII Protection rules
 - [Team API Access](/docs/organizations-api-access): How context works in API requests
