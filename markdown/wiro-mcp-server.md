@@ -678,7 +678,7 @@ For long generations, `run_model` returns the existing task ID and token when
 its wait ends. The assistant continues with `wait_for_task`; calling
 `run_model` again would start a separate billable task.
 
-With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"`, or at `"ai"` when a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it, and an agent message goes at the agent's own default level.
+With `pii_protection` set to `"off"`, `"ai"`, `"client"` or `"live"`, `run_model` and `send_agent_message` keep the personal data in the text away from the model, as [Run](/docs/run-a-model#run-pii-protection) and [agent messages](/docs/agent-chat-integration#pii-protection) do. At `"ai"` the model gets placeholders and the answer you read carries the values. At `"client"` and `"live"` Wiro keeps no value: the answer holds the placeholders, and the result lists the values Wiro found, once. `run_model` takes it for text models and for models whose form has a textarea, and a protected turn that ended with tool calls is continued with the same `pii_protection` again, as its `nextAction` shows. Left out, a model run goes at `"off"` and an agent message at the agent's own default level. When a [PII Protection rule](/docs/pii-protection#pii-protection-rules) covers a run of a text model, the run goes at `"ai"` also when `pii_protection` is left out or `"off"`.
 
 ### Workflows
 
@@ -796,7 +796,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
 | `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs is kept, after your confirmation |
-| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in runs that name no level, after your confirmation |
+| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers, after your confirmation |
 
 The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
@@ -918,8 +918,9 @@ managed under
 [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention).
 
 A [PII Protection rule](/docs/pii-protection#pii-protection-rules) hides personal
-data from the model in the runs that name no `pii_protection`.
-`manage_pii_protection` changes a rule after a change summary. Rules are also
+data from the model in the text model runs these tools start too, also when the
+assistant sends no `pii_protection`. `manage_pii_protection` changes a rule after
+a change summary. Rules are also
 managed under
 [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection).
 

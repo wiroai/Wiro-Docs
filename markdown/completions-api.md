@@ -3255,9 +3255,10 @@ Every protocol route takes the [PII Protection](/docs/pii-protection) levels:
 `"off"`, `"ai"`, `"client"` and `"live"`. The gateway passes the level to the
 run it starts, so a request at a level gets the masking a
 [Run](/docs/run-a-model#run-pii-protection) at that level gets, with the same
-checks and refusals. A request that names no level runs at `"off"`, unless a
-[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers it: then
-it runs at `"ai"`. To run one request without protection, name `"off"`.
+checks and refusals. A request that names no level runs at `"off"`. When a
+[PII Protection rule](/docs/pii-protection#pii-protection-rules) covers the
+request, `"ai"` is the lowest level: a request that names no level, or `"off"`,
+runs at `"ai"`.
 
 Name the level in either of two ways:
 
@@ -3332,7 +3333,9 @@ event that carries it, and Messages on the message and on `message_start`. At
   at `"ai"` a value then keeps its placeholder from turn to turn.
 - A protected Responses turn is never stored: `store` left out reads as
   `false`, and `store: true` gets HTTP `400` on `store`. Continue the
-  conversation by sending it again in `input`.
+  conversation by sending it again in `input`. A request that only a rule
+  protects isn't refused for `store: true`: it gets its answer, which says
+  `store: false`.
 
 A refused request runs nothing and is not billed:
 
