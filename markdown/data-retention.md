@@ -109,7 +109,7 @@ Some rules cover more than runs:
 | Your agents' conversations and their [activity logs](/docs/agent-logs) | The whole account or team, the `agent` surface or one agent | 30 days |
 | What Wiro Enterprise keeps for a team: copies of its members' chats, its log, its requests and its group chats | The whole team or the `apps` surface | 7 days |
 
-A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
+A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
 
 The messages you send [Studio](/docs/studio#post-studiomessagedeletesession) and the [Workflow Agent](/docs/workflow-agent#post-studioworkflowmessagedeletesession) stay until you delete them.
 
