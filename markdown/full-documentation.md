@@ -3133,7 +3133,7 @@ See where a model runs: on Wiro's servers in Istanbul, Finland and Spain, or at 
 
 Every model on Wiro has at least one region, and each region is in one of two groups:
 
-- **Wiro Servers**: the model runs on servers that Wiro operates in that region. The run is not sent to a model provider.
+- **Wiro Servers**: the model runs on servers that Wiro operates in that region, not at a model provider.
 - **Model Providers**: Wiro sends the run to the model provider's API, and the region is that API's. The provider may run a request elsewhere. A model whose provider's API names no region is under Other Regions.
 
 The region belongs to the model, so it is the same on wiro.ai, through the API, the LLM gateway and MCP, and in a workflow.
