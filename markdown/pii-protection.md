@@ -47,7 +47,7 @@ On an agent, Hide from AI still lets the agent's connectors use the values, for 
 
 ## Turn it on with a rule
 
-A PII Protection rule turns on Hide from AI for every run of a text model (LLM) that it covers, also for a run that asks for no protection. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.
+A PII Protection rule sets the lowest level for every run of a text model (LLM) that it covers: Hide from AI, This Browser Only or Live Only. A run that asks for no protection gets that level too. Set the rule once, for a whole account or team, one team member, one API key, or a surface such as wiro.ai, MCP or the LLM gateway, and the people, apps and scripts behind it don't have to choose or send anything.
 
 Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection), for your personal account or for the team workspace you have selected, or with the `/PiiProtection` endpoints below. A scope and target can have one rule:
 
@@ -58,9 +58,18 @@ Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/
 | `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps` | One way in, such as MCP or the LLM gateway (see [Surfaces](https://wiro.ai/docs/tasks#task-surfaces)) |
 
-- **A rule sets the lowest level.** A run that names no level, or `"off"`, runs at Hide from AI. A run that names `"client"` or `"live"` keeps that level: a rule never lowers the level a run asks for. When a rule covers your runs on wiro.ai, a text model's page starts at Hide from AI and Off is locked in the list left of Run.
+### The level of a rule
+
+| Level of the rule | A run on wiro.ai | A run from anywhere else | Rules that can have it |
+| --- | --- | --- | --- |
+| Hide from AI `"ai"` | Hide from AI | Hide from AI | Every rule |
+| This Browser Only `"client"` | This Browser Only | Hide from AI | `account` and `member` rules, and a `surface` rule for `web` |
+| Live Only `"live"` | Live Only | Hide from AI | `account` and `member` rules, and a `surface` rule for `web` |
+
+At This Browser Only and Live Only the values stay in the person's own browser, so these two levels count on wiro.ai only. A run that comes from an API key, MCP, the LLM gateway, an extension or an app has no such page to keep them in, and goes at Hide from AI under the same rule. A program that keeps the values itself can send `"client"` or `"live"` with its run.
+
+- **A rule sets the lowest level.** From the lowest up, the levels are Off, Hide from AI, This Browser Only and Live Only. A run that names no level, or a lower one, goes at the rule's level. A run that names a higher one keeps it: a rule never lowers the level a run asks for. When several rules cover a run, the highest of their levels counts. On wiro.ai, a text model's page starts at the rule's level, and the levels under it are locked in the list left of Run.
 - **A rule covers text models only.** Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send `piiprotection` with it.
-- **A rule only sets Hide from AI.** At the two browser levels the values stay in the browser, so only the browser can hide them.
 - **Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.** An agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection), and a message to Studio or the Workflow Agent names its level itself.
 - **Through the LLM gateway, a protected response is not stored**, so `previous_response_id` can't continue it. Send the whole conversation again in `input`. A request that only a rule protects still gets its answer when it asks for `store: true`, and the answer says `store: false`.
 
@@ -117,7 +126,7 @@ Returns the PII Protection rules of the call's workspace, and how the call itsel
 | `rules[].scope` | `account`, `member`, `project` or `surface` |
 | `rules[].target` | The member's `useruuid`, the project id or the surface; `""` for `account` |
 | `rules[].targetlabel` | The member's name, the project's name or the surface's label; `null` for `account` |
-| `rules[].level` | The lowest level for the runs the rule covers, always `"ai"` |
+| `rules[].level` | The lowest level for the runs the rule covers: `"ai"`, `"client"` or `"live"`. The last two count on wiro.ai; a run from anywhere else goes at `"ai"` under them |
 | `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
 | `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name. A change made with an API key names the person who created the key's project |
 
@@ -131,7 +140,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | --- | --- | --- | --- |
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"` or `"surface"` |
 | `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id` or the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps`). Leave it out for `account` |
-| `level` | string | No | `"ai"`, the one level a rule can set. Default: `"ai"` |
+| `level` | string | No | `"ai"`, `"client"` or `"live"`. The last two only for the scopes `account` and `member`, and for the surface `web`. Default: `"ai"` |
 
 ### Example
 
@@ -142,6 +151,15 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
   "scope": "surface",
   "target": "llm-gateway",
   "level": "ai"
+}
+```
+
+**Keep the values in the browser for everyone who runs text models on wiro.ai in this workspace:**
+
+```json
+{
+  "scope": "account",
+  "level": "client"
 }
 ```
 
@@ -178,7 +196,8 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `A PII Protection rule's surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule for `agent`, `studio`, `workflow-agent` or `workflow` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
 | `target is too long.` | A `target` of more than 200 characters |
-| `level must be ai: the client and live levels are chosen by the program that sends the run, which keeps the values itself.` | Another `level` |
+| `level must be ai, client or live.` | Another `level` |
+| `level must be ai here: at client the person's own browser keeps the values, so it is for the whole account, a member or the web surface. A program that keeps the values itself asks for client in its own request.` | `"client"` or `"live"` in a rule for a project, or for a surface other than `web`. The message names the level you sent |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |

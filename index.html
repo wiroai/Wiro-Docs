@@ -1684,7 +1684,7 @@
                               <td><code class="param-name">piiprotection</code></td>
                               <td><span class="param-type">string</span></td>
                               <td><span class="param-required">No</span></td>
-                              <td class="param-desc">Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Left out, the run goes at <code>"off"</code>. When a <a href="/docs/pii-protection#pii-protection-rules">PII Protection rule</a> covers a run of a text model, <code>"ai"</code> is the lowest level it goes at. In a form, send the same word. <code>true</code> and <code>false</code> are refused. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
+                              <td class="param-desc">Text models, and models whose form has a textarea. How much of the run's personal data stays away from the model: <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. Left out, the run goes at <code>"off"</code>. When a <a href="/docs/pii-protection#pii-protection-rules">PII Protection rule</a> covers a run of a text model, the run goes at the rule's level at least: <code>"ai"</code> for a run made with an API key. In a form, send the same word. <code>true</code> and <code>false</code> are refused. See <a href="/docs/run-a-model#run-pii-protection">PII Protection</a>.</td>
                             </tr>
                             <tr>
                               <td><code class="param-name">piimap</code></td>
@@ -2160,7 +2160,7 @@ data: {
 
                   <section id="pii-protection-rules">
                     <h2>Turn it on with a rule</h2>
-                    <p>A PII Protection rule turns on Hide from AI for every run of a text model (LLM) that it covers, also for a run that asks for no protection. Set it once, for a whole account or team, one team member, one API key, or a surface such as MCP or the LLM gateway, and the apps and scripts behind it don't have to send anything.</p>
+                    <p>A PII Protection rule sets the lowest level for every run of a text model (LLM) that it covers: Hide from AI, This Browser Only or Live Only. A run that asks for no protection gets that level too. Set the rule once, for a whole account or team, one team member, one API key, or a surface such as wiro.ai, MCP or the LLM gateway, and the people, apps and scripts behind it don't have to choose or send anything.</p>
                     <p>Manage rules in the dashboard under <a href="https://wiro.ai/panel/controls/pii-protection" target="_blank" class="docs-link">Controls &gt; PII Protection</a>, for your personal account or for the team workspace you have selected, or with the <code>/PiiProtection</code> endpoints below. A scope and target can have one rule:</p>
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -2197,10 +2197,45 @@ data: {
                         </table>
                       </div>
                     </div>
+                    <h3>The level of a rule</h3>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Level of the rule</th>
+                              <th>A run on wiro.ai</th>
+                              <th>A run from anywhere else</th>
+                              <th>Rules that can have it</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>Hide from AI <code>"ai"</code></td>
+                              <td>Hide from AI</td>
+                              <td>Hide from AI</td>
+                              <td>Every rule</td>
+                            </tr>
+                            <tr>
+                              <td>This Browser Only <code>"client"</code></td>
+                              <td>This Browser Only</td>
+                              <td>Hide from AI</td>
+                              <td><code>account</code> and <code>member</code> rules, and a <code>surface</code> rule for <code>web</code></td>
+                            </tr>
+                            <tr>
+                              <td>Live Only <code>"live"</code></td>
+                              <td>Live Only</td>
+                              <td>Hide from AI</td>
+                              <td><code>account</code> and <code>member</code> rules, and a <code>surface</code> rule for <code>web</code></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p>At This Browser Only and Live Only the values stay in the person's own browser, so these two levels count on wiro.ai only. A run that comes from an API key, MCP, the LLM gateway, an extension or an app has no such page to keep them in, and goes at Hide from AI under the same rule. A program that keeps the values itself can send <code>"client"</code> or <code>"live"</code> with its run.</p>
                     <ul>
-                      <li><strong>A rule sets the lowest level.</strong> A run that names no level, or <code>"off"</code>, runs at Hide from AI. A run that names <code>"client"</code> or <code>"live"</code> keeps that level: a rule never lowers the level a run asks for. When a rule covers your runs on wiro.ai, a text model's page starts at Hide from AI and Off is locked in the list left of Run.</li>
+                      <li><strong>A rule sets the lowest level.</strong> From the lowest up, the levels are Off, Hide from AI, This Browser Only and Live Only. A run that names no level, or a lower one, goes at the rule's level. A run that names a higher one keeps it: a rule never lowers the level a run asks for. When several rules cover a run, the highest of their levels counts. On wiro.ai, a text model's page starts at the rule's level, and the levels under it are locked in the list left of Run.</li>
                       <li><strong>A rule covers text models only.</strong> Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send <code>piiprotection</code> with it.</li>
-                      <li><strong>A rule only sets Hide from AI.</strong> At the two browser levels the values stay in the browser, so only the browser can hide them.</li>
                       <li><strong>Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.</strong> An agent has <a href="/docs/agent-chat-integration#pii-protection" class="docs-link">its own level</a>, and a message to Studio or the Workflow Agent names its level itself.</li>
                       <li><strong>Through the LLM gateway, a protected response is not stored</strong>, so <code>previous_response_id</code> can't continue it. Send the whole conversation again in <code>input</code>. A request that only a rule protects still gets its answer when it asks for <code>store: true</code>, and the answer says <code>store: false</code>.</li>
                     </ul>
@@ -2281,7 +2316,7 @@ data: {
                             </tr>
                             <tr>
                               <td><code>rules[].level</code></td>
-                              <td>The lowest level for the runs the rule covers, always <code>"ai"</code></td>
+                              <td>The lowest level for the runs the rule covers: <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. The last two count on wiro.ai; a run from anywhere else goes at <code>"ai"</code> under them</td>
                             </tr>
                             <tr>
                               <td><code>rules[].createdat</code>, <code>rules[].updatedat</code></td>
@@ -2331,7 +2366,7 @@ data: {
                               <td><code>level</code></td>
                               <td>string</td>
                               <td>No</td>
-                              <td><code>"ai"</code>, the one level a rule can set. Default: <code>"ai"</code></td>
+                              <td><code>"ai"</code>, <code>"client"</code> or <code>"live"</code>. The last two only for the scopes <code>account</code> and <code>member</code>, and for the surface <code>web</code>. Default: <code>"ai"</code></td>
                             </tr>
                           </tbody>
                         </table>
@@ -2344,6 +2379,11 @@ data: {
   "scope": "surface",
   "target": "llm-gateway",
   "level": "ai"
+}</code></pre>
+                    <p><strong>Keep the values in the browser for everyone who runs text models on wiro.ai in this workspace:</strong></p>
+                    <pre><code class="language-json">{
+  "scope": "account",
+  "level": "client"
 }</code></pre>
 
                     <h3>Response</h3>
@@ -2407,8 +2447,12 @@ data: {
                               <td>A <code>target</code> of more than 200 characters</td>
                             </tr>
                             <tr>
-                              <td><code>level must be ai: the client and live levels are chosen by the program that sends the run, which keeps the values itself.</code></td>
+                              <td><code>level must be ai, client or live.</code></td>
                               <td>Another <code>level</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>level must be ai here: at client the person's own browser keeps the values, so it is for the whole account, a member or the web surface. A program that keeps the values itself asks for client in its own request.</code></td>
+                              <td><code>"client"</code> or <code>"live"</code> in a rule for a project, or for a surface other than <code>web</code>. The message names the level you sent</td>
                             </tr>
                             <tr>
                               <td><code>You are not a member of this team.</code></td>
@@ -13679,7 +13723,7 @@ if (!data.result) {
                       <button class="faq-question">Can I keep personal data away from the model?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
-                          <p>Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under <a href="https://wiro.ai/panel/controls/pii-protection" target="_blank">Controls &gt; PII Protection</a> that turns it on for every text model run it covers. See <a href="/docs/pii-protection">PII Protection</a>.</p>
+                          <p>Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under <a href="https://wiro.ai/panel/controls/pii-protection" target="_blank">Controls &gt; PII Protection</a> that sets the lowest level for every text model run it covers. See <a href="/docs/pii-protection">PII Protection</a>.</p>
                         </div>
                       </div>
                     </div>
@@ -14780,7 +14824,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>manage_pii_protection</code></td>
-                          <td>Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers, after your confirmation</td>
+                          <td>Set or remove a PII Protection rule, which sets the lowest level for every text model run it covers and hides the personal data in it from the model, after your confirmation</td>
                         </tr>
                       </tbody>
                     </table>
@@ -15623,7 +15667,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         </tr>
                         <tr>
                           <td><code>manage_pii_protection</code></td>
-                          <td><code>action</code> (<code>set</code> or <code>remove</code>), <code>scope</code> and its target, <code>rule_guid</code> (in place of <code>scope</code> and its target), <code>confirm</code></td>
+                          <td><code>action</code> (<code>set</code> or <code>remove</code>), <code>scope</code> and its target, <code>level</code> (<code>ai</code>, <code>client</code> or <code>live</code>), <code>rule_guid</code> (in place of <code>scope</code> and its target), <code>confirm</code></td>
                         </tr>
                       </tbody>
                     </table>
@@ -16138,7 +16182,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                       </tbody>
                     </table>
                     <h3 id="self-hosted-controls">Controls</h3>
-                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and its <a href="/docs/model-access">Model Access</a>, <a href="/docs/data-retention">Data Retention</a> and <a href="/docs/pii-protection#pii-protection-rules">PII Protection</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later, and departments with 2.13.0 and later. Data Retention and PII Protection rules come with 2.14.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
+                    <p>These tools read and change the workspace's <a href="/docs/spend-limits">spend limits</a> and its <a href="/docs/model-access">Model Access</a>, <a href="/docs/data-retention">Data Retention</a> and <a href="/docs/pii-protection#pii-protection-rules">PII Protection</a> rules. They come with <code>@wiro-ai/wiro-mcp</code> 1.9.0 and later, and departments with 2.13.0 and later. Data Retention and PII Protection rules come with 2.14.0 and later, and the <code>level</code> of a PII Protection rule with 2.15.0 and later. The self-hosted server's calls count on the <code>mcp</code> surface (before 2.0.0: <code>api</code>, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on <code>studio</code>, <code>workflow-agent</code> and <code>workflow</code> (see <a href="/docs/tasks#task-surfaces">Surfaces</a>). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.</p>
                     <table>
                       <thead>
                         <tr>
@@ -16176,7 +16220,7 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                         <tr>
                           <td><code>manage_pii_protection</code></td>
                           <td><code>POST /PiiProtection/List</code>, <code>/PiiProtection/Set</code>, <code>/PiiProtection/Remove</code></td>
-                          <td>Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers. It shows a change summary first and changes nothing until you confirm.</td>
+                          <td>Set or remove a PII Protection rule, which sets the lowest level for every text model run it covers and hides the personal data in it from the model. It shows a change summary first and changes nothing until you confirm.</td>
                         </tr>
                       </tbody>
                     </table>

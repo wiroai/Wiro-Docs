@@ -796,7 +796,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
 | `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs and chats with agents is kept, after your confirmation |
-| `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers, after your confirmation |
+| `manage_pii_protection` | Set or remove a PII Protection rule, which sets the lowest level for every text model run it covers and hides the personal data in it from the model, after your confirmation |
 
 The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
 
@@ -1533,7 +1533,7 @@ behind these tools.
 | `manage_spend_limit` | `action` (`set` or `remove`), `scope` and its target (`member`, `group`, `project`, `surface` or `agent`), `period` (`month` or `day`), `amount_usd`, `alert_percent` (`50`, `80`, `90` or `null`), for a department `add_members`, `remove_members` (e-mails or user uuids) and `new_name`, `limit_guid` (in place of `scope` and its target), `confirm` |
 | `manage_model_access` | `action` (`update`, `replace` or `remove`), `scope` and its target, `everything_else` (`allow` or `block`), `categories`, `models`, `rule_guid` (to remove), `confirm` |
 | `manage_data_retention` | `action` (`set` or `remove`), `scope` and its target, `keep_seconds` (how long the content is kept after a run ends; `0` is right away), `earlier` (`true` also covers runs that have already ended), `rule_guid` (in place of `scope` and its target), `confirm` |
-| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `rule_guid` (in place of `scope` and its target), `confirm` |
+| `manage_pii_protection` | `action` (`set` or `remove`), `scope` and its target, `level` (`ai`, `client` or `live`), `rule_guid` (in place of `scope` and its target), `confirm` |
 
 Called without `confirm`, the four manage tools change nothing: they return the
 change summary. After you agree, the assistant repeats the call with
