@@ -58,7 +58,7 @@ Manage rules in the dashboard under [Controls > PII Protection](https://wiro.ai/
 | `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
 | `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension` or `apps` | One way in, such as MCP or the LLM gateway (see [Surfaces](https://wiro.ai/docs/tasks#task-surfaces)) |
 
-- **A rule sets the lowest level.** A run that names no level, or `"off"`, runs at Hide from AI. A run that names `"client"` or `"live"` keeps that level: a rule never lowers the level a run asks for.
+- **A rule sets the lowest level.** A run that names no level, or `"off"`, runs at Hide from AI. A run that names `"client"` or `"live"` keeps that level: a rule never lowers the level a run asks for. When a rule covers your runs on wiro.ai, a text model's page starts at Hide from AI and Off is locked in the list left of Run.
 - **A rule covers text models only.** Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send `piiprotection` with it.
 - **A rule only sets Hide from AI.** At the two browser levels the values stay in the browser, so only the browser can hide them.
 - **Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.** An agent has [its own level](https://wiro.ai/docs/agent-chat-integration#pii-protection), and a message to Studio or the Workflow Agent names its level itself.

@@ -2192,7 +2192,7 @@ data: {
                       </div>
                     </div>
                     <ul>
-                      <li><strong>A rule sets the lowest level.</strong> A run that names no level, or <code>"off"</code>, runs at Hide from AI. A run that names <code>"client"</code> or <code>"live"</code> keeps that level: a rule never lowers the level a run asks for.</li>
+                      <li><strong>A rule sets the lowest level.</strong> A run that names no level, or <code>"off"</code>, runs at Hide from AI. A run that names <code>"client"</code> or <code>"live"</code> keeps that level: a rule never lowers the level a run asks for. When a rule covers your runs on wiro.ai, a text model's page starts at Hide from AI and Off is locked in the list left of Run.</li>
                       <li><strong>A rule covers text models only.</strong> Image, video and audio models run as before, so a rule never makes one of them draw or say a placeholder. To protect a run of such a model, send <code>piiprotection</code> with it.</li>
                       <li><strong>A rule only sets Hide from AI.</strong> At the two browser levels the values stay in the browser, so only the browser can hide them.</li>
                       <li><strong>Agents, Studio, the Workflow Agent and the steps of a workflow don't follow a rule.</strong> An agent has <a href="/docs/agent-chat-integration#pii-protection" class="docs-link">its own level</a>, and a message to Studio or the Workflow Agent names its level itself.</li>
