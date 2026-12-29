@@ -257,7 +257,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 
 - Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.
 - Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with `Uploaded file format invalid. Supported: ...`.
-- The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`.
+- The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`. A file that has been deleted has `url` `null` and `deleted` `true`.
 - A [Data Retention](/docs/data-retention) rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.
 
 The response is the same as Send's.
@@ -278,10 +278,10 @@ Returns one message and its reply. Poll it until `status` is `agent_end`, `agent
 |-------|-------------|
 | `status` | `agent_queue`, `agent_start`, `agent_output`, then `agent_end`; or `agent_error` or `agent_cancel`. |
 | `content` | Your message. |
-| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
+| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. Once a file is deleted, its URL stays in the text but stops working. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
 | `debugoutput` | The reply text so far while the turn runs, the final text after. |
 | `timeline` | The ordered reasoning, answer and tool blocks of the turn, as described in [Agent Messaging](/docs/agent-messaging). Tool labels are display names: show them, but do not parse them. |
-| `attachments` | The files you attached. |
+| `attachments` | The files you attached, listed as under [Message/SendForm](#post-studiomessagesendform). |
 | `model` | The chat model that ran the turn. |
 | `inputtokens`, `outputtokens`, `cachereadtokens`, `cachewritetokens`, `totaltokens` | The turn's token use. |
 | `tokencost` | The chat charge in cents; `tokencost / 100` is the amount in USD. Model runs are charged separately (see [Studio/Tasks](#post-studiotasks)). |

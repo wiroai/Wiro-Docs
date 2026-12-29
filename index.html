@@ -18278,7 +18278,7 @@ import type {
 </table>
 </div>
 </div>
-<p>Up to 8 files per message, each up to 50 MB (<code>File too large (max 50MB): &lt;name&gt;</code>). The accepted types are the same as for <a href="/docs/studio#post-studiomessagesendform">Studio</a>. A <a href="/docs/data-retention">Data Retention</a> rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used.</p>
+<p>Up to 8 files per message, each up to 50 MB (<code>File too large (max 50MB): &lt;name&gt;</code>). The accepted types are the same as for <a href="/docs/studio#post-studiomessagesendform">Studio</a>. A <a href="/docs/data-retention">Data Retention</a> rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used. The message's <code>attachments</code> then lists a deleted file with <code>url</code> <code>null</code> and <code>deleted</code> <code>true</code>.</p>
 <h2 id="post-studioworkflowmessagedetail"><strong>POST</strong> /StudioWorkflow/Message/Detail</h2>
 <p>Returns one message and its reply.</p>
 <div class="docs-param-table">
@@ -18921,7 +18921,7 @@ import type {
 <ul>
 <li>Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.</li>
 <li>Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with <code>Uploaded file format invalid. Supported: ...</code>.</li>
-<li>The message's <code>attachments</code> then lists each file with <code>ordinal</code>, <code>mentionLabel</code>, <code>url</code>, <code>name</code>, <code>type</code> and <code>size</code>.</li>
+<li>The message's <code>attachments</code> then lists each file with <code>ordinal</code>, <code>mentionLabel</code>, <code>url</code>, <code>name</code>, <code>type</code> and <code>size</code>. A file that has been deleted has <code>url</code> <code>null</code> and <code>deleted</code> <code>true</code>.</li>
 <li>A <a href="/docs/data-retention">Data Retention</a> rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.</li>
 </ul>
 <p>The response is the same as Send's.</p>
@@ -18982,7 +18982,7 @@ import type {
 </tr>
 <tr>
 <td><code>response</code></td>
-<td>The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. After <code>agent_error</code> or <code>agent_cancel</code> it holds a coded failure message, such as <code>[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.</code> (see <a href="/docs/agent-messaging#failed-turns">Failed turns</a>).</td>
+<td>The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. Once a file is deleted, its URL stays in the text but stops working. After <code>agent_error</code> or <code>agent_cancel</code> it holds a coded failure message, such as <code>[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.</code> (see <a href="/docs/agent-messaging#failed-turns">Failed turns</a>).</td>
 </tr>
 <tr>
 <td><code>debugoutput</code></td>
@@ -18994,7 +18994,7 @@ import type {
 </tr>
 <tr>
 <td><code>attachments</code></td>
-<td>The files you attached.</td>
+<td>The files you attached, listed as under <a href="#post-studiomessagesendform">Message/SendForm</a>.</td>
 </tr>
 <tr>
 <td><code>model</code></td>
@@ -27961,7 +27961,7 @@ print(response.body);
 <tr>
 <td><code>response</code></td>
 <td><code>string</code></td>
-<td>The agent's full response text. Empty until the turn ends. After <code>agent_error</code> or <code>agent_cancel</code> it holds the failure message; see <a href="#failed-turns">Failed turns</a>.</td>
+<td>The agent's full response text. Empty until the turn ends. A file the agent made or linked is a web address in this text: once the file is deleted, the address stays in the text but stops working. After <code>agent_error</code> or <code>agent_cancel</code> it holds the failure message; see <a href="#failed-turns">Failed turns</a>.</td>
 </tr>
 <tr>
 <td><code>debugoutput</code></td>
@@ -27986,7 +27986,7 @@ print(response.body);
 <tr>
 <td><code>attachments</code></td>
 <td><code>array</code></td>
-<td>Always present as an array: empty <code>[]</code> for text-only messages. When the message was sent via multipart with files, each entry is a resolved <code>{url, name, type, size}</code> object (no further file-lookup needed). A file's <code>url</code> stops working once a <a href="/docs/data-retention">Data Retention</a> rule has deleted the file. Identical shape in <code>Message/History</code> rows.</td>
+<td>Always present as an array: empty <code>[]</code> for text-only messages. When the message was sent via multipart with files, each entry is a resolved <code>{ordinal, mentionLabel, url, name, type, size}</code> object (no further file-lookup needed): <code>ordinal</code> is the file's place in the message, from 1, and <code>mentionLabel</code> its label, such as <code>@Image 1</code>. A file that has been deleted, for example by a <a href="/docs/data-retention">Data Retention</a> rule, keeps its entry with <code>url</code> <code>null</code> and <code>deleted</code> <code>true</code>. Identical shape in <code>Message/History</code> rows.</td>
 </tr>
 <tr>
 <td><code>deletestatus</code></td>

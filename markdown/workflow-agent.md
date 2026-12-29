@@ -88,7 +88,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `workflowContext` | string | No | The same object as in Send, as a JSON string. |
 | `attachments` | file | No | Repeat the `attachments` field once per file; a single file can also be sent as `attachment`. |
 
-Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used.
+Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used. The message's `attachments` then lists a deleted file with `url` `null` and `deleted` `true`.
 
 ## **POST** /StudioWorkflow/Message/Detail
 
