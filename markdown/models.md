@@ -149,7 +149,7 @@ A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run
 
 A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. Otherwise `successorid` is `null` and `successor` is left out. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave it out.
 
-`regions`, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as `["provider-us-central1"]`. [Tool/Regions](/docs/models#model-regions) gives each region's name and place.
+`regions`, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as `["provider-us-central1"]`. See [Model Region](/docs/model-region) for each region's name and place.
 
 ### Samples
 
@@ -247,57 +247,7 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 
 ## **POST** /Tool/Regions
 
-Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions), where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer.
-
-In a region with `hostedby` `wiro`, a model runs on servers that Wiro operates. A region with `hostedby` `provider` is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept.
-
-### Response
-
-```json
-{
-  "result": true,
-  "errors": [],
-  "total": 2,
-  "regions": [
-    { "id": "ist", "name": "Istanbul", "location": "Türkiye", "hostedby": "wiro", "total": 1 },
-    { "id": "eu-south1", "name": "EU South 1", "location": "Madrid, Spain", "hostedby": "wiro", "total": 1 },
-    { "id": "provider-us-central1", "name": "US Central 1", "location": "Iowa, United States", "hostedby": "provider", "total": 1 }
-  ],
-  "models": [
-    {
-      "modelid": "1450",
-      "title": "Video Model v2",
-      "slugowner": "acme",
-      "slugproject": "video-model-v2",
-      "cleanslugowner": "acme",
-      "cleanslugproject": "video-model-v2",
-      "categories": ["text-to-video", "image-to-video"],
-      "regions": ["provider-us-central1"]
-    },
-    {
-      "modelid": "1530",
-      "title": "Video Tool",
-      "slugowner": "acme",
-      "slugproject": "video-tool",
-      "cleanslugowner": "acme",
-      "cleanslugproject": "video-tool",
-      "categories": ["video-to-video"],
-      "regions": ["ist", "eu-south1"]
-    }
-  ]
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `total` | number | How many models are listed. |
-| `regions` | array | The regions that have a model: those where Wiro operates servers first, then the providers'. |
-| `regions[].id` | string | The region's id, as `models[].regions` and a model's own `regions` name it. |
-| `regions[].name` | string | Its name, such as `EU South 1`. |
-| `regions[].location` | string or null | Where it is. `null` for `provider-others`: the models whose provider's API names no region. |
-| `regions[].hostedby` | string | `wiro`: servers that Wiro operates. `provider`: the region of the model provider's API that Wiro calls. |
-| `regions[].total` | number | How many models run there. A model with several regions counts in each. |
-| `models` | array | The models. Each has `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner`, `cleanslugproject`, `categories` and `regions`: the ids of the regions it runs in. |
+Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. It takes no parameters and needs no API key. [Model Region](/docs/model-region#model-region-list) has the response, what each region means, and how to let an API key run only the models of the regions you choose.
 
 ## Model Browser
 
@@ -339,14 +289,6 @@ curl -X POST "https://api.wiro.ai/v1/Tool/Detail" \
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/Tool/Changes" \
-  -H "Content-Type: application/json" \
-  -d '{}'
-```
-
-### curl (Regions)
-
-```bash
-curl -X POST "https://api.wiro.ai/v1/Tool/Regions" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```

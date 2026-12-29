@@ -66,7 +66,7 @@ A model is in every category that one of its catalog categories belongs to, so i
 
 ### Single Models
 
-A rule can also allow or block single models, named by their `owner/slug`, such as `openai/gpt-6-2-astra`, or by their `id`. A model's own entry comes before its categories, so a rule can block a category and still allow one model in it. A rule can name up to 500 models, and each must be a model listed on Wiro.
+A rule can also allow or block single models, named by their `owner/slug`, such as `openai/gpt-6-2-astra`, or by their `id`. A model's own entry comes before its categories, so a rule can block a category and still allow one model in it. A rule can name up to 500 models, and each must be a model listed on Wiro. To allow only the models that run in the regions you choose, see [Model Region](/docs/model-region#model-region-access).
 
 ### How One Rule Decides
 

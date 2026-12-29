@@ -63,6 +63,7 @@ Channels (how people reach the agent besides web chat): each one is explained on
 
 - [Data Retention](https://wiro.ai/docs/data-retention): How long Wiro keeps what a run was given and what it made (the prompt, the settings, the files and the answer), from right away to 10 years: rules for the whole wallet, a team member, an API key, a surface or an agent, the shortest time wins, chats with agents, Studio and the Workflow Agent included; what goes and what stays, how to read a result in time, and a run's `keepseconds` and `erasetime`
 - [PII Protection](https://wiro.ai/docs/pii-protection): Where personal data is at each PII Protection level (off, ai, client, live), with an image model example; rules that set the lowest level (`ai`, `client` or `live`) for every text model run of the whole wallet, a team member, an API key or a surface
+- [Model Region](https://wiro.ai/docs/model-region): Where a model runs: on Wiro's servers in Istanbul, Finland and Spain, or at the model's provider, in the region of the provider's API: what each region means, how to find a model by region (wiro.ai/product/model-regions, POST /Tool/Regions, `list_model_regions`), and how to let a wallet, a member or an API key run only the models of the regions you choose
 
 ## Organizations & Teams
 
@@ -168,9 +169,26 @@ POST /Tool/Regions
 {}
 ```
 
-Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on https://wiro.ai/product/model-regions, where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer. In a region with `hostedby` `wiro`, a model runs on servers that Wiro operates. A region with `hostedby` `provider` is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept.
+Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on https://wiro.ai/product/model-regions, where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer. In a region with `hostedby` `wiro`, a model runs on servers that Wiro operates. A region with `hostedby` `provider` is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept. The page: https://wiro.ai/docs/model-region
 
 Answer: `regions`, those where Wiro operates servers first: `[{ id, name, location, hostedby: "wiro" | "provider", total }]`, `location` being `null` for `provider-others`, the models whose provider's API names no region. `models`: `[{ modelid, title, slugowner, slugproject, cleanslugowner, cleanslugproject, categories, regions }]`, `regions` being the ids of the regions the model runs in. `total` is how many models are listed; a region's `total` counts a model with several regions in each.
+
+To let a wallet, a team member or an API key run only the models of the regions you choose: read the list, keep the models whose `regions` are all on your list (a model can run in any of its regions), and save them in a Model Access rule:
+
+POST /ModelAccess/Set
+
+```json
+{
+  "scope": "project",
+  "target": "48211",
+  "access": "block",
+  "models": [
+    { "model": "1530", "access": "allow" }
+  ]
+}
+```
+
+The rule replaces the one that scope and target had and covers the models you sent, up to 500: save it again to add the ones that came since.
 
 ### Run a Model
 POST /Run/{owner-slug}/{model-slug}

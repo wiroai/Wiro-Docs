@@ -100,7 +100,7 @@ A run's [`keepseconds`](#data-retention-fields) follows these changes: it shows 
 
 ### Model Providers
 
-Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider.
+Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider. [Model Region](/docs/model-region) shows which models run on Wiro's servers and which run at a provider.
 
 <a id="data-retention-chats"></a>
 

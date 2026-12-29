@@ -34,6 +34,10 @@ Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Re
 
 Yes. PII Protection swaps names, emails, phone numbers and other personal values in the text for placeholders before the model reads it. Send a level with a run, or add a rule under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) that sets the lowest level for every text model run it covers. See [PII Protection](/docs/pii-protection).
 
+## Where do the models run?
+
+On Wiro's servers in Istanbul, Finland and Spain, or at the model's provider. [Model Regions](https://wiro.ai/product/model-regions) lists every model by region, and a [Model Access](/docs/model-access) rule can let an API key run only the models of the regions you choose. See [Model Region](/docs/model-region).
+
 ## Are generated file URLs public?
 
 Yes. Output URLs returned by Wiro are publicly accessible. Anyone with the URL can access the file. If you need private storage, download the files to your own infrastructure.
