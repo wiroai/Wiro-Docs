@@ -889,7 +889,7 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 
 | What | Endpoints | Run Access | Read Access |
 |------|-----------|------------|-------------|
-| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Tool/Changes`, `/Workflow/UtilityDetail` | Yes | Yes |
+| Models and prices | `/Tool/List`, `/Tool/Detail`, `/Tool/Explore`, `/Tool/Categories`, `/Tool/Tags`, `/Tool/SimilarTools`, `/Tool/Changes`, `/Tool/Regions`, `/Workflow/UtilityDetail` | Yes | Yes |
 | Runs | `/Run/{owner}/{model}` and its `/sync` form | Yes | No |
 | Its tasks | `/Task/Detail`, `/Task/List` | Yes | Yes |
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
@@ -1205,6 +1205,7 @@ Returns a paginated list of available models. Filter by categories, search by na
       "image": "https://cdn.wiro.ai/uploads/models/...",
       "computingtime": "10 seconds",
       "categories": ["tool", "image-to-image", "image-editing"],
+      "regions": ["provider-others"],
       "tags": [],
       "marketplace": 1,
       "onlymembers": "1",
@@ -1252,6 +1253,7 @@ Returns full details for a specific model, including its input parameters, prici
     "computingtime": "10 seconds",
     "readme": "Google's Gemini 2.5 Flash Image Preview model for text-to-image and image-to-image generation.",
     "categories": ["image-to-image", "text-to-image", "image-editing"],
+    "regions": ["provider-others"],
     "parameters": [
       {
         "title": "",
@@ -1311,6 +1313,8 @@ A model that takes [PII Protection](/docs/run-a-model#run-pii-protection) on Run
 `discount` is the percent that comes off a model's prices for you, or `null`: with an API key your own discounts count too, without one only those open to everyone. `dynamicprice`, `approximatelycost` and `cps` are list prices, before it (see [Discounts](/docs/pricing#pricing-discounts)).
 
 A model being retired has `retiretime`: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is `null` for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, `successorid` is its id and `successor` gives it: `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner` and `cleanslugproject`. Otherwise `successorid` is `null` and `successor` is left out. A model with a scheduled price change has `pricechange`, in the shape [Tool/Changes](/docs/models#model-changes) lists it; other models leave it out.
+
+`regions`, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as `["provider-us-central1"]`. [Tool/Regions](/docs/models#model-regions) gives each region's name and place.
 
 ### Samples
 
@@ -1406,6 +1410,60 @@ A price change goes by when a run starts: a run that starts before `effectivetim
 | `pricechanges[].prices` | array | Each price that changes: `inputs` (the settings it is for, as in `dynamicprice`; `{}` for a model with one price), `priceMethod` (see [Pricing](/docs/pricing)), `from` and `to` (each with `price` and, where the price has them, `priceExtra` and `priceInput`), and `note`, the option's new note (`""` when the change clears it), only when the change edits it. A model priced by run time has one row with `priceMethod` `per-run-second`. |
 | `pricechanges[].rates` | array | Each price that the run works out and that changes: a price set when the run ends (`priceMethod` `reported-price`) or charged turn by turn in a live session (`per-realtime-turn`). Such a price has no number before a run, so the change gives the percent it moves by: `inputs`, `priceMethod`, `percent` (such as `25`) and `note`, the option's new note with its new rates (`""` when the change clears it), only when the change edits it. Empty when the change moves no such price. |
 
+## **POST** /Tool/Regions
+
+Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions), where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer.
+
+In a region with `hostedby` `wiro`, a model runs on servers that Wiro operates. A region with `hostedby` `provider` is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept.
+
+### Response
+
+```json
+{
+  "result": true,
+  "errors": [],
+  "total": 2,
+  "regions": [
+    { "id": "ist", "name": "Istanbul", "location": "Türkiye", "hostedby": "wiro", "total": 1 },
+    { "id": "eu-south1", "name": "EU South 1", "location": "Madrid, Spain", "hostedby": "wiro", "total": 1 },
+    { "id": "provider-us-central1", "name": "US Central 1", "location": "Iowa, United States", "hostedby": "provider", "total": 1 }
+  ],
+  "models": [
+    {
+      "modelid": "1450",
+      "title": "Video Model v2",
+      "slugowner": "acme",
+      "slugproject": "video-model-v2",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v2",
+      "categories": ["text-to-video", "image-to-video"],
+      "regions": ["provider-us-central1"]
+    },
+    {
+      "modelid": "1530",
+      "title": "Video Tool",
+      "slugowner": "acme",
+      "slugproject": "video-tool",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-tool",
+      "categories": ["video-to-video"],
+      "regions": ["ist", "eu-south1"]
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `total` | number | How many models are listed. |
+| `regions` | array | The regions that have a model: those where Wiro operates servers first, then the providers'. |
+| `regions[].id` | string | The region's id, as `models[].regions` and a model's own `regions` name it. |
+| `regions[].name` | string | Its name, such as `EU South 1`. |
+| `regions[].location` | string or null | Where it is. `null` for `provider-others`: the models whose provider's API names no region. |
+| `regions[].hostedby` | string | `wiro`: servers that Wiro operates. `provider`: the region of the model provider's API that Wiro calls. |
+| `regions[].total` | number | How many models run there. A model with several regions counts in each. |
+| `models` | array | The models. Each has `modelid`, `title`, `slugowner`, `slugproject`, `cleanslugowner`, `cleanslugproject`, `categories` and `regions`: the ids of the regions it runs in. |
+
 ## Model Browser
 
 Browse available models interactively. Click on a model to see its details on the [Wiro model page](https://wiro.ai/models).
@@ -1446,6 +1504,14 @@ curl -X POST "https://api.wiro.ai/v1/Tool/Detail" \
 
 ```bash
 curl -X POST "https://api.wiro.ai/v1/Tool/Changes" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### curl (Regions)
+
+```bash
+curl -X POST "https://api.wiro.ai/v1/Tool/Regions" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
@@ -16000,7 +16066,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 62 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 63 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -16013,6 +16079,7 @@ The MCP server has 62 tools. Most of them belong to one of four groups, Models, 
 | `recommend_model` | Find models for a goal from two or three key words, best matches first |
 | `explore` | Browse curated models grouped by category, no parameters needed |
 | `list_model_changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead |
+| `list_model_regions` | Where models run: the regions, and the models in one by region, category or search |
 | `run_model` | Run any model, waiting up to 45 seconds by default before it returns a recoverable task token |
 | `wait_for_task` | Continue waiting for an existing task without submitting or billing a duplicate run |
 | `get_task` | Check task status immediately or wait up to 45 seconds with `wait_seconds` |
@@ -16589,6 +16656,20 @@ List the price changes scheduled on Wiro models and those of the last 90 days, w
 
 Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.
 
+### list_model_regions
+
+List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With `region`, `category` or `search` it lists the models that match, each with its regions. Calls `POST /Tool/Regions` on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions).
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `region` | string | Optional. A region's id as the tool lists it, such as `"eu-south1"`, or a word of its name or place, such as `"Istanbul"` or `"US"`. |
+| `category` | string | Optional. Only models with this category, such as `"text-to-video"`. |
+| `search` | string | Optional. Only models with these words in their name, title or categories, such as `"flux"` or `"google/veo3-1"`. |
+| `start` | number | Optional. Pagination offset (default 0). |
+| `limit` | number | Optional. Maximum models to return (default 50, max 200). |
+
+Returns the regions with their counts, and the models that match. Free: it runs nothing.
+
 ### run_model
 
 Run any AI model on Wiro. Calls `POST /Run/{owner}/{model}` on the Wiro API.
@@ -17119,6 +17200,7 @@ All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (
 | `recommend_model` | `POST /Tool/List` | Find models for a goal from two or three key words, best matches first. |
 | `explore` | `POST /Tool/Explore` | Browse curated AI models organized by category. No parameters needed. |
 | `list_model_changes` | `POST /Tool/Changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead. |
+| `list_model_regions` | `POST /Tool/Regions` | Where models run: the regions, and the models in one by region, category or search. |
 | `run_model` | `POST /Run/{owner}/{model}` | Run any model with parameters. Waits up to 45 seconds by default; if still active, returns a recoverable token for `wait_for_task`. |
 | `wait_for_task` | `POST /Task/Detail` | Continue waiting for an existing task in bounded windows without creating a duplicate model run. |
 | `get_task` | `POST /Task/Detail` | Check task status immediately, or wait up to 45 seconds with `wait_seconds`. Returns `pexit`, outputs, logs, elapsed time, and cost. |

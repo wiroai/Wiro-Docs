@@ -961,7 +961,7 @@
                           <tbody>
                             <tr>
                               <td>Models and prices</td>
-                              <td><code>/Tool/List</code>, <code>/Tool/Detail</code>, <code>/Tool/Explore</code>, <code>/Tool/Categories</code>, <code>/Tool/Tags</code>, <code>/Tool/SimilarTools</code>, <code>/Tool/Changes</code>, <code>/Workflow/UtilityDetail</code></td>
+                              <td><code>/Tool/List</code>, <code>/Tool/Detail</code>, <code>/Tool/Explore</code>, <code>/Tool/Categories</code>, <code>/Tool/Tags</code>, <code>/Tool/SimilarTools</code>, <code>/Tool/Changes</code>, <code>/Tool/Regions</code>, <code>/Workflow/UtilityDetail</code></td>
                               <td>Yes</td>
                               <td>Yes</td>
                             </tr>
@@ -1239,6 +1239,7 @@
       "image": "https://cdn.wiro.ai/uploads/models/...",
       "computingtime": "10 seconds",
       "categories": ["tool", "image-to-image", "image-editing"],
+      "regions": ["provider-others"],
       "tags": [],
       "marketplace": 1,
       "onlymembers": "1",
@@ -1312,6 +1313,7 @@
     "computingtime": "10 seconds",
     "readme": "Google's Gemini 2.5 Flash Image Preview model for text-to-image and image-to-image generation.",
     "categories": ["image-to-image", "text-to-image", "image-editing"],
+    "regions": ["provider-others"],
     "parameters": [
       {
         "title": "",
@@ -1369,6 +1371,7 @@
 
                     <p><code>discount</code> is the percent that comes off a model's prices for you, or <code>null</code>: with an API key your own discounts count too, without one only those open to everyone. <code>dynamicprice</code>, <code>approximatelycost</code> and <code>cps</code> are list prices, before it (see <a href="/docs/pricing#pricing-discounts">Discounts</a>).</p>
                     <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. Otherwise <code>successorid</code> is <code>null</code> and <code>successor</code> is left out. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave it out.</p>
+                    <p><code>regions</code>, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as <code>["provider-us-central1"]</code>. <a href="/docs/models#model-regions" class="docs-link">Tool/Regions</a> gives each region's name and place.</p>
 
                     <h3>Samples</h3>
                     <p>Each item in <code>samples</code> is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. <code>Tool/List</code> returns <code>samples</code> in the same shape.</p>
@@ -1534,6 +1537,100 @@
                     </div>
                   </section>
 
+                  <section id="model-regions">
+                    <h2><span class="endpoint-badge post">POST</span> /Tool/Regions</h2>
+                    <p>Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on <a href="https://wiro.ai/product/model-regions">wiro.ai/product/model-regions</a>, where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer.</p>
+                    <p>In a region with <code>hostedby</code> <code>wiro</code>, a model runs on servers that Wiro operates. A region with <code>hostedby</code> <code>provider</code> is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept.</p>
+
+                    <h3>Response</h3>
+                    <pre><code>{
+  "result": true,
+  "errors": [],
+  "total": 2,
+  "regions": [
+    { "id": "ist", "name": "Istanbul", "location": "Türkiye", "hostedby": "wiro", "total": 1 },
+    { "id": "eu-south1", "name": "EU South 1", "location": "Madrid, Spain", "hostedby": "wiro", "total": 1 },
+    { "id": "provider-us-central1", "name": "US Central 1", "location": "Iowa, United States", "hostedby": "provider", "total": 1 }
+  ],
+  "models": [
+    {
+      "modelid": "1450",
+      "title": "Video Model v2",
+      "slugowner": "acme",
+      "slugproject": "video-model-v2",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v2",
+      "categories": ["text-to-video", "image-to-video"],
+      "regions": ["provider-us-central1"]
+    },
+    {
+      "modelid": "1530",
+      "title": "Video Tool",
+      "slugowner": "acme",
+      "slugproject": "video-tool",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-tool",
+      "categories": ["video-to-video"],
+      "regions": ["ist", "eu-south1"]
+    }
+  ]
+}</code></pre>
+
+                    <div class="docs-comparison-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>total</code></td>
+                            <td><code>number</code></td>
+                            <td>How many models are listed.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions</code></td>
+                            <td><code>array</code></td>
+                            <td>The regions that have a model: those where Wiro operates servers first, then the providers'.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions[].id</code></td>
+                            <td><code>string</code></td>
+                            <td>The region's id, as <code>models[].regions</code> and a model's own <code>regions</code> name it.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions[].name</code></td>
+                            <td><code>string</code></td>
+                            <td>Its name, such as <code>EU South 1</code>.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions[].location</code></td>
+                            <td><code>string or null</code></td>
+                            <td>Where it is. <code>null</code> for <code>provider-others</code>: the models whose provider's API names no region.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions[].hostedby</code></td>
+                            <td><code>string</code></td>
+                            <td><code>wiro</code>: servers that Wiro operates. <code>provider</code>: the region of the model provider's API that Wiro calls.</td>
+                          </tr>
+                          <tr>
+                            <td><code>regions[].total</code></td>
+                            <td><code>number</code></td>
+                            <td>How many models run there. A model with several regions counts in each.</td>
+                          </tr>
+                          <tr>
+                            <td><code>models</code></td>
+                            <td><code>array</code></td>
+                            <td>The models. Each has <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code>, <code>cleanslugproject</code>, <code>categories</code> and <code>regions</code>: the ids of the regions it runs in.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
                   <section id="model-browser">
                     <h2>Model Browser</h2>
                     <p>Browse available models interactively. Click on a model to see its details on the model page.</p>
@@ -1565,6 +1662,11 @@
                       "label": "curl (Changes)",
                       "language": "bash",
                       "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Changes\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
+                    },
+                    {
+                      "label": "curl (Regions)",
+                      "language": "bash",
+                      "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Regions\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
                     },
                     {
                       "label": "Python",
@@ -14523,7 +14625,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
 
                   <section id="mcp-tools">
                     <h2>Available Tools</h2>
-                    <p>The MCP server has 62 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
+                    <p>The MCP server has 63 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.</p>
                     <p><strong>Model slugs:</strong> Use the clean/lowercase format <code>owner/model</code> (e.g. <code>klingai/kling-v3</code>, <code>wiro/virtual-try-on</code>). These correspond to the <code>cleanslugowner/cleanslugproject</code> values returned by <code>search_models</code>.</p>
                     <h3>Models</h3>
                     <table>
@@ -14553,6 +14655,10 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                         <tr>
                           <td><code>list_model_changes</code></td>
                           <td>Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead</td>
+                        </tr>
+                        <tr>
+                          <td><code>list_model_regions</code></td>
+                          <td>Where models run: the regions, and the models in one by region, category or search</td>
                         </tr>
                         <tr>
                           <td><code>run_model</code></td>
@@ -15177,6 +15283,46 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                       </tbody>
                     </table>
                     <p>Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.</p>
+
+                    <h3>list_model_regions</h3>
+                    <p>List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With <code>region</code>, <code>category</code> or <code>search</code> it lists the models that match, each with its regions. Calls <code>POST /Tool/Regions</code> on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on <a href="https://wiro.ai/product/model-regions">wiro.ai/product/model-regions</a>.</p>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Parameter</th>
+                          <th>Type</th>
+                          <th>Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>region</code></td>
+                          <td>string</td>
+                          <td>Optional. A region's id as the tool lists it, such as <code>"eu-south1"</code>, or a word of its name or place, such as <code>"Istanbul"</code> or <code>"US"</code>.</td>
+                        </tr>
+                        <tr>
+                          <td><code>category</code></td>
+                          <td>string</td>
+                          <td>Optional. Only models with this category, such as <code>"text-to-video"</code>.</td>
+                        </tr>
+                        <tr>
+                          <td><code>search</code></td>
+                          <td>string</td>
+                          <td>Optional. Only models with these words in their name, title or categories, such as <code>"flux"</code> or <code>"google/veo3-1"</code>.</td>
+                        </tr>
+                        <tr>
+                          <td><code>start</code></td>
+                          <td>number</td>
+                          <td>Optional. Pagination offset (default 0).</td>
+                        </tr>
+                        <tr>
+                          <td><code>limit</code></td>
+                          <td>number</td>
+                          <td>Optional. Maximum models to return (default 50, max 200).</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p>Returns the regions with their counts, and the models that match. Free: it runs nothing.</p>
 
                     <h3>run_model</h3>
                     <p>Run any AI model on Wiro. Calls <code>POST /Run/{owner}/{model}</code> on the Wiro API.</p>
@@ -15913,6 +16059,11 @@ WIRO_API_SECRET=your-api-secret</code></pre>
                           <td><code>list_model_changes</code></td>
                           <td><code>POST /Tool/Changes</code></td>
                           <td>Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead.</td>
+                        </tr>
+                        <tr>
+                          <td><code>list_model_regions</code></td>
+                          <td><code>POST /Tool/Regions</code></td>
+                          <td>Where models run: the regions, and the models in one by region, category or search.</td>
                         </tr>
                         <tr>
                           <td><code>run_model</code></td>
