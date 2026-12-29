@@ -191,7 +191,6 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 `GET /v1/models`.
 
 ```
-(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
 (Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
@@ -271,6 +270,7 @@ is in [the catalog](https://wiro.ai/models?categories=llm-tool-call) and behind
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) sensenova/sensenova-loop-9b
 (Wiro) thinkingmachines/inkling-2-mini
+(Wiro) wiro/qwen-4-35b-a3b
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
@@ -396,7 +396,6 @@ Set the variable to the number the catalog reports, not the card's.
 ```
 Model ID                                     Context
 ----------------------------------------------------
-(Wiro) alibaba/qwen-4-35b-a3b                 983616
 (Wiro) alibaba/qwen-4-max                     983616
 (Wiro) amazon/ergo-v1                        1048400
 (Wiro) bytedance/seed-v2-1-turbo              256000
@@ -476,6 +475,7 @@ Model ID                                     Context
 (Wiro) ricursiveai/ripple-65b-preview         470016
 (Wiro) sensenova/sensenova-loop-9b            523264
 (Wiro) thinkingmachines/inkling-2-mini        367616
+(Wiro) wiro/qwen-4-35b-a3b                    999424
 (Wiro) xai/grok-4-1-fast                     2000000
 (Wiro) xai/grok-4-20                         2000000
 (Wiro) xai/grok-4-5                           500000
@@ -520,16 +520,6 @@ extension required.
     "apiKey": "${input:chat.lm.secret.xxxxxxxx}",
     "apiType": "chat-completions",
     "models": [
-      {
-        "id": "alibaba/qwen-4-35b-a3b",
-        "name": "(Wiro) Qwen 4 35B-A3B",
-        "url": "https://llm.wiro.ai/v1/chat/completions",
-        "toolCalling": true,
-        "vision": true,
-        "contextWindow": 1000000,
-        "maxInputTokens": 737856,
-        "maxOutputTokens": 262144
-      },
       {
         "id": "alibaba/qwen-4-max",
         "name": "(Wiro) Qwen 4 Max",
@@ -1321,6 +1311,16 @@ extension required.
         "maxOutputTokens": 32768
       },
       {
+        "id": "wiro/qwen-4-35b-a3b",
+        "name": "(Wiro) Qwen4 35B-A3B",
+        "url": "https://llm.wiro.ai/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "contextWindow": 1000000,
+        "maxInputTokens": 868928,
+        "maxOutputTokens": 131072
+      },
+      {
         "id": "xai/grok-4-1-fast",
         "name": "(Wiro) Grok 4.1 Fast",
         "url": "https://llm.wiro.ai/v1/chat/completions",
@@ -1369,12 +1369,12 @@ extension required.
   admits, and its answer comes on top: its `contextWindow` is `context_length`
   plus `max_tokens`, and its `maxInputTokens` is `max_input_tokens`. Kimi K3.1
   may answer with its whole window, so its two entries reserve 131,072 tokens
-  for the answer instead. Eight rows answer inside their window: the two Qwen4
-  35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
-  (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288),
-  Inkling 2 Mini (368,640) and Muse Glimmer 1.5 30B (409,600). Their
-  `contextWindow` is that window, and their `maxInputTokens` keeps `max_tokens`
-  of it for the answer.
+  for the answer instead. Nine rows answer inside their window: Qwen4 35B-A3B
+  (1,000,000 tokens), its Uncensored and Obliterated versions (1,048,576),
+  Gemma 4 31B and Qwen3.8 27B Uncensored (262,144), Ripple-65B Preview
+  (470,272), SenseNova Loop 9B (524,288), Inkling 2 Mini (368,640) and Muse
+  Glimmer 1.5 30B (409,600). Their `contextWindow` is that window, and their
+  `maxInputTokens` keeps `max_tokens` of it for the answer.
 - **`maxInputTokens` is not optional.** VS Code sizes every conversation
   against it and answers *"Could not compact conversation"* on each turn when a
   model omits it, before any request reaches the gateway. Work it out from
@@ -1399,18 +1399,18 @@ extension required.
   dropped with it. Both count toward the limit. If even the question would be
   cut away entirely, the request is rejected with `context_length_exceeded` and
   nothing is charged. In a long prompt, put the question at the start, so a cut
-  takes the material after it rather than the question itself. Eight rows are
+  takes the material after it rather than the question itself. Nine rows are
   the exception: Gemma 4 31B (`google/gemma-4-31b-it`), Qwen3.8 27B Uncensored
   (`qwen/qwen3-8-27b-uncensored`), Ripple-65B Preview
   (`ricursiveai/ripple-65b-preview`), SenseNova Loop 9B
   (`sensenova/sensenova-loop-9b`), Inkling 2 Mini
   (`thinkingmachines/inkling-2-mini`), Muse Glimmer 1.5 30B
-  (`meta/muse-glimmer-1-5-30b`) and the two Qwen4 35B-A3B rows
-  (`qwen/qwen4-35b-a3b-uncensored`, `qwen/qwen4-35b-a3b-obliterated`). They
-  still drop the oldest history messages, but they never cut the latest user
-  message. A request that still does not fit is rejected with
-  `context_length_exceeded`, which gives the input's token count and the limit,
-  and nothing is charged.
+  (`meta/muse-glimmer-1-5-30b`) and the three Qwen4 35B-A3B rows
+  (`wiro/qwen-4-35b-a3b`, `qwen/qwen4-35b-a3b-uncensored`,
+  `qwen/qwen4-35b-a3b-obliterated`). They still drop the oldest history
+  messages, but they never cut the latest user message. A request that still
+  does not fit is rejected with `context_length_exceeded`, which gives the
+  input's token count and the limit, and nothing is charged.
 
 Save the file and reopen the model picker; the models appear under **Wiro AI**.
 Any other VS Code extension that takes a custom OpenAI base URL (Cline, Roo
@@ -1464,7 +1464,6 @@ same numbers come from `GET /v1/models` as `max_input_tokens` and `max_tokens`.
 ```
 Model ID                                     Context  Max Output
 ----------------------------------------------------------------
-(Wiro) alibaba/qwen-4-35b-a3b                 983616      262144
 (Wiro) alibaba/qwen-4-max                     983616      262144
 (Wiro) amazon/ergo-v1                        1048400      131072
 (Wiro) bytedance/seed-v2-1-turbo              256000       65536
@@ -1544,6 +1543,7 @@ Model ID                                     Context  Max Output
 (Wiro) ricursiveai/ripple-65b-preview         470016       16384
 (Wiro) sensenova/sensenova-loop-9b            523264       16384
 (Wiro) thinkingmachines/inkling-2-mini        367616       32768
+(Wiro) wiro/qwen-4-35b-a3b                    999424      131072
 (Wiro) xai/grok-4-1-fast                     2000000       65536
 (Wiro) xai/grok-4-20                         2000000       65536
 (Wiro) xai/grok-4-5                           500000       65536
@@ -1585,13 +1585,13 @@ Set `OPENCLAW_CONFIG_PATH` to put it elsewhere, or run
    its window, `maxTokens` is `max_tokens`, and `input` adds `image` where
    `capabilities.input_modalities` lists it. A Wiro-hosted model's window is its
    `context_length` plus `max_tokens`, since its answer comes on top of the
-   input it admits. Eight rows answer inside their window instead: the two Qwen4
-   35B-A3B rows (1,048,576 tokens), Gemma 4 31B and Qwen3.8 27B Uncensored
-   (262,144), Ripple-65B Preview (470,272), SenseNova Loop 9B (524,288),
-   Inkling 2 Mini (368,640) and Muse Glimmer 1.5 30B (409,600). Their
-   `contextWindow` is that window, and their `contextTokens` keeps `max_tokens`
-   of it for the answer. Leave them out and OpenClaw assumes a 200,000-token
-   window, 32,768 output tokens and text only.
+   input it admits. Nine rows answer inside their window instead: Qwen4 35B-A3B
+   (1,000,000 tokens), its Uncensored and Obliterated versions (1,048,576),
+   Gemma 4 31B and Qwen3.8 27B Uncensored (262,144), Ripple-65B Preview
+   (470,272), SenseNova Loop 9B (524,288), Inkling 2 Mini (368,640) and Muse
+   Glimmer 1.5 30B (409,600). Their `contextWindow` is that window, and their
+   `contextTokens` keeps `max_tokens` of it for the answer. Leave them out and
+   OpenClaw assumes a 200,000-token window, 32,768 output tokens and text only.
 6. **Run a turn**:
    `openclaw agent --local --model "wiro/(Wiro) xai/grok-4-1-fast" -m "your prompt"`.
    `--local` runs the embedded agent against these credentials; without it the
@@ -1609,7 +1609,6 @@ array. The same set is in the catalog and behind `GET /v1/models`.
         "apiKey": "YOUR_API_KEY:YOUR_API_SECRET",
         "api": "openai-completions",
         "models": [
-          { "id": "(Wiro) alibaba/qwen-4-35b-a3b", "name": "(Wiro) Qwen 4 35B-A3B", "contextWindow": 1000000, "contextTokens": 983616, "maxTokens": 262144, "input": ["text", "image"] },
           { "id": "(Wiro) alibaba/qwen-4-max", "name": "(Wiro) Qwen 4 Max", "contextWindow": 1000000, "contextTokens": 983616, "maxTokens": 262144, "input": ["text", "image"] },
           { "id": "(Wiro) amazon/ergo-v1", "name": "(Wiro) Ergo 1.0", "contextWindow": 1048568, "contextTokens": 1048400, "maxTokens": 131072, "input": ["text"] },
           { "id": "(Wiro) bytedance/seed-v2-1-turbo", "name": "(Wiro) Seed V2.1 Turbo", "contextWindow": 256000, "maxTokens": 65536, "input": ["text", "image"] },
@@ -1689,6 +1688,7 @@ array. The same set is in the catalog and behind `GET /v1/models`.
           { "id": "(Wiro) ricursiveai/ripple-65b-preview", "name": "(Wiro) Ripple-65B Preview", "contextWindow": 470272, "contextTokens": 453888, "maxTokens": 16384, "input": ["text"] },
           { "id": "(Wiro) sensenova/sensenova-loop-9b", "name": "(Wiro) SenseNova Loop 9B", "contextWindow": 524288, "contextTokens": 507904, "maxTokens": 16384, "input": ["text", "image"] },
           { "id": "(Wiro) thinkingmachines/inkling-2-mini", "name": "(Wiro) Inkling 2 Mini", "contextWindow": 368640, "contextTokens": 335872, "maxTokens": 32768, "input": ["text", "image"] },
+          { "id": "(Wiro) wiro/qwen-4-35b-a3b", "name": "(Wiro) Qwen4 35B-A3B", "contextWindow": 1000000, "contextTokens": 868928, "maxTokens": 131072, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-1-fast", "name": "(Wiro) Grok 4.1 Fast", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-20", "name": "(Wiro) Grok 4.20", "contextWindow": 2000000, "maxTokens": 65536, "input": ["text", "image"] },
           { "id": "(Wiro) xai/grok-4-5", "name": "(Wiro) Grok 4.5", "contextWindow": 500000, "maxTokens": 65536, "input": ["text", "image"] }
@@ -1766,7 +1766,6 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
-(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
 (Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
@@ -1846,6 +1845,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) sensenova/sensenova-loop-9b
 (Wiro) thinkingmachines/inkling-2-mini
+(Wiro) wiro/qwen-4-35b-a3b
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
@@ -1997,7 +1997,6 @@ Every model the gateway serves today. The same set is in the catalog and behind
 `GET /v1/models`.
 
 ```
-(Wiro) alibaba/qwen-4-35b-a3b
 (Wiro) alibaba/qwen-4-max
 (Wiro) amazon/ergo-v1
 (Wiro) bytedance/seed-v2-1-turbo
@@ -2077,6 +2076,7 @@ Every model the gateway serves today. The same set is in the catalog and behind
 (Wiro) ricursiveai/ripple-65b-preview
 (Wiro) sensenova/sensenova-loop-9b
 (Wiro) thinkingmachines/inkling-2-mini
+(Wiro) wiro/qwen-4-35b-a3b
 (Wiro) xai/grok-4-1-fast
 (Wiro) xai/grok-4-20
 (Wiro) xai/grok-4-5
