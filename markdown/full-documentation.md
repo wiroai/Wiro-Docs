@@ -18793,7 +18793,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `workflowContext` | string | No | The same object as in Send, as a JSON string. |
 | `attachments` | file | No | Repeat the `attachments` field once per file; a single file can also be sent as `attachment`. |
 
-Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used.
+Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used. The message's `attachments` then lists a deleted file with `url` `null` and `deleted` `true`.
 
 ## **POST** /StudioWorkflow/Message/Detail
 
@@ -19314,7 +19314,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 
 - Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.
 - Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with `Uploaded file format invalid. Supported: ...`.
-- The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`.
+- The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`. A file that has been deleted has `url` `null` and `deleted` `true`.
 - A [Data Retention](/docs/data-retention) rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.
 
 The response is the same as Send's.
@@ -19335,10 +19335,10 @@ Returns one message and its reply. Poll it until `status` is `agent_end`, `agent
 |-------|-------------|
 | `status` | `agent_queue`, `agent_start`, `agent_output`, then `agent_end`; or `agent_error` or `agent_cancel`. |
 | `content` | Your message. |
-| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
+| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. Once a file is deleted, its URL stays in the text but stops working. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
 | `debugoutput` | The reply text so far while the turn runs, the final text after. |
 | `timeline` | The ordered reasoning, answer and tool blocks of the turn, as described in [Agent Messaging](/docs/agent-messaging). Tool labels are display names: show them, but do not parse them. |
-| `attachments` | The files you attached. |
+| `attachments` | The files you attached, listed as under [Message/SendForm](#post-studiomessagesendform). |
 | `model` | The chat model that ran the turn. |
 | `inputtokens`, `outputtokens`, `cachereadtokens`, `cachewritetokens`, `totaltokens` | The turn's token use. |
 | `tokencost` | The chat charge in cents; `tokencost / 100` is the amount in USD. Model runs are charged separately (see [Studio/Tasks](#post-studiotasks)). |
@@ -25171,12 +25171,12 @@ At `"ai"`, the text you read back here has its values filled in for the people w
 | `user` | `object\|null` | Resolved sender info: `{ uuid, firstname, lastname, email, username, avatar, avatarinitials }`. Decorated server-side from the message's `uuid` so the chat bubble can render avatar / hover-tooltip without an extra `User/Detail` round-trip. `null` when the row was written by automation (sentinel `uuid` like `"system"`) or when the user record was deleted. A message sent with a project API key is the key owner's, whoever typed it: a product of your own shows its own names, not this one. |
 | `sessionkey` | `string` | The session this message belongs to. |
 | `content` | `string` | The original user message. |
-| `response` | `string` | The agent's full response text. Empty until the turn ends. After `agent_error` or `agent_cancel` it holds the failure message; see [Failed turns](#failed-turns). |
+| `response` | `string` | The agent's full response text. Empty until the turn ends. A file the agent made or linked is a web address in this text: once the file is deleted, the address stays in the text but stops working. After `agent_error` or `agent_cancel` it holds the failure message; see [Failed turns](#failed-turns). |
 | `debugoutput` | `string` | Accumulated output text. Updated during streaming, contains the full response after completion. |
 | `timeline` | `array` | Ordered turn blocks. Always an array; `[]` means no public blocks were persisted. Merge live deltas by `blockid` and per-block `version`, then sort by call/content order. |
 | `status` | `string` | Current message status (see Message Lifecycle). |
 | `metadata` | `object` | Parsed JSON object (API returns it already decoded). Filled when the turn ends. Only `type` and a few keys are returned: on a finished turn (`type: "progressGenerate"`) `task`, `speed`, `speedType`, `elapsedTime`, `tokenCount` and `wordCount`; on a `model_change` marker row `fromModel` and `toModel`; on a message sent with a [client or project code](/docs/spend-limits#codes), `code`; on a `setup_result` row, a [reply Wiro handles itself](#handled-setup-replies), the answer's `next` when it left connectors to connect (as in `setupresult`), and `listed` and `listedfrom` when it was the [card listing](#setup-card-listing): the ids of the cards it showed and the `guid` of the message they are on, and `approvalresult` when it answered or listed approval cards (see [Answering with a reply](/docs/agent-connectors#answering-with-a-reply)); on an `approval_resume` row, the turn Wiro queued after someone answered an approval card, `serverProvenance`, `resumecolumn` and `approvals` (see [The resume turn](/docs/agent-connectors#the-resume-turn)); on other rows (`system`, `subagent`) usually `type` alone, `modelrun` on a [model run's result](#model-run-results), and in History `systemcost: true` on a row whose cost came from a scheduled or background run. The answer text is in `response` and `timeline`, never in metadata. A turn that ended with a coded failure, such as `[SPEND_LIMIT_REACHED]` or `[CREDITS_EXHAUSTED]`, keeps `type: "progressGenerate"` and its metrics. Empty object `{}` for `agent_cancel`, for an `agent_error` that cut the turn off, such as `[TURN_INTERRUPTED]`, and while the turn is still running. Message status lives in the top-level `status` field, so don't read it from `metadata.type`: read a turn's outcome from `status` and `response`. |
-| `attachments` | `array` | Always present as an array: empty `[]` for text-only messages. When the message was sent via multipart with files, each entry is a resolved `{url, name, type, size}` object (no further file-lookup needed). A file's `url` stops working once a [Data Retention](/docs/data-retention) rule has deleted the file. Identical shape in `Message/History` rows. |
+| `attachments` | `array` | Always present as an array: empty `[]` for text-only messages. When the message was sent via multipart with files, each entry is a resolved `{ordinal, mentionLabel, url, name, type, size}` object (no further file-lookup needed): `ordinal` is the file's place in the message, from 1, and `mentionLabel` its label, such as `@Image 1`. A file that has been deleted, for example by a [Data Retention](/docs/data-retention) rule, keeps its entry with `url` `null` and `deleted` `true`. Identical shape in `Message/History` rows. |
 | `deletestatus` | `number` | Internal flag. `0` for normal messages. |
 | `createdat` | `number` | Unix timestamp (epoch seconds) when the message was created. |
 | `startedat` | `number` | Unix timestamp (epoch seconds) when the agent started processing. |
