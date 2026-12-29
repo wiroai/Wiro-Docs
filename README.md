@@ -91,6 +91,7 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | **Data & Privacy** | | |
 | Data Retention | `/docs/data-retention` | [data-retention.md](./markdown/data-retention.md) |
 | PII Protection | `/docs/pii-protection` | [pii-protection.md](./markdown/pii-protection.md) |
+| Model Region | `/docs/model-region` | [model-region.md](./markdown/model-region.md) |
 | **Organizations & Teams** | | |
 | Overview | `/docs/organizations-overview` | [organizations-overview.md](./markdown/organizations-overview.md) |
 | Managing Teams | `/docs/organizations-managing-teams` | [organizations-managing-teams.md](./markdown/organizations-managing-teams.md) |
