@@ -43,7 +43,7 @@ Model Access is not a team setting: it works the same way for a personal account
 
 Data Retention and PII Protection are not team settings either: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can:
 
-- **Choose how long the content of runs is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
+- **Choose how long the content of runs and chats with agents is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
 - **Hide personal data from the model** in every run of a text model, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
 
 Other members can see the team's rules but can't change them.

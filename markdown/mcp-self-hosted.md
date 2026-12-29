@@ -256,7 +256,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
 | `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
-| `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs is kept. It shows a change summary first and changes nothing until you confirm. |
+| `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs and chats with agents is kept. It shows a change summary first and changes nothing until you confirm. |
 | `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides

@@ -13602,15 +13602,15 @@ Each applicable rule comes back shaped like a row of `/ModelAccess/List`, with w
 
 # Data Retention
 
-Choose how long Wiro keeps what your runs were given and what they made: for a whole account or team, one team member, one API key, a surface such as the LLM gateway, or one agent.
+Choose how long Wiro keeps what your runs were given and what they made, and your chats with agents: for a whole account or team, one team member, one API key, a surface such as the LLM gateway, or one agent.
 
 ## How Data Retention Works
 
-A Data Retention rule says how long Wiro keeps the content of a run after the run ends. When the time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run itself stays in your history with its model, time, status and price, so your usage and spending still add up.
+A Data Retention rule says how long Wiro keeps the content of a run after the run ends. When the time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run itself stays in your history with its model, time, status and price, so your usage and spending still add up. The same rules cover your [chats with agents, Studio and the Workflow Agent](#data-retention-chats).
 
 Rules work the same way for a personal account's wallet and for a team's wallet. The rules of the workspace a run starts in apply: a team project's API key runs in its team, a personal project's key in your personal account, and the dashboard in the workspace you have selected.
 
-Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention), for your personal account or for the team workspace you have selected, or with the `/DataRetention` endpoints below. Without a rule nothing changes: Wiro keeps [files for 1 month](/docs/files#files-retention) and the earlier turns of an [LLM session for 30 days](/docs/llm-chat-streaming#llm-session). A rule can make these times shorter, not longer: with a rule of 90 days, files still go after 1 month.
+Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention), for your personal account or for the team workspace you have selected, or with the `/DataRetention` endpoints below. Without a rule nothing changes: Wiro keeps [files for 1 month](/docs/files#files-retention), the earlier turns of an [LLM session for 30 days](/docs/llm-chat-streaming#llm-session), and chats with agents, Studio and the Workflow Agent until you delete them. A rule can make these times shorter, not longer: with a rule of 90 days, files still go after 1 month.
 
 <a id="data-retention-what"></a>
 
@@ -13622,7 +13622,7 @@ Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/
 - The files the run was given: files sent with the run, files you uploaded with [`/File/Upload`](/docs/files), files you picked from Uploaded Files in the dashboard, and Wiro's copy of a file you gave as a link
 - The run's answer, any other text it wrote, and the files it made
 - The values that [PII Protection](/docs/pii-protection) kept to put back in the results
-- The files you gave an agent, Studio or the Workflow Agent, and the files an agent made
+- Your [chats with agents, Studio and the Workflow Agent](#data-retention-chats), the files you gave them, and the files an agent made
 
 **A rule does not delete:**
 
@@ -13647,8 +13647,9 @@ The time counts from the end of the run:
 | A file you uploaded | With the last run that used it, and at the earliest 15 minutes after that run ended, so that you can use one upload in several runs in a row |
 | The steps of a [workflow](/docs/workflows) run, and the runs of one comparison on wiro.ai | All together. The time counts from the end of the whole workflow run, or of the comparison's last run, so a later step can still read what an earlier step made |
 | An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools), and the turns before it in the conversation | Not before the turn that answers the tool calls, for an hour at most, so that your tools have time to finish |
-| The runs of your agents, of [Studio](/docs/studio) and of the [Workflow Agent](/docs/workflow-agent) | After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there |
-| A file you gave an agent, Studio or the [Workflow Agent](/docs/workflow-agent), or a file an agent made | After at least 3 days too, counted from the last time it was used: the message it came with, or the last run that used it |
+| A message in a [chat with an agent, Studio or the Workflow Agent](#data-retention-chats) | After at least 1 day, counted from when it was sent, because an agent answers from what was said before. A shorter rule counts as 1 day there |
+| The runs of your agents, of [Studio](/docs/studio) and of the [Workflow Agent](/docs/workflow-agent) | After at least 1 day too, so that they can finish their work |
+| A file you gave an agent, Studio or the [Workflow Agent](/docs/workflow-agent), or a file an agent made | After at least 1 day too, counted from the last time it was used: the message it came with, or the last run that used it |
 
 A link to a file that was opened shortly before the file was deleted can work for a few more minutes.
 
@@ -13660,11 +13661,11 @@ Each rule covers one scope, the same scopes as [Model Access](/docs/model-access
 
 | Scope | `target` | What it covers |
 |-------|----------|----------------|
-| `account` | None | Every run the wallet pays for. In a team, every run in the team |
-| `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created |
-| `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key |
-| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in, such as MCP or the LLM gateway (see [Surfaces](/docs/tasks#task-surfaces)) |
-| `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: the models it runs through Wiro, the files you give it, the files it makes and [its conversations](#data-retention-records) |
+| `account` | None | Every run the wallet pays for, and every [chat](#data-retention-chats) with its agents, with Studio and with the Workflow Agent. In a team, every run and every one of these chats in the team |
+| `member` | The member's `useruuid` from `/Team/Member/List` | One team member's runs in the team (team wallets only): their dashboard runs in the team workspace and every run made with the API key of a team project they created. The [chats](#data-retention-chats) they write in too |
+| `project` | The project's `id` from `/Project/List` | One API key: the runs made with that project's key, and the [chats](#data-retention-chats) it writes in |
+| `surface` | `web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow` | One way in, such as MCP or the LLM gateway (see [Surfaces](/docs/tasks#task-surfaces)). [Chats](#data-retention-chats) count on `agent`, `studio` or `workflow-agent`, whichever way they were written |
+| `agent` | The agent's `guid` (its `useragentguid`) | One deployed agent: its [chats](#data-retention-chats), the models it runs through Wiro, the files you give it, the files it makes and its [activity log](#data-retention-records) |
 
 A `project` rule covers everything its key starts, its saved-workflow runs included, while a `surface` rule does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
 
@@ -13693,6 +13694,7 @@ A run gets its time when it starts. When you change the rules:
 - **A new rule or a shorter time** counts for the runs that start after it. To use it for your earlier runs too, send `earlier: true` with [`/DataRetention/Set`](#data-retention-set), or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. [`/DataRetention/Preview`](#data-retention-preview) counts these runs first. Most runs from before November 2026 don't say which surface they came from, so a rule for a `surface` leaves them alone. A rule for the `account` or a `project` covers them.
 - **A longer time** counts at once, also for the runs whose content is still there.
 - **Removing a rule** keeps the content of the runs that were still waiting, unless another rule covers them.
+- **Chats with agents, Studio and the Workflow Agent** go by the rules there are now, whenever they were written. When you add a rule or shorten its time, what is already older goes within minutes, with or without `earlier`. A longer time and a removed rule count at once too. Messages from before January 2027 don't say which API key sent them, so a rule for a `project` leaves those alone.
 
 A run's [`keepseconds`](#data-retention-fields) follows these changes: it shows the time that counts now, and `null` when the rule was removed and its content stays.
 
@@ -13702,20 +13704,35 @@ A run's [`keepseconds`](#data-retention-fields) follows these changes: it shows 
 
 Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider.
 
+<a id="data-retention-chats"></a>
+
+### Chats With Agents, Studio and the Workflow Agent
+
+Every rule covers these chats as it covers runs, and the shortest time wins. A rule for the whole account or team covers all of them, a rule for an agent the chats with that agent, and a rule for the surface `agent`, `studio` or `workflow-agent` the chats there. A rule for another surface, such as `api`, covers none, whichever way a message was sent.
+
+A rule for a member or an API key covers each chat they write in, up to their last message there: the agent read all of that to answer them. In a chat that a team shares, what others wrote before that message goes too. What an agent posts by itself, such as the report of a Scheduled Task, goes by the rules for the agent, for the surface `agent` and for the whole account or team.
+
+- **When**: a message goes once it is older than the rule says, 1 day after it was sent at the earliest. An agent answers from what was said before, so without that day it would lose track in the middle of a chat. What is past its time goes within minutes, and in a chat you still use within about an hour.
+- **What goes with it**: everything before it in the chat, the answers, the runs the agent started for it, the files in it and the values that [PII Protection](/docs/pii-protection) hid in it. When no message is left, the chat leaves your list with its name.
+- **What the agent forgets**: its own copy of the chat goes too, with the lines of its [activity log](/docs/agent-logs) about it. An agent that is stopped forgets them once it runs again. In a long chat it can keep a short summary of its own, which goes once that is past its time too.
+- **What stays**: your newer messages, the agent's memory and the files in its own [workspace](/docs/agent-overview#disk-space). To have an agent forget something it saved in its memory, tell it so.
+
+A chat you delete yourself goes from the agent the same way, with or without a rule.
+
 <a id="data-retention-records"></a>
 
-### Agents' Conversations and Other Records
+### Activity Logs and Other Records
 
-Some rules cover more than runs:
+Some rules cover more than runs and chats:
 
 | What | Covered by a rule for | Kept for at least |
 |------|-----------------------|-------------------|
-| Your agents' conversations and their [activity logs](/docs/agent-logs) | The whole account or team, the `agent` surface or one agent | 30 days |
+| Your agents' [activity logs](/docs/agent-logs), and their chats in Telegram, Slack, Discord and other channels | The whole account or team, the `agent` surface or one agent | 1 day |
 | What Wiro's own apps keep for a team: copies of its members' chats, the apps' log, requests and group chats | The whole team or the `apps` surface | 7 days |
 
-A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. [`/DataRetention/Preview`](#data-retention-preview) counts what would go. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
+A shorter rule counts as 1 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of an activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
 
-The messages you send [Studio](/docs/studio#post-studiomessagedeletesession) and the [Workflow Agent](/docs/workflow-agent#post-studioworkflowmessagedeletesession) stay until you delete them.
+[`/DataRetention/Preview`](#data-retention-preview) counts the messages, chats and team records a rule would delete, before you save it.
 
 <a id="data-retention-who"></a>
 
@@ -13760,7 +13777,7 @@ All of these give you links to the files a run made, not the files. Download a f
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `keepseconds` | `number \| null` | How long this run's content is kept after the run ends, in seconds. `null` when no rule covers the run. It says what really happens: an agent's run under a rule of 5 minutes shows `259200`, which is 3 days |
+| `keepseconds` | `number \| null` | How long this run's content is kept after the run ends, in seconds. `null` when no rule covers the run. It says what really happens: an agent's run under a rule of 5 minutes shows `86400`, which is 1 day |
 | `erasetime` | `number \| null` | When the content was deleted, in Unix seconds. `null` while the content is still there |
 
 A [workflow run](/docs/workflows#post-workflowrundetail), each of [its steps](/docs/workflows#post-workflowrunnodedetail) and the tasks of [`/Studio/Tasks`](/docs/studio#post-studiotasks) have the same two fields.
@@ -13878,7 +13895,7 @@ Returns the Data Retention rules of the call's workspace, the times the dashboar
     { "keepseconds": 7776000, "label": "90 days" },
     { "keepseconds": 31536000, "label": "1 year" }
   ],
-  "agentkeepseconds": 259200
+  "agentkeepseconds": 86400
 }
 ```
 
@@ -13898,7 +13915,7 @@ Returns the Data Retention rules of the call's workspace, the times the dashboar
 | `rules[].createdat`, `rules[].updatedat` | When the rule was added and last changed, in Unix seconds |
 | `rules[].updatedby` | Who changed the rule last: `useruuid` and `label`, the person's name, or their email when they have no name. In a team, the owner of its organization who is not a member of the team is labeled `the organization owner`, and someone who has left the team has a `null` label. A change made with an API key names the person who created the key's project |
 | `choices` | The times the dashboard offers, each with its `keepseconds` and `label`. With the API a rule can have any whole number of seconds up to 10 years |
-| `agentkeepseconds` | The shortest time for the runs and files of agents, Studio and the Workflow Agent, in seconds: `259200`, which is 3 days |
+| `agentkeepseconds` | The shortest time for the chats, runs and files of agents, Studio and the Workflow Agent, in seconds: `86400`, which is 1 day |
 
 <a id="data-retention-set"></a>
 
@@ -13910,8 +13927,8 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 |-----------|------|----------|-------------|
 | `scope` | string | Yes | `"account"`, `"member"`, `"project"`, `"surface"` or `"agent"`. See [What a Rule Covers](#data-retention-scopes) |
 | `target` | string | For every scope but `account` | The member's `useruuid`, the project's `id`, the surface (`web`, `api`, `mcp`, `llm-gateway`, `extension`, `apps`, `agent`, `studio`, `workflow-agent` or `workflow`) or the agent's guid. Leave it out for `account` |
-| `keepseconds` | number | Yes | How long the content is kept after a run ends: a whole number of seconds from `0`, right away, to `315360000`, which is 10 years. A run of an agent, Studio or the Workflow Agent is kept for at least `259200`, which is 3 days |
-| `earlier` | boolean | No | `true` uses the rule for earlier runs too: every run it covers that has ended and still has its content. Default: `false` |
+| `keepseconds` | number | Yes | How long the content is kept after a run ends: a whole number of seconds from `0`, right away, to `315360000`, which is 10 years. What belongs to an agent, Studio or the Workflow Agent, its chats and its runs, is kept for at least `86400`, which is 1 day |
+| `earlier` | boolean | No | `true` uses the rule for earlier runs too: every run it covers that has ended and still has its content. Default: `false`. Earlier chats go by the rule either way |
 
 ### Examples
 
@@ -14008,7 +14025,7 @@ Every error comes with `result: false` and code `0`, and with HTTP `200` unless 
 
 ## **POST** /DataRetention/Preview
 
-Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`, `target` and `keepseconds` and checks them the same way, so only the people who can change rules can call it. Use it to see the rule the change would replace, how many of your earlier runs it could also cover, and how many messages and other [records](#data-retention-records) it would delete.
+Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`, `target` and `keepseconds` and checks them the same way, so only the people who can change rules can call it. Use it to see the rule the change would replace, how many of your earlier runs it could also cover, and how many [messages](#data-retention-chats) and other [records](#data-retention-records) it would delete.
 
 ### Example
 
@@ -14043,8 +14060,8 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
     "capped": false
   },
   "records": {
-    "agentmessages": 0,
-    "agentchats": 0,
+    "agentmessages": 212,
+    "agentchats": 9,
     "teamactivity": 0,
     "capped": false
   }
@@ -14056,8 +14073,8 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
 | `replaces` | The current rule with the same `scope` and `target`, shaped like a row of `/DataRetention/List`, or `null` when there is none |
 | `earlier.runs` | How many runs the rule covers that have ended and still have their content. With `earlier: true`, `/DataRetention/Set` uses the rule for these runs too |
 | `earlier.capped` | `true` when there are more such runs than `earlier.runs`: Wiro stops counting at that number. `earlier: true` covers all of them |
-| `records.agentmessages`, `records.agentchats` | How many messages of your agents, and in how many chats, the change would delete because they are already older than the rule keeps them. They go within a day after you save the rule, with or without `earlier`. A chat that has newer messages too stays, with those. What the rules you have now delete anyway is not counted, and neither are the days of an activity log. `0` for a rule that doesn't cover agents' conversations, like the one in this example |
-| `records.teamactivity` | The same for what Wiro's own apps keep for a team: its chats, messages, log lines and requests, counted together. `0` in a personal account |
+| `records.agentmessages`, `records.agentchats` | How many messages in [chats with agents, Studio and the Workflow Agent](#data-retention-chats), and in how many chats, the change would delete because they are already older than the rule keeps them. They go within minutes after you save the rule, with or without `earlier`. A chat that has newer messages too stays, with those. What the rules you have now delete anyway is not counted, and neither are the days of an activity log or an agent's chats in Telegram, Slack and other channels. `0` for a rule for a surface that covers no chats, such as `api` |
+| `records.teamactivity` | The same for what Wiro's own apps keep for a team: its chats, messages, log lines and requests, counted together. They go within a day. `0` in a personal account |
 | `records.capped` | `true` when there can be more than these numbers: Wiro stops counting at 10,000 of a kind, or when counting takes too long |
 
 The errors are those of `/DataRetention/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
@@ -16107,7 +16124,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `check_model_access` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged |
 | `manage_spend_limit` | Set or remove a spend limit, or make, change or delete a department, after your confirmation |
 | `manage_model_access` | Update, replace or remove a Model Access rule, after your confirmation |
-| `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs is kept, after your confirmation |
+| `manage_data_retention` | Set or remove a Data Retention rule, which says how long the content of runs and chats with agents is kept, after your confirmation |
 | `manage_pii_protection` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers, after your confirmation |
 
 The four manage tools always show a change summary first: what the change covers and the old and new values, for a limit what was spent this period, and for a Data Retention rule how many of your earlier runs it could cover too. For a department it also says who joins and who leaves. Nothing changes until you confirm. If the limit or rule changed in the meantime, nothing is saved and you get a new summary.
@@ -17154,7 +17171,7 @@ These tools read and change the workspace's [spend limits](/docs/spend-limits) a
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
 | `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
-| `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs is kept. It shows a change summary first and changes nothing until you confirm. |
+| `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs and chats with agents is kept. It shows a change summary first and changes nothing until you confirm. |
 | `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which hides personal data from the model in every text model run it covers. It shows a change summary first and changes nothing until you confirm. |
 
 ### Account and guides
@@ -17558,7 +17575,7 @@ Wiro keeps the files you upload and the files your runs produce for 1 month. A f
 
 ## Can Wiro delete my prompts and results sooner?
 
-Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price.
+Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price. Chats with agents, Studio and the Workflow Agent go by the same rules, after 1 day at the earliest.
 
 ## Can I keep personal data away from the model?
 
@@ -18796,7 +18813,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 | `workflowContext` | string | No | The same object as in Send, as a JSON string. |
 | `attachments` | file | No | Repeat the `attachments` field once per file; a single file can also be sent as `attachment`. |
 
-Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention) rule that covers the Workflow Agent deletes the files you attach too, at the earliest 3 days after they were last used. The message's `attachments` then lists a deleted file with `url` `null` and `deleted` `true`.
+Up to 8 files per message, each up to 50 MB (`File too large (max 50MB): <name>`). The accepted types are the same as for [Studio](/docs/studio#post-studiomessagesendform). A [Data Retention](/docs/data-retention#data-retention-chats) rule that covers the Workflow Agent deletes your chat and the files you attach too, at the earliest 1 day after they were last used. The message's `attachments` then lists a deleted file with `url` `null` and `deleted` `true`.
 
 ## **POST** /StudioWorkflow/Message/Detail
 
@@ -19318,7 +19335,7 @@ Takes `piiprotection`, `piimap` and `piinew` as [UserAgent/Message/Send](/docs/a
 - Up to 8 files per message, each up to about 100 MB. A larger file is refused with HTTP 413.
 - Accepted: images (jpg, jpeg, png, gif, webp, heic, svg), video (mp4, webm, mov), audio (mp3, wav, m4a, webm) and documents (pdf, txt, md, csv, doc, docx, xls, xlsx, ppt, pptx, epub). The file name needs its extension. Other files are refused with `Uploaded file format invalid. Supported: ...`.
 - The message's `attachments` then lists each file with `ordinal`, `mentionLabel`, `url`, `name`, `type` and `size`. A file that has been deleted has `url` `null` and `deleted` `true`.
-- A [Data Retention](/docs/data-retention) rule that covers Studio deletes the files you attach too, at the earliest 3 days after they were last used.
+- A [Data Retention](/docs/data-retention#data-retention-chats) rule that covers Studio deletes your chat and the files you attach too, at the earliest 1 day after they were last used.
 
 The response is the same as Send's.
 
@@ -19534,7 +19551,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 }
 ```
 
-Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput), or have it done for every run with a [Data Retention](/docs/data-retention) rule. What Studio's runs were given and what they made is then still kept for at least 3 days, so that Studio can finish its work.
+Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. See [How Long Files Are Kept](/docs/files#files-retention). Delete a finished run's files sooner with [Studio/Task/DeleteOutput](#post-studiotaskdeleteoutput), or have it done for every run with a [Data Retention](/docs/data-retention) rule. What Studio's runs were given and what they made is then still kept for at least 1 day, so that Studio can finish its work.
 
 ## **POST** /Studio/Transactions
 
@@ -20286,11 +20303,14 @@ Read the rule back as `sites` on [`Detail`](#post-useragentdetail). A change wri
 
 ## How Long Chats Are Kept
 
-An agent's chats stay until someone deletes them, and its activity log goes back 180 days. [Data Retention](/docs/data-retention) rules can delete both sooner. Three rules count here: the one for the whole account or team, the one for the `agent` surface and the agent's own. The shortest time wins, and nothing goes before it is 30 days old: a shorter rule counts as 30 days here.
+An agent's chats stay until someone deletes them, and its activity log goes back 180 days. [Data Retention](/docs/data-retention) rules can delete both sooner. The shortest time wins, and nothing goes before it is 1 day old: a shorter rule counts as 1 day here, because the agent answers from what was said before.
 
-What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts.
+- **Chats** follow the rule for the whole account or team, the one for the `agent` surface, the agent's own, and the ones for the team members and the API keys that write in them. Each message goes by its own age, within minutes once it is past its time and in a chat in use within about an hour, with everything before it, the models the agent ran for it, the files in it and the agent's own copy. A chat in use keeps its newer messages, and a chat goes once it has no message left (see [Chats With Agents, Studio and the Workflow Agent](/docs/data-retention#data-retention-chats)).
+- **The activity log**, and the agent's chats in Telegram, Slack, Discord and other channels, follow the rule for the whole account or team, the one for the `agent` surface and the agent's own. What is older goes within a day.
 
-Usage, invoices, the agent's memory, the files in its own [workspace](#disk-space) and the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log stay. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted. The agent's model runs and the files of its chats follow the same rules, but can go sooner, after 3 days at the earliest (see [When It Happens](/docs/data-retention#data-retention-when)).
+What is deleted is gone for good. A stopped agent deletes its own copies after it next starts.
+
+Usage, invoices, the agent's memory, the files in its own [workspace](#disk-space) and the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log stay. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted. The agent's other model runs and the files it makes follow the same rules, after 1 day at the earliest (see [When It Happens](/docs/data-retention#data-retention-when)).
 
 The account's owner, or in a team an admin or the organization owner, sets the rules under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) or with [`/DataRetention/Set`](/docs/data-retention#data-retention-set). [`/DataRetention/Preview`](/docs/data-retention#data-retention-preview) counts the messages and chats a rule would delete, so you can show it before you save. A rule never restarts the agent.
 
@@ -21272,7 +21292,7 @@ Retrieves full details for a single deployed agent instance, including subscript
 | `screen` | `string\|null` | The agent's Screen setting: `"on"` or `"off"`. When it is on, the people who manage the agent can watch its computer live, in the Wiro panel or in your own app with a project API key, and the owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can take control of it; `"off"` closes both, everywhere. On a team agent whose Chat Mode (`teamsessionmode`) is `"private"`, the Screen stays closed to the team even while this reads `"on"`. See [Screen and Take Control](#screen-and-take-control). Write it via [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. |
 | `pii` | `object\|null` | The agent's PII Protection setting, `{ "default": level, "minimum": level }`, each level `"off"`, `"ai"`, `"client"` or `"live"`: the level of a message that names none, and the lowest level any message may use. An agent that never had one reads `{ "default": "off", "minimum": "off" }`, and so do Studio and the Workflow Agent. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings); `PinnedAgents` carries it too. Your chat reads it to start its level picker and to offer no level below the minimum. `null` when it could not be read. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `sites` | `object\|null` | The sites the agent may open: `{ "rule": "only", "list": ["example.com"] }`, `rule` being `"all"`, `"only"` or `"except"`. An agent that never had a rule reads `{ "rule": "all", "list": [] }`, and so do Studio and the Workflow Agent. The list stays stored while `rule` is `"all"`. Write it with [`POST /UserAgent/UpdateSettings`](#post-useragentupdatesettings). `null` when it could not be read. See [Allowed Sites](#allowed-sites). |
-| `records` | `object\|null` | How long the agent's chats and activity log are kept under the [Data Retention](/docs/data-retention#data-retention-records) rules of its workspace: `{ "days": 90, "rule": { "guid": "5d0f7c1e-93a2-4b6c-8f15-2e7a9c4b1d30", "scope": "account", "keepseconds": 7776000 } }`. `days` is at least 30. `rule` is the rule that decides, with `scope` `"account"`, `"surface"` or `"agent"`. Both are `null` when no rule covers the agent's chats, as on Studio and the Workflow Agent. It is read only here: [`/DataRetention/Set`](/docs/data-retention#data-retention-set) changes the rules. `null` when it could not be read. See [How Long Chats Are Kept](#how-long-chats-are-kept). |
+| `records` | `object\|null` | How long the agent's chats and activity log are kept under the [Data Retention](/docs/data-retention#data-retention-records) rules of its workspace: `{ "days": 90, "rule": { "guid": "5d0f7c1e-93a2-4b6c-8f15-2e7a9c4b1d30", "scope": "account", "keepseconds": 7776000 } }`. `days` is at least 1. `rule` is the rule that decides, with `scope` `"account"`, `"surface"` or `"agent"`. Both are `null` when no rule covers the whole agent, as on Studio and the Workflow Agent. A rule for a team member or an API key is not shown here: it covers only the chats they write in. It is read only here: [`/DataRetention/Set`](/docs/data-retention#data-retention-set) changes the rules. `null` when it could not be read. See [How Long Chats Are Kept](#how-long-chats-are-kept). |
 | `disk` | `object` | The agent's disk space and how much of it its files use: `{ limitMb, limitBytes, usedBytes, state, measuredAt }` (see "Disk object" below). The limit follows the agent's `tier`. See [Disk Space](#disk-space). |
 
 **Lifecycle**
@@ -24950,7 +24970,7 @@ Accepts either `application/json` (text-only) or `multipart/form-data` (text + f
 | `piiprotection` | string | No | How much of this message stays away from the agent's AI model: `"off"`, `"ai"`, `"client"` or `"live"`, as JSON or as the same word in a form. Left out, the agent's `pii.default` decides. A level below the agent's `pii.minimum` is raised to it, and the answer says the level applied. `true` and `false` are refused with code `108` (`piiprotection must be off, ai, client or live`), and so is any other value. `null` and `""` count as left out. See [PII Protection](/docs/agent-chat-integration#pii-protection). |
 | `piimap` | array | No | For an app that already found the personal data, at `"ai"`: the placeholders it put into `message`, as `[{ "placeholder": "[PERSON_1]", "kind": "PERSON", "value": "Ayse Demir" }]`. In a form, the same array as a JSON string. The numbers you pick are provisional: Wiro renumbers them, and `piicontent` in the answer shows the final text. Up to 200 entries. Only at `"ai"`: sent at `"off"` it is refused with code `108` (`piimap is invalid: PII Protection is off for this message`), and sent at `"client"` or `"live"` too (`piimap is invalid: at the client and live levels the values stay with the sender; send the masked text and piinew`). Leave it out to let Wiro find the personal data in `message` itself. |
 | `piinew` | array | No | For a client that masked the text itself, at `"client"` or `"live"` only: the placeholders it put into `message`, as a JSON array such as `["[PERSON_1]", "[EMAIL_2]"]`, with no values, at most 200 (in a form, a JSON string). The numbers are provisional: Wiro gives each placeholder its final name and answers it in `piinames`. Sent at another level it is refused with code `108` (`piinew is invalid: piinew is for the client and live levels`). See [PII Protection](/docs/agent-chat-integration#pii-protection). |
-| `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. A [Data Retention](/docs/data-retention) rule that covers the agent deletes these files too, at the earliest 3 days after they were last used. |
+| `attachment` / `attachments[]` | file | No | Multipart only: up to 8 files the agent can process. More are refused with `Too many files (max 8)`, and the message is not sent. A [Data Retention](/docs/data-retention#data-retention-chats) rule that covers the message deletes these files with it, at the earliest 1 day after they were last used. |
 
 > **Per-turn model selection.** `model` selects the chat model for a single turn instead of the agent's configured default. Valid values are the agent's **selectable** slugs: the slugs in `tokenRates.models` whose `selectable` is `true`, returned by `UserAgent/Detail` (see [Agent Overview](/docs/agent-overview)). The set changes over time, so read it from that field each time instead of keeping a list. The server applies the chosen model to that turn only.
 
@@ -25079,7 +25099,7 @@ The message is stored and posted to the `callbackurl` like an [unknown or disabl
 
 Wiro looks for these commands in the whole message, quoted lines included, after leaving out links: a `/` at the start of the message or after a space, tab or line break, then the command in lower case, followed by a space, tab, line break or the end of the message. So `Please run /agent_limits now`, `/agent_status /agent_limits` and `> /agent_restart` get this answer too, and so does one of these commands that is turned off in [`enabledcommands`](/docs/agent-overview#post-useragentupdatesettings). A link such as `https://example.com/agent_restart` holds none, and `/AGENT_LIMITS` and `/agent_limits.` follow the rules for [unknown or disabled commands](#unknown-or-disabled-commands).
 
-Do these jobs with the endpoints: [`Stop`](/docs/agent-overview#post-useragentstop) and, once the agent has stopped, [`Start`](/docs/agent-overview#post-useragentstart) restart it, a new `sessionkey` starts a fresh conversation, [`Message/DeleteSession`](#post-useragentmessagedeletesession) deletes a session (with `rotate: true`, the agent's memory of it too), and the [`usage`](/docs/agent-overview#usage-object) on [`UserAgent/Detail`](/docs/agent-overview#post-useragentdetail) shows the AI usage. While the agent isn't running, the message gets the [not-running refusal](#failure-responses) with `agentstatus`.
+Do these jobs with the endpoints: [`Stop`](/docs/agent-overview#post-useragentstop) and, once the agent has stopped, [`Start`](/docs/agent-overview#post-useragentstart) restart it, a new `sessionkey` starts a fresh conversation, [`Message/DeleteSession`](#post-useragentmessagedeletesession) deletes a session and the agent's memory of it (at once with `rotate: true`), and the [`usage`](/docs/agent-overview#usage-object) on [`UserAgent/Detail`](/docs/agent-overview#post-useragentdetail) shows the AI usage. While the agent isn't running, the message gets the [not-running refusal](#failure-responses) with `agentstatus`.
 
 ## **POST** /UserAgent/Message/Detail
 
@@ -25607,7 +25627,7 @@ Deletes messages in the given session for the **calling user**. This action cann
 |-----------|------|----------|-------------|
 | `useragentguid` | string | Yes | The agent instance GUID. |
 | `sessionkey` | string | Yes | The session key to delete. |
-| `rotate` | boolean | No | Default `false`. When `true`, after wiping the rows the server also clears the agent's memory of this session, so the next `Message/Send` on the same `sessionkey` starts a fresh reasoning context. With `false` (or omitted) the message rows are wiped but the agent may still recall them. Any display `name` set via [`RenameSession`](#post-useragentmessagerenamesession) is dropped on delete. |
+| `rotate` | boolean | No | Default `false`. When `true`, the agent forgets this session at once: the next `Message/Send` on the same `sessionkey` starts a fresh reasoning context. With `false` (or omitted) the agent's own copy of the deleted messages goes too, but within minutes, so it may recall them until then. A stopped agent deletes its copy once it runs again. In a session that a team shares, the agent keeps its copy while it holds other members' messages, unless `rotate` is `true`. Any display `name` set via [`RenameSession`](#post-useragentmessagerenamesession) is dropped on delete. |
 
 > **Scope of deletion:** Hard delete. The session's messages are removed permanently, not hidden. Only the caller's own messages in the session are purged. This holds in both private and collaborative team modes. Even when `teamsessionmode: "collaborative"` (e.g. Telegram group-shared sessions) means every member sees the same thread, each member's `DeleteSession` only wipes their own contributions. Compare with `Message/Delete` (per-message), which is a soft delete that hides messages instead of removing them.
 
@@ -37227,7 +37247,7 @@ A richer variant of white-label chat: besides replying with text, the agent **ge
 4. **Send a message**: `POST /UserAgent/Message/Send` with the user's `sessionkey`. Subscribe `{ "type": "agent_info", "agenttoken": "<agenttoken-from-send>" }` and stream `agent_start → agent_output × N → agent_end`.
 5. **Patch token usage**: ~250-500 ms after `agent_end`, an `agent_usage_report` frame delivers the turn's token counts and `tokencost` (in cents); splice them onto the message by `messageguid`.
 6. **Collect generated media**: when the agent runs a model, an `agent_wiroai_runtask` frame arrives on the same `agenttoken` with a `socketaccesstoken`. Subscribe to it with `{ "type": "task_info", "tasktoken": "<socketaccesstoken>" }` and stream `task_queue → task_start → task_output → task_postprocess_end`; the final frame carries the output media URLs. See [Agent WebSocket → Model runs the agent triggers](/docs/agent-websocket#model-runs-the-agent-triggers).
-7. **Manage sessions**: list with `Message/Sessions`, rename with `Message/RenameSession`, clear/forget with `Message/DeleteSession` (`rotate: true` to wipe the agent's memory of the thread).
+7. **Manage sessions**: list with `Message/Sessions`, rename with `Message/RenameSession`, clear/forget with `Message/DeleteSession` (`rotate: true` to have the agent forget the thread at once).
 
 Either deployment shape works: run **one** media agent and separate users by `sessionkey`, or deploy **separate** agents per workspace/customer. Both use the exact same socket and messaging surface. Share one media agent only among users who may see each other's media; otherwise deploy one agent per customer.
 
@@ -37522,7 +37542,7 @@ You can also create organizations from the [Dashboard](https://wiro.ai/panel/org
 
 ## **POST** /Team/Create
 
-Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs is kept, [Data Retention](/docs/data-retention) rules.
+Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs and chats is kept, [Data Retention](/docs/data-retention) rules.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -37859,7 +37879,7 @@ Model Access is not a team setting: it works the same way for a personal account
 
 Data Retention and PII Protection are not team settings either: they work the same way for a personal account's wallet and for a team's wallet. In a team, the organization owner and team admins can:
 
-- **Choose how long the content of runs is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
+- **Choose how long the content of runs and chats with agents is kept**, for the whole team, one member, one API key, a surface such as the LLM gateway, or one agent, under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) in the dashboard or with the `/DataRetention` endpoints. See [Data Retention](/docs/data-retention).
 - **Hide personal data from the model** in every run of a text model, for the whole team, one member, one API key or a surface, under [Controls > PII Protection](https://wiro.ai/panel/controls/pii-protection) in the dashboard or with the `/PiiProtection` endpoints. See [PII Protection](/docs/pii-protection#pii-protection-rules).
 
 Other members can see the team's rules but can't change them.
