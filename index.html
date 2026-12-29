@@ -1371,7 +1371,7 @@
 
                     <p><code>discount</code> is the percent that comes off a model's prices for you, or <code>null</code>: with an API key your own discounts count too, without one only those open to everyone. <code>dynamicprice</code>, <code>approximatelycost</code> and <code>cps</code> are list prices, before it (see <a href="/docs/pricing#pricing-discounts">Discounts</a>).</p>
                     <p>A model being retired has <code>retiretime</code>: the Unix time in seconds (UTC) from which it refuses new runs and leaves the catalog; it is <code>null</code> for any other model. When the retirement names a model to use instead, and that model is in the public catalog and is not being retired itself, <code>successorid</code> is its id and <code>successor</code> gives it: <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code> and <code>cleanslugproject</code>. Otherwise <code>successorid</code> is <code>null</code> and <code>successor</code> is left out. A model with a scheduled price change has <code>pricechange</code>, in the shape <a href="/docs/models#model-changes" class="docs-link">Tool/Changes</a> lists it; other models leave it out.</p>
-                    <p><code>regions</code>, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as <code>["provider-us-central1"]</code>. <a href="/docs/models#model-regions" class="docs-link">Tool/Regions</a> gives each region's name and place.</p>
+                    <p><code>regions</code>, on Tool/List and Tool/Detail, holds the ids of the regions a model runs in, such as <code>["provider-us-central1"]</code>. See <a href="/docs/model-region" class="docs-link">Model Region</a> for each region's name and place.</p>
 
                     <h3>Samples</h3>
                     <p>Each item in <code>samples</code> is one sample run from the model page, in the order the page shows them: the files the run produced and the inputs it was sent, with the size of each picture and clip. <code>Tool/List</code> returns <code>samples</code> in the same shape.</p>
@@ -1539,96 +1539,7 @@
 
                   <section id="model-regions">
                     <h2><span class="endpoint-badge post">POST</span> /Tool/Regions</h2>
-                    <p>Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. The same list is on <a href="https://wiro.ai/product/model-regions">wiro.ai/product/model-regions</a>, where you can narrow a region's models by category or by search. It takes no parameters and needs no API key, and every caller gets the same answer.</p>
-                    <p>In a region with <code>hostedby</code> <code>wiro</code>, a model runs on servers that Wiro operates. A region with <code>hostedby</code> <code>provider</code> is the region of the model provider's API that Wiro calls, and the provider may run a request elsewhere. A region says where a run goes, not where data is kept.</p>
-
-                    <h3>Response</h3>
-                    <pre><code>{
-  "result": true,
-  "errors": [],
-  "total": 2,
-  "regions": [
-    { "id": "ist", "name": "Istanbul", "location": "Türkiye", "hostedby": "wiro", "total": 1 },
-    { "id": "eu-south1", "name": "EU South 1", "location": "Madrid, Spain", "hostedby": "wiro", "total": 1 },
-    { "id": "provider-us-central1", "name": "US Central 1", "location": "Iowa, United States", "hostedby": "provider", "total": 1 }
-  ],
-  "models": [
-    {
-      "modelid": "1450",
-      "title": "Video Model v2",
-      "slugowner": "acme",
-      "slugproject": "video-model-v2",
-      "cleanslugowner": "acme",
-      "cleanslugproject": "video-model-v2",
-      "categories": ["text-to-video", "image-to-video"],
-      "regions": ["provider-us-central1"]
-    },
-    {
-      "modelid": "1530",
-      "title": "Video Tool",
-      "slugowner": "acme",
-      "slugproject": "video-tool",
-      "cleanslugowner": "acme",
-      "cleanslugproject": "video-tool",
-      "categories": ["video-to-video"],
-      "regions": ["ist", "eu-south1"]
-    }
-  ]
-}</code></pre>
-
-                    <div class="docs-comparison-table">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Field</th>
-                            <th>Type</th>
-                            <th>Description</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td><code>total</code></td>
-                            <td><code>number</code></td>
-                            <td>How many models are listed.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions</code></td>
-                            <td><code>array</code></td>
-                            <td>The regions that have a model: those where Wiro operates servers first, then the providers'.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions[].id</code></td>
-                            <td><code>string</code></td>
-                            <td>The region's id, as <code>models[].regions</code> and a model's own <code>regions</code> name it.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions[].name</code></td>
-                            <td><code>string</code></td>
-                            <td>Its name, such as <code>EU South 1</code>.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions[].location</code></td>
-                            <td><code>string or null</code></td>
-                            <td>Where it is. <code>null</code> for <code>provider-others</code>: the models whose provider's API names no region.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions[].hostedby</code></td>
-                            <td><code>string</code></td>
-                            <td><code>wiro</code>: servers that Wiro operates. <code>provider</code>: the region of the model provider's API that Wiro calls.</td>
-                          </tr>
-                          <tr>
-                            <td><code>regions[].total</code></td>
-                            <td><code>number</code></td>
-                            <td>How many models run there. A model with several regions counts in each.</td>
-                          </tr>
-                          <tr>
-                            <td><code>models</code></td>
-                            <td><code>array</code></td>
-                            <td>The models. Each has <code>modelid</code>, <code>title</code>, <code>slugowner</code>, <code>slugproject</code>, <code>cleanslugowner</code>, <code>cleanslugproject</code>, <code>categories</code> and <code>regions</code>: the ids of the regions it runs in.</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
+                    <p>Returns where each model runs: the regions, and every model in the public catalog with the regions it runs in. It takes no parameters and needs no API key. <a href="/docs/model-region#model-region-list" class="docs-link">Model Region</a> has the response, what each region means, and how to let an API key run only the models of the regions you choose.</p>
                   </section>
 
                   <section id="model-browser">
@@ -1662,11 +1573,6 @@
                       "label": "curl (Changes)",
                       "language": "bash",
                       "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Changes\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
-                    },
-                    {
-                      "label": "curl (Regions)",
-                      "language": "bash",
-                      "code": "curl -X POST \"https://api.wiro.ai/v1/Tool/Regions\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
                     },
                     {
                       "label": "Python",
@@ -2703,6 +2609,300 @@ data: {
                       "label": "Dart",
                       "language": "dart",
                       "code": "import 'dart:convert';\nimport 'package:http/http.dart' as http;\n\nconst apiKey = 'YOUR_API_KEY'; // its project needs Full Access\nconst baseUrl = 'https://api.wiro.ai/v1';\n\nFuture<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async {\n  final response = await http.post(\n    Uri.parse('$baseUrl$path'),\n    headers: {\n      'Content-Type': 'application/json',\n      'x-api-key': apiKey,\n    },\n    body: jsonEncode(body),\n  );\n  final data = jsonDecode(response.body) as Map<String, dynamic>;\n  if (data['result'] != true) {\n    throw Exception('$path was refused: ${data['errors']}');\n  }\n  return data;\n}\n\nFuture<void> main() async {\n  // 1. Hide personal data from the model on every text model run of one API key\n  final saved = await call('/PiiProtection/Set', {\n    'scope': 'project',\n    'target': '48211',\n    'level': 'ai',\n  });\n  print('Rule: ${saved['rule']['guid']}');\n\n  // 2. List the rules of the workspace\n  final list = await call('/PiiProtection/List', {});\n  for (final row in list['rules']) {\n    print('${row['scope']} ${row['target']} ${row['level']}');\n  }\n\n  // 3. Remove the rule again\n  await call('/PiiProtection/Remove', {'guid': saved['rule']['guid']});\n}"
+                    }
+                  ]
+                </script>
+              </div>
+
+              <div class="docs-page-section" data-page="model-region" style="display: none">
+                <article class="docs-section">
+                  <div class="docs-section-md-row"><span>This section as Markdown:</span> <a href="/docs/markdown/model-region.md" target="_blank" class="docs-section-md-btn">View</a> <a href="/docs/markdown/model-region.md" download class="docs-section-md-btn">Download</a></div>
+
+                  <h1>Model Region</h1>
+                  <p class="section-subtitle">See where a model runs: on Wiro's servers in Istanbul, Finland and Spain, or at the model's provider, in the region of the provider's API.</p>
+
+                  <section id="how-model-regions-work">
+                    <h2>How Model Regions Work</h2>
+                    <p>Every model on Wiro has at least one region, and each region is in one of two groups:</p>
+                    <ul>
+                      <li><strong>Wiro Servers</strong>: the model runs on servers that Wiro operates in that region. The run is not sent to a model provider.</li>
+                      <li><strong>Model Providers</strong>: Wiro sends the run to the model provider's API, and the region is that API's. The provider may run a request elsewhere. A model whose provider's API names no region is under Other Regions.</li>
+                    </ul>
+                    <p>The region belongs to the model, so it is the same on wiro.ai, through the API, the LLM gateway and MCP, and in a workflow.</p>
+                    <p>A model can have several regions. A tool such as Video Trim can run in Istanbul, Finland or Spain, and an app that uses several models has the regions of all of them. A region changes when a model moves to other servers, so read the list again before you rely on it.</p>
+                    <p>A region says where the model runs. How long Wiro keeps what a run was given and what it made is your <a href="/docs/data-retention" class="docs-link">Data Retention</a> setting, and <a href="/docs/pii-protection" class="docs-link">PII Protection</a> keeps the personal data in your text away from the model.</p>
+
+                    <h3 id="model-region-regions">Regions</h3>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Region</th>
+                              <th>ID</th>
+                              <th>Where</th>
+                              <th>Group</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>Istanbul</td>
+                              <td><code>ist</code></td>
+                              <td>Türkiye</td>
+                              <td>Wiro Servers</td>
+                            </tr>
+                            <tr>
+                              <td>EU North 1</td>
+                              <td><code>eu-north1</code></td>
+                              <td>Finland</td>
+                              <td>Wiro Servers</td>
+                            </tr>
+                            <tr>
+                              <td>EU South 1</td>
+                              <td><code>eu-south1</code></td>
+                              <td>Madrid, Spain</td>
+                              <td>Wiro Servers</td>
+                            </tr>
+                            <tr>
+                              <td>EU Central 1</td>
+                              <td><code>provider-eu-central1</code></td>
+                              <td>Frankfurt, Germany</td>
+                              <td>Model Providers</td>
+                            </tr>
+                            <tr>
+                              <td>US</td>
+                              <td><code>provider-us</code></td>
+                              <td>United States</td>
+                              <td>Model Providers</td>
+                            </tr>
+                            <tr>
+                              <td>US Central 1</td>
+                              <td><code>provider-us-central1</code></td>
+                              <td>Iowa, United States</td>
+                              <td>Model Providers</td>
+                            </tr>
+                            <tr>
+                              <td>US East 1</td>
+                              <td><code>provider-us-east1</code></td>
+                              <td>Virginia, United States</td>
+                              <td>Model Providers</td>
+                            </tr>
+                            <tr>
+                              <td>AP Southeast 1</td>
+                              <td><code>provider-ap-southeast1</code></td>
+                              <td>Singapore and Johor, Malaysia</td>
+                              <td>Model Providers</td>
+                            </tr>
+                            <tr>
+                              <td>Other Regions</td>
+                              <td><code>provider-others</code></td>
+                              <td>The provider's API names no region</td>
+                              <td>Model Providers</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p>In your app, read the regions from <a href="#model-region-list"><code>/Tool/Regions</code></a>, so that a new one shows there too.</p>
+
+                    <h3 id="model-region-find">Find a Model by Region</h3>
+                    <ul>
+                      <li><strong>On wiro.ai</strong>: <a href="https://wiro.ai/product/model-regions" target="_blank">Model Regions</a> lists every model by region. Pick a region, narrow its models by category, or search in it. <a href="https://wiro.ai/panel/controls/model-access" target="_blank">Controls &gt; Model Access</a> in the dashboard links to it.</li>
+                      <li><strong>Through the API</strong>: <code>/Tool/List</code> and <code>/Tool/Detail</code> return the ids of a model's regions in <code>regions</code> (see <a href="/docs/models" class="docs-link">Models</a>), and <a href="#model-region-list"><code>/Tool/Regions</code></a> returns every region and every model in one call.</li>
+                      <li><strong>In an AI assistant</strong>: the <a href="/docs/wiro-mcp-server#mcp-tools" class="docs-link">Wiro MCP server</a> has the <code>list_model_regions</code> tool, for questions such as "Which video models run in Spain?".</li>
+                    </ul>
+                  </section>
+
+                  <section id="model-region-access">
+                    <h2>Run Only the Models of a Region</h2>
+                    <p>A <a href="/docs/model-access" class="docs-link">Model Access</a> rule can keep a whole account, a team member or one API key to the models of the regions you choose:</p>
+                    <ol>
+                      <li>Read the list with <a href="#model-region-list"><code>/Tool/Regions</code></a>.</li>
+                      <li>Keep the models that have only the regions you want. A model with several regions can run in any of them, so leave it out when one of its regions is not on your list.</li>
+                      <li>Save them in a rule with <a href="/docs/model-access#model-access-set" class="docs-link"><code>/ModelAccess/Set</code></a>: <code>access</code> <code>"block"</code> stops every other model, and each model you keep gets <code>"allow"</code>.</li>
+                    </ol>
+                    <p>This body lets one API key run only the models on Wiro's servers in the EU. Of the three models in the <a href="#model-region-list">response below</a>, it keeps the one whose only region is <code>eu-south1</code>:</p>
+                    <pre><code class="language-json">{
+  "scope": "project",
+  "target": "48211",
+  "access": "block",
+  "models": [
+    { "model": "1530", "access": "allow" }
+  ]
+}</code></pre>
+                    <p>The rule takes the place of the one this API key had. It covers the models you sent, up to 500: save it again to add the ones that came since. To check it first, send the same body to <a href="/docs/model-access#model-access-preview" class="docs-link"><code>/ModelAccess/Preview</code></a>. The code examples on this page do the three steps.</p>
+                  </section>
+
+                  <section id="model-region-list">
+                    <h2>
+                      <span class="endpoint-badge post">POST</span>
+                      /Tool/Regions
+                    </h2>
+                    <p>Returns the regions, and every model in the public catalog with the regions it runs in. It needs no API key, and every caller gets the same answer. Send an empty body: <code>{}</code>.</p>
+
+                    <h3>Response</h3>
+                    <pre><code class="language-json">{
+  "result": true,
+  "errors": [],
+  "total": 3,
+  "regions": [
+    { "id": "ist", "name": "Istanbul", "location": "Türkiye", "hostedby": "wiro", "total": 1 },
+    { "id": "eu-north1", "name": "EU North 1", "location": "Finland", "hostedby": "wiro", "total": 1 },
+    { "id": "eu-south1", "name": "EU South 1", "location": "Madrid, Spain", "hostedby": "wiro", "total": 2 },
+    { "id": "provider-us-central1", "name": "US Central 1", "location": "Iowa, United States", "hostedby": "provider", "total": 1 }
+  ],
+  "models": [
+    {
+      "modelid": "1612",
+      "title": "Video Tool",
+      "slugowner": "acme",
+      "slugproject": "video-tool",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-tool",
+      "categories": ["video-to-video"],
+      "regions": ["ist", "eu-north1", "eu-south1"]
+    },
+    {
+      "modelid": "1530",
+      "title": "Video Upscaler",
+      "slugowner": "acme",
+      "slugproject": "video-upscaler",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-upscaler",
+      "categories": ["video-to-video", "upscale"],
+      "regions": ["eu-south1"]
+    },
+    {
+      "modelid": "1450",
+      "title": "Video Model v2",
+      "slugowner": "acme",
+      "slugproject": "video-model-v2",
+      "cleanslugowner": "acme",
+      "cleanslugproject": "video-model-v2",
+      "categories": ["text-to-video", "image-to-video"],
+      "regions": ["provider-us-central1"]
+    }
+  ]
+}</code></pre>
+                    <div class="docs-param-table">
+                      <div class="docs-param-table-wrapper">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Field</th>
+                              <th>Type</th>
+                              <th>Description</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>total</code></td>
+                              <td>number</td>
+                              <td>How many models are listed</td>
+                            </tr>
+                            <tr>
+                              <td><code>regions</code></td>
+                              <td>array</td>
+                              <td>The regions that have a model: Wiro's servers first, then the model providers</td>
+                            </tr>
+                            <tr>
+                              <td><code>regions[].id</code></td>
+                              <td>string</td>
+                              <td>The region's id, as <code>models[].regions</code> and a model's own <code>regions</code> name it</td>
+                            </tr>
+                            <tr>
+                              <td><code>regions[].name</code></td>
+                              <td>string</td>
+                              <td>Its name, such as <code>EU South 1</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>regions[].location</code></td>
+                              <td>string or null</td>
+                              <td>Where it is. <code>null</code> for <code>provider-others</code>, where the provider's API names no region</td>
+                            </tr>
+                            <tr>
+                              <td><code>regions[].hostedby</code></td>
+                              <td>string</td>
+                              <td><code>wiro</code>: servers that Wiro operates. <code>provider</code>: the region of the model provider's API that Wiro calls</td>
+                            </tr>
+                            <tr>
+                              <td><code>regions[].total</code></td>
+                              <td>number</td>
+                              <td>How many models run there. A model with several regions counts in each</td>
+                            </tr>
+                            <tr>
+                              <td><code>models</code></td>
+                              <td>array</td>
+                              <td>The models, newest first, each with its <code>title</code> and <code>categories</code></td>
+                            </tr>
+                            <tr>
+                              <td><code>models[].modelid</code></td>
+                              <td>string</td>
+                              <td>The model's id, which a <a href="/docs/model-access" class="docs-link">Model Access</a> rule can name</td>
+                            </tr>
+                            <tr>
+                              <td><code>models[].slugowner</code>, <code>models[].slugproject</code></td>
+                              <td>string</td>
+                              <td>The model's slugs. <code>cleanslugowner</code> and <code>cleanslugproject</code> are the same slugs in the form its page's address uses</td>
+                            </tr>
+                            <tr>
+                              <td><code>models[].regions</code></td>
+                              <td>array</td>
+                              <td>The ids of the regions the model runs in</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p>An answer with <code>result: false</code> and the message <code>The list of model regions could not be read, please try again.</code> means that Wiro could not read the list just then: send the call again.</p>
+                  </section>
+                </article>
+                <script type="application/json" class="code-examples-data">
+                  [
+                    {
+                      "label": "curl",
+                      "language": "bash",
+                      "code": "#!/bin/bash\n# Let one API key run only the models on Wiro's servers in the EU (uses jq)\n\nAPI_KEY=\"YOUR_API_KEY\" # its project needs Full Access\nBASE_URL=\"https://api.wiro.ai/v1\"\n\n# 1. Read the list and keep the models that have only these regions\nMODELS=$(curl -s -X POST \"$BASE_URL/Tool/Regions\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  | jq '[.models[] | select(.regions - [\"eu-north1\", \"eu-south1\"] == [])]')\n[ \"$(echo \"$MODELS\" | jq length)\" -gt 0 ] || { echo \"No model found\"; exit 1; }\necho \"$MODELS\" | jq -r '.[] | \"\\(.cleanslugowner)/\\(.cleanslugproject) \\(.regions | join(\" \"))\"'\n\n# 2. Save them as the only models this API key can run\necho \"$MODELS\" \\\n  | jq '{scope: \"project\", target: \"48211\", access: \"block\", models: map({model: .modelid, access: \"allow\"})}' \\\n  | curl -s -X POST \"$BASE_URL/ModelAccess/Set\" \\\n    -H \"Content-Type: application/json\" \\\n    -H \"x-api-key: $API_KEY\" \\\n    -d @-"
+                    },
+                    {
+                      "label": "Python",
+                      "language": "python",
+                      "code": "import requests\n\nAPI_KEY = \"YOUR_API_KEY\"  # its project needs Full Access\nBASE_URL = \"https://api.wiro.ai/v1\"\nREGIONS = {\"eu-north1\", \"eu-south1\"}  # Wiro's servers in the EU\n\n\ndef call(path, body):\n    response = requests.post(\n        f\"{BASE_URL}{path}\",\n        headers={\"x-api-key\": API_KEY, \"Content-Type\": \"application/json\"},\n        json=body,\n    )\n    data = response.json()\n    if data.get(\"result\") is not True:\n        raise RuntimeError(f\"{path} was refused: {data.get('errors')}\")\n    return data\n\n\n# 1. Read the list and keep the models that have only these regions\nmodels = [m for m in call(\"/Tool/Regions\", {})[\"models\"] if set(m[\"regions\"]) <= REGIONS]\nif not models:\n    raise SystemExit(\"No model found\")\nfor m in models:\n    print(f\"{m['cleanslugowner']}/{m['cleanslugproject']}\", *m[\"regions\"])\n\n# 2. Save them as the only models this API key can run\nsaved = call(\"/ModelAccess/Set\", {\n    \"scope\": \"project\",\n    \"target\": \"48211\",\n    \"access\": \"block\",\n    \"models\": [{\"model\": m[\"modelid\"], \"access\": \"allow\"} for m in models],\n})\nprint(\"Rule:\", saved[\"rule\"][\"guid\"])"
+                    },
+                    {
+                      "label": "Node.js",
+                      "language": "javascript",
+                      "code": "const axios = require('axios');\n\nconst API_KEY = 'YOUR_API_KEY'; // its project needs Full Access\nconst BASE_URL = 'https://api.wiro.ai/v1';\nconst REGIONS = ['eu-north1', 'eu-south1']; // Wiro's servers in the EU\n\nasync function call(path, body) {\n  const { data } = await axios.post(`${BASE_URL}${path}`, body, {\n    headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json' },\n    validateStatus: () => true\n  });\n  if (data.result !== true) {\n    throw new Error(`${path} was refused: ${JSON.stringify(data.errors)}`);\n  }\n  return data;\n}\n\nasync function main() {\n  // 1. Read the list and keep the models that have only these regions\n  const list = await call('/Tool/Regions', {});\n  const models = list.models.filter((m) => m.regions.every((id) => REGIONS.includes(id)));\n  if (models.length === 0) throw new Error('No model found');\n  models.forEach((m) => console.log(`${m.cleanslugowner}/${m.cleanslugproject}`, ...m.regions));\n\n  // 2. Save them as the only models this API key can run\n  const saved = await call('/ModelAccess/Set', {\n    scope: 'project',\n    target: '48211',\n    access: 'block',\n    models: models.map((m) => ({ model: m.modelid, access: 'allow' }))\n  });\n  console.log('Rule:', saved.rule.guid);\n}\n\nmain().catch((error) => console.error(error.message));"
+                    },
+                    {
+                      "label": "PHP",
+                      "language": "php",
+                      "code": "<?php\n$apiKey = 'YOUR_API_KEY'; // its project needs Full Access\n$baseUrl = 'https://api.wiro.ai/v1';\n$regions = ['eu-north1', 'eu-south1']; // Wiro's servers in the EU\n\nfunction call(string $url, string $apiKey, array $body): array {\n    $ch = curl_init($url);\n    curl_setopt_array($ch, [\n        CURLOPT_POST => true,\n        CURLOPT_RETURNTRANSFER => true,\n        CURLOPT_HTTPHEADER => [\n            'Content-Type: application/json',\n            'x-api-key: ' . $apiKey,\n        ],\n        CURLOPT_POSTFIELDS => json_encode((object) $body),\n    ]);\n    $data = json_decode(curl_exec($ch), true);\n    curl_close($ch);\n\n    if (($data['result'] ?? false) !== true) {\n        throw new RuntimeException($url . ' was refused: ' . json_encode($data['errors'] ?? null));\n    }\n    return $data;\n}\n\n// 1. Read the list and keep the models that have only these regions\n$allowed = [];\nforeach (call($baseUrl . '/Tool/Regions', $apiKey, [])['models'] as $m) {\n    if (array_diff($m['regions'], $regions)) {\n        continue;\n    }\n    echo \"{$m['cleanslugowner']}/{$m['cleanslugproject']} \" . implode(' ', $m['regions']) . \"\\n\";\n    $allowed[] = ['model' => $m['modelid'], 'access' => 'allow'];\n}\nif (!$allowed) {\n    throw new RuntimeException('No model found');\n}\n\n// 2. Save them as the only models this API key can run\n$saved = call($baseUrl . '/ModelAccess/Set', $apiKey, [\n    'scope' => 'project',\n    'target' => '48211',\n    'access' => 'block',\n    'models' => $allowed,\n]);\necho \"Rule: {$saved['rule']['guid']}\\n\";"
+                    },
+                    {
+                      "label": "C#",
+                      "language": "csharp",
+                      "code": "using System.Linq;\nusing System.Net.Http.Json;\nusing System.Text.Json;\n\nvar apiKey = \"YOUR_API_KEY\"; // its project needs Full Access\nvar baseUrl = \"https://api.wiro.ai/v1\";\nvar regions = new[] { \"eu-north1\", \"eu-south1\" }; // Wiro's servers in the EU\n\nusing var http = new HttpClient();\nhttp.DefaultRequestHeaders.Add(\"x-api-key\", apiKey);\n\nasync Task<JsonElement> Call(string path, object body)\n{\n    var response = await http.PostAsJsonAsync(baseUrl + path, body);\n    var data = await response.Content.ReadFromJsonAsync<JsonElement>();\n    if (!data.TryGetProperty(\"result\", out var result) || result.ValueKind != JsonValueKind.True)\n        throw new Exception($\"{path} was refused: {data}\");\n    return data;\n}\n\n// 1. Read the list and keep the models that have only these regions\nvar list = await Call(\"/Tool/Regions\", new { });\nvar models = list.GetProperty(\"models\").EnumerateArray()\n    .Where(m => m.GetProperty(\"regions\").EnumerateArray().All(id => regions.Contains(id.GetString())))\n    .ToList();\nif (models.Count == 0)\n    throw new Exception(\"No model found\");\nforeach (var m in models)\n    Console.WriteLine($\"{m.GetProperty(\"cleanslugowner\")}/{m.GetProperty(\"cleanslugproject\")} {m.GetProperty(\"regions\")}\");\n\n// 2. Save them as the only models this API key can run\nvar saved = await Call(\"/ModelAccess/Set\", new\n{\n    scope = \"project\",\n    target = \"48211\",\n    access = \"block\",\n    models = models.Select(m => new { model = m.GetProperty(\"modelid\").GetString(), access = \"allow\" })\n});\nConsole.WriteLine($\"Rule: {saved.GetProperty(\"rule\").GetProperty(\"guid\")}\");"
+                    },
+                    {
+                      "label": "Go",
+                      "language": "go",
+                      "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"strings\"\n)\n\nconst (\n\tapiKey  = \"YOUR_API_KEY\" // its project needs Full Access\n\tbaseURL = \"https://api.wiro.ai/v1\"\n)\n\n// Wiro's servers in the EU\nvar regions = map[string]bool{\"eu-north1\": true, \"eu-south1\": true}\n\ntype model struct {\n\tID      string   `json:\"modelid\"`\n\tOwner   string   `json:\"cleanslugowner\"`\n\tProject string   `json:\"cleanslugproject\"`\n\tRegions []string `json:\"regions\"`\n}\n\ntype answer struct {\n\tResult bool            `json:\"result\"`\n\tErrors json.RawMessage `json:\"errors\"`\n\tModels []model         `json:\"models\"`\n\tRule   struct {\n\t\tGUID string `json:\"guid\"`\n\t} `json:\"rule\"`\n}\n\nfunc call(path string, body map[string]any) answer {\n\tpayload, _ := json.Marshal(body)\n\treq, _ := http.NewRequest(\"POST\", baseURL+path, bytes.NewBuffer(payload))\n\treq.Header.Set(\"Content-Type\", \"application/json\")\n\treq.Header.Set(\"x-api-key\", apiKey)\n\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer resp.Body.Close()\n\n\tvar data answer\n\tif err := json.NewDecoder(resp.Body).Decode(&data); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tif !data.Result {\n\t\tlog.Fatalf(\"%s was refused: %s\", path, data.Errors)\n\t}\n\treturn data\n}\n\nfunc onlyIn(ids []string) bool {\n\tfor _, id := range ids {\n\t\tif !regions[id] {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\t// 1. Read the list and keep the models that have only these regions\n\tvar allowed []map[string]string\n\tfor _, m := range call(\"/Tool/Regions\", map[string]any{}).Models {\n\t\tif onlyIn(m.Regions) {\n\t\t\tfmt.Printf(\"%s/%s %s\\n\", m.Owner, m.Project, strings.Join(m.Regions, \" \"))\n\t\t\tallowed = append(allowed, map[string]string{\"model\": m.ID, \"access\": \"allow\"})\n\t\t}\n\t}\n\tif len(allowed) == 0 {\n\t\tlog.Fatal(\"No model found\")\n\t}\n\n\t// 2. Save them as the only models this API key can run\n\tsaved := call(\"/ModelAccess/Set\", map[string]any{\n\t\t\"scope\":  \"project\",\n\t\t\"target\": \"48211\",\n\t\t\"access\": \"block\",\n\t\t\"models\": allowed,\n\t})\n\tfmt.Println(\"Rule:\", saved.Rule.GUID)\n}"
+                    },
+                    {
+                      "label": "Swift",
+                      "language": "swift",
+                      "code": "import Foundation\n\nlet apiKey = \"YOUR_API_KEY\" // its project needs Full Access\nlet baseUrl = \"https://api.wiro.ai/v1\"\nlet regions: Set<String> = [\"eu-north1\", \"eu-south1\"] // Wiro's servers in the EU\n\nstruct Refused: Error {\n    let path: String\n    let errors: String\n}\n\nfunc call(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {\n    var request = URLRequest(url: URL(string: baseUrl + path)!)\n    request.httpMethod = \"POST\"\n    request.addValue(\"application/json\", forHTTPHeaderField: \"Content-Type\")\n    request.addValue(apiKey, forHTTPHeaderField: \"x-api-key\")\n    request.httpBody = try JSONSerialization.data(withJSONObject: body)\n\n    let (data, _) = try await URLSession.shared.data(for: request)\n    let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]\n    guard answer[\"result\"] as? Bool == true else {\n        throw Refused(path: path, errors: String(describing: answer[\"errors\"] ?? \"\"))\n    }\n    return answer\n}\n\n// 1. Read the list and keep the models that have only these regions\nlet list = try await call(\"/Tool/Regions\", [:])\nlet models = (list[\"models\"] as? [[String: Any]] ?? []).filter { model in\n    regions.isSuperset(of: model[\"regions\"] as? [String] ?? [])\n}\nguard !models.isEmpty else { fatalError(\"No model found\") }\nfor model in models {\n    let owner = model[\"cleanslugowner\"] as? String ?? \"\"\n    let project = model[\"cleanslugproject\"] as? String ?? \"\"\n    print(\"\\(owner)/\\(project)\", (model[\"regions\"] as? [String] ?? []).joined(separator: \" \"))\n}\n\n// 2. Save them as the only models this API key can run\nlet saved = try await call(\"/ModelAccess/Set\", [\n    \"scope\": \"project\",\n    \"target\": \"48211\",\n    \"access\": \"block\",\n    \"models\": models.map { [\"model\": $0[\"modelid\"] as? String ?? \"\", \"access\": \"allow\"] }\n])\nprint(\"Rule: \\((saved[\"rule\"] as? [String: Any])?[\"guid\"] as? String ?? \"\")\")"
+                    },
+                    {
+                      "label": "Kotlin",
+                      "language": "kotlin",
+                      "code": "import java.net.URI\nimport java.net.http.HttpClient\nimport java.net.http.HttpRequest\nimport java.net.http.HttpResponse\nimport com.google.gson.Gson\nimport com.google.gson.JsonObject\n\nval apiKey = \"YOUR_API_KEY\" // its project needs Full Access\nval baseUrl = \"https://api.wiro.ai/v1\"\nval regions = setOf(\"eu-north1\", \"eu-south1\") // Wiro's servers in the EU\nval client: HttpClient = HttpClient.newHttpClient()\nval gson = Gson()\n\nfun call(path: String, body: Map<String, Any?>): JsonObject {\n    val request = HttpRequest.newBuilder()\n        .uri(URI.create(baseUrl + path))\n        .header(\"Content-Type\", \"application/json\")\n        .header(\"x-api-key\", apiKey)\n        .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))\n        .build()\n    val response = client.send(request, HttpResponse.BodyHandlers.ofString())\n    val data = gson.fromJson(response.body(), JsonObject::class.java)\n    check(data.get(\"result\")?.asBoolean == true) { \"$path was refused: ${data.get(\"errors\")}\" }\n    return data\n}\n\nfun main() {\n    // 1. Read the list and keep the models that have only these regions\n    val models = call(\"/Tool/Regions\", emptyMap()).getAsJsonArray(\"models\")\n        .map { it.asJsonObject }\n        .filter { model -> model.getAsJsonArray(\"regions\").all { it.asString in regions } }\n    check(models.isNotEmpty()) { \"No model found\" }\n    models.forEach {\n        println(\"${it.get(\"cleanslugowner\").asString}/${it.get(\"cleanslugproject\").asString} ${it.get(\"regions\")}\")\n    }\n\n    // 2. Save them as the only models this API key can run\n    val saved = call(\n        \"/ModelAccess/Set\",\n        mapOf(\n            \"scope\" to \"project\",\n            \"target\" to \"48211\",\n            \"access\" to \"block\",\n            \"models\" to models.map { mapOf(\"model\" to it.get(\"modelid\").asString, \"access\" to \"allow\") }\n        )\n    )\n    println(\"Rule: ${saved.getAsJsonObject(\"rule\").get(\"guid\").asString}\")\n}"
+                    },
+                    {
+                      "label": "Dart",
+                      "language": "dart",
+                      "code": "import 'dart:convert';\nimport 'package:http/http.dart' as http;\n\nconst apiKey = 'YOUR_API_KEY'; // its project needs Full Access\nconst baseUrl = 'https://api.wiro.ai/v1';\nconst regions = {'eu-north1', 'eu-south1'}; // Wiro's servers in the EU\n\nFuture<Map<String, dynamic>> call(String path, Map<String, dynamic> body) async {\n  final response = await http.post(\n    Uri.parse('$baseUrl$path'),\n    headers: {\n      'Content-Type': 'application/json',\n      'x-api-key': apiKey,\n    },\n    body: jsonEncode(body),\n  );\n  final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;\n  if (data['result'] != true) {\n    throw Exception('$path was refused: ${data['errors']}');\n  }\n  return data;\n}\n\nFuture<void> main() async {\n  // 1. Read the list and keep the models that have only these regions\n  final list = await call('/Tool/Regions', {});\n  final models = [\n    for (final m in list['models'])\n      if ((m['regions'] as List).every(regions.contains)) m\n  ];\n  if (models.isEmpty) throw Exception('No model found');\n  for (final m in models) {\n    print('${m['cleanslugowner']}/${m['cleanslugproject']} ${m['regions'].join(' ')}');\n  }\n\n  // 2. Save them as the only models this API key can run\n  final saved = await call('/ModelAccess/Set', {\n    'scope': 'project',\n    'target': '48211',\n    'access': 'block',\n    'models': [\n      for (final m in models) {'model': m['modelid'], 'access': 'allow'}\n    ],\n  });\n  print('Rule: ${saved['rule']['guid']}');\n}"
                     }
                   ]
                 </script>
@@ -11240,7 +11440,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>A model is in every category that one of its catalog categories belongs to, so it can be in more than one. A model whose catalog categories belong to none of them is decided by its own entry or by Everything Else. <code>/ModelAccess/List</code> returns this list, and <code>/ModelAccess/Check</code> shows the categories of one model.</p>
 
                     <h3>Single Models</h3>
-                    <p>A rule can also allow or block single models, named by their <code>owner/slug</code>, such as <code>openai/gpt-6-2-astra</code>, or by their <code>id</code>. A model's own entry comes before its categories, so a rule can block a category and still allow one model in it. A rule can name up to 500 models, and each must be a model listed on Wiro.</p>
+                    <p>A rule can also allow or block single models, named by their <code>owner/slug</code>, such as <code>openai/gpt-6-2-astra</code>, or by their <code>id</code>. A model's own entry comes before its categories, so a rule can block a category and still allow one model in it. A rule can name up to 500 models, and each must be a model listed on Wiro. To allow only the models that run in the regions you choose, see <a href="/docs/model-region#model-region-access" class="docs-link">Model Region</a>.</p>
 
                     <h3>How One Rule Decides</h3>
                     <p>A rule decides a model in this order:</p>
@@ -12341,7 +12541,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                     <p>A run's <a href="#data-retention-fields"><code>keepseconds</code></a> follows these changes: it shows the time that counts now, and <code>null</code> when the rule was removed and its content stays.</p>
 
                     <h3 id="data-retention-providers">Model Providers</h3>
-                    <p>Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider.</p>
+                    <p>Some models run at the company that made them, such as OpenAI or Google. That company gets your prompt and your files to run the model, and it keeps its own copy by its own rules. A Data Retention rule deletes what Wiro keeps, not the copy at the provider. <a href="/docs/model-region" class="docs-link">Model Region</a> shows which models run on Wiro's servers and which run at a provider.</p>
 
                     <h3 id="data-retention-chats">Chats With Agents, Studio and the Workflow Agent</h3>
                     <p>Every rule covers these chats as it covers runs, and the shortest time wins. A rule for the whole account or team covers all of them, a rule for an agent the chats with that agent, and a rule for the surface <code>agent</code>, <code>studio</code> or <code>workflow-agent</code> the chats there. A rule for another surface, such as <code>api</code>, covers none, whichever way a message was sent.</p>
@@ -13831,6 +14031,15 @@ if (!data.result) {
                     </div>
 
                     <div class="faq-item">
+                      <button class="faq-question">Where do the models run?</button>
+                      <div class="faq-answer">
+                        <div class="faq-answer-inner">
+                          <p>On Wiro's servers in Istanbul, Finland and Spain, or at the model's provider. <a href="https://wiro.ai/product/model-regions" target="_blank">Model Regions</a> lists every model by region, and a <a href="/docs/model-access">Model Access</a> rule can let an API key run only the models of the regions you choose. See <a href="/docs/model-region">Model Region</a>.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="faq-item">
                       <button class="faq-question">Are generated file URLs public?</button>
                       <div class="faq-answer">
                         <div class="faq-answer-inner">
@@ -15285,7 +15494,7 @@ codex mcp add wiro --url https://mcp.wiro.ai/v1 --bearer-token-env-var WIRO_API_
                     <p>Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.</p>
 
                     <h3>list_model_regions</h3>
-                    <p>List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With <code>region</code>, <code>category</code> or <code>search</code> it lists the models that match, each with its regions. Calls <code>POST /Tool/Regions</code> on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on <a href="https://wiro.ai/product/model-regions">wiro.ai/product/model-regions</a>.</p>
+                    <p>List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With <code>region</code>, <code>category</code> or <code>search</code> it lists the models that match, each with its regions. Calls <code>POST /Tool/Regions</code> on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on <a href="https://wiro.ai/product/model-regions">wiro.ai/product/model-regions</a>. <a href="/docs/model-region" class="docs-link">Model Region</a> says what each region means.</p>
                     <table>
                       <thead>
                         <tr>

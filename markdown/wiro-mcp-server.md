@@ -1244,7 +1244,7 @@ Returns the upcoming price changes, the models being retired and the price chang
 
 ### list_model_regions
 
-List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With `region`, `category` or `search` it lists the models that match, each with its regions. Calls `POST /Tool/Regions` on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions).
+List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With `region`, `category` or `search` it lists the models that match, each with its regions. Calls `POST /Tool/Regions` on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions). [Model Region](/docs/model-region) says what each region means.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
