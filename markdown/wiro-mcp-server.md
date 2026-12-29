@@ -652,7 +652,7 @@ expired or disconnected sign-in gets the same answer with
 
 ## Available Tools
 
-The MCP server has 62 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
+The MCP server has 63 tools. Most of them belong to one of four groups, Models, Workflows, Agents and Controls, and three tools for your account, the playbooks and the docs are always available. Your AI assistant picks the right tool for each request, and for longer jobs it reads a playbook first.
 
 **Model slugs:** When a tool requires a model identifier, use the clean/lowercase format `owner/model` (e.g. `klingai/kling-v3`, `wiro/virtual-try-on`). These correspond to the `cleanslugowner/cleanslugproject` values returned by `search_models`.
 
@@ -665,6 +665,7 @@ The MCP server has 62 tools. Most of them belong to one of four groups, Models, 
 | `recommend_model` | Find models for a goal from two or three key words, best matches first |
 | `explore` | Browse curated models grouped by category, no parameters needed |
 | `list_model_changes` | Scheduled and recent model price changes (each price before and after, and when), and the models being retired, with the model to use instead |
+| `list_model_regions` | Where models run: the regions, and the models in one by region, category or search |
 | `run_model` | Run any model, waiting up to 45 seconds by default before it returns a recoverable task token |
 | `wait_for_task` | Continue waiting for an existing task without submitting or billing a duplicate run |
 | `get_task` | Check task status immediately or wait up to 45 seconds with `wait_seconds` |
@@ -1240,6 +1241,20 @@ List the price changes scheduled on Wiro models and those of the last 90 days, w
 | `model` | string | Optional. Only this model's changes, as owner/model, such as `"google/veo3-1"`. Leave it out for every model. |
 
 Returns the upcoming price changes, the models being retired and the price changes of the last 90 days. Free: it runs nothing.
+
+### list_model_regions
+
+List where Wiro's models run. Without a parameter it lists the regions, with how many models each has. With `region`, `category` or `search` it lists the models that match, each with its regions. Calls `POST /Tool/Regions` on the Wiro API. For a model provider's model, the region is the one of the provider's API that Wiro calls, and the provider may run a request elsewhere. The same list is on [wiro.ai/product/model-regions](https://wiro.ai/product/model-regions).
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `region` | string | Optional. A region's id as the tool lists it, such as `"eu-south1"`, or a word of its name or place, such as `"Istanbul"` or `"US"`. |
+| `category` | string | Optional. Only models with this category, such as `"text-to-video"`. |
+| `search` | string | Optional. Only models with these words in their name, title or categories, such as `"flux"` or `"google/veo3-1"`. |
+| `start` | number | Optional. Pagination offset (default 0). |
+| `limit` | number | Optional. Maximum models to return (default 50, max 200). |
+
+Returns the regions with their counts, and the models that match. Free: it runs nothing.
 
 ### run_model
 
