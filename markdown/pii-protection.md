@@ -177,6 +177,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule whose `target` is not a surface |
 | `A PII Protection rule's surface is one of web, api, mcp, llm-gateway, extension, apps.` | A `surface` rule for `agent`, `studio`, `workflow-agent` or `workflow` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
+| `target is too long.` | A `target` of more than 200 characters |
 | `level must be ai: the client and live levels are chosen by the program that sends the run, which keeps the values itself.` | Another `level` |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
@@ -184,8 +185,10 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /PiiProtection/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](https://wiro.ai/docs/projects#key-access-refusal)) |
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `The rule is saved, but it could not be shown. List the rules to see it.` | The rule counts. Read it with `/PiiProtection/List` |
 
-A change with an API key is also refused, with a message to try again later, when API keys have changed this workspace's spend limits and rules 60 times in the last hour.
+Every error comes with `result: false` and code `0`, and with HTTP `200` unless its row says otherwise. A message that ends in `Try again in a moment.`, such as `The rule could not be saved. Try again in a moment.`, means that Wiro could not do it just then and nothing changed: send the call again.
 
 <a id="pii-protection-remove"></a>
 
@@ -213,7 +216,7 @@ Removes a rule from the call's workspace. Runs that start after it hide personal
 | `guid is required.` | No `guid` was sent |
 | `Rule not found in this workspace.` | The guid is not a rule of the call's workspace, or it was already removed |
 
-The refusals for people and API keys that can't change rules are those of `/PiiProtection/Set`.
+The refusals for people and API keys that can't change rules, and for too many changes in an hour, are those of `/PiiProtection/Set`.
 
 ## Code Examples
 

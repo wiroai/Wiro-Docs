@@ -385,6 +385,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `target is required for this scope.` | No `target` for a `member`, `project`, `surface` or `agent` rule |
 | `A surface is one of web, api, mcp, llm-gateway, extension, apps, agent, studio, workflow-agent, workflow.` | A `surface` rule with another `target` |
 | `target must be a project id.` | A `project` rule whose `target` is not a project id |
+| `target is too long.` | A `target` of more than 200 characters |
 | `keepseconds is how long a run's content is kept after the run ends, in whole seconds: 0 deletes it right away, 315360000 (10 years) is the most.` | `keepseconds` is missing, not a whole number, below `0` or above `315360000` |
 | `earlier must be true or false.` | Another `earlier` |
 | `You are not a member of this team.` | With a Bearer token, `x-team-guid` names a team you are not a member of, and whose organization you don't own |
@@ -394,8 +395,10 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` rule for an agent of another workspace |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `The rule is saved, but it could not be applied to earlier runs. Save it again.` | The rule counts from now on. Send the same call again to finish the change for runs that have already ended |
 
-A change with an API key is also refused, with a message to try again later, when API keys have changed this workspace's spend limits and rules 60 times in the last hour.
+Every error comes with `result: false` and code `0`, and with HTTP `200` unless its row says otherwise. A message that ends in `Try again in a moment.`, such as `The rule could not be saved. Try again in a moment.`, means that Wiro could not do it just then and nothing changed: send the call again.
 
 <a id="data-retention-preview"></a>
 
@@ -473,8 +476,8 @@ Removes a rule from the call's workspace. The content of runs that were still wa
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /DataRetention/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
-
-A removal with an API key counts toward the same 60 changes in any hour as `/DataRetention/Set`.
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `The rule is removed, but it could not be taken off the runs that still wait for their time. Set the rule again and remove it once more.` | The rule is gone, but runs that ended under it may still lose their content at the time it set |
 
 ## Code Examples
 
