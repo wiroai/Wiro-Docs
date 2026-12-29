@@ -17687,7 +17687,7 @@ import type {
 </tr>
 <tr>
   <td><code>erasetime</code></td>
-  <td>When a rule deleted the run's content, in Unix seconds. <code>null</code> while the content is still there.</td>
+  <td>When a rule deleted the run's content, in Unix seconds: <code>contents</code> is then <code>null</code> and no step has <code>outputs</code>. <code>null</code> while the content is still there.</td>
 </tr>
 <tr>
 <td><code>failedNodeCount</code>, <code>abortedNodeCount</code>, <code>cancelledNodeCount</code></td>
@@ -17829,7 +17829,7 @@ import type {
 </table>
 </div>
 </div>
-<p>The response's <code>workflowrunnode</code> has the step's RunDetail fields plus <code>taskDetail</code>: the <code>parameters</code> the model received, its <code>debugoutput</code>, <code>taskStatus</code>, and <code>modelslugowner</code> and <code>modelslugproject</code>. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers <code>You don't have any permission for this action.</code> So does a step of another project's run, for a Run Access key.</p>
+<p>The response's <code>workflowrunnode</code> has the step's RunDetail fields plus <code>taskDetail</code>: the <code>parameters</code> the model received, its <code>debugoutput</code>, <code>taskStatus</code>, and <code>modelslugowner</code> and <code>modelslugproject</code>. <code>workflowrunnode</code> also has the run's <code>keepseconds</code> and <code>erasetime</code>: once the run's content is deleted, <code>parameters</code> is <code>{}</code>, <code>debugoutput</code> is <code>""</code> and the step has no <code>outputs</code>. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers <code>You don't have any permission for this action.</code> So does a step of another project's run, for a Run Access key.</p>
 <h2 id="post-workflowrunhistory"><strong>POST</strong> /Workflow/RunHistory</h2>
 <p>Lists runs, newest first. A personal key lists your own runs; a team key lists the runs of every member of the team. Runs started on wiro.ai are included. A Run Access key lists only the runs its own project started (see <a href="/docs/projects#key-access-project-scope">Key Access</a>).</p>
 <div class="docs-param-table">
@@ -18066,6 +18066,11 @@ import type {
 <td><code>Only a failed or stopped run can be resumed</code></td>
 <td>0</td>
 <td>RunResume on a run that is running or completed.</td>
+</tr>
+<tr>
+<td><code>The content of this run was deleted by a Data Retention rule, so it cannot be run again.</code></td>
+<td>0</td>
+<td>RunResume on a run whose content is deleted (see <code>erasetime</code> on RunDetail).</td>
 </tr>
 </tbody>
 </table>
@@ -19311,6 +19316,10 @@ import type {
 <td><code>elapsedseconds</code></td>
 <td>How long the run took.</td>
 </tr>
+<tr>
+<td><code>keepseconds</code>, <code>erasetime</code></td>
+<td>How long the run's content is kept, and when it was deleted, under a <a href="/docs/data-retention#data-retention-fields">Data Retention</a> rule; both <code>null</code> without one.</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -19348,7 +19357,9 @@ import type {
       &quot;createtime&quot;: &quot;1761902420&quot;,
       &quot;starttime&quot;: &quot;1761902421&quot;,
       &quot;endtime&quot;: &quot;1761902452&quot;,
-      &quot;elapsedseconds&quot;: &quot;31.0000&quot;
+      &quot;elapsedseconds&quot;: &quot;31.0000&quot;,
+      &quot;keepseconds&quot;: null,
+      &quot;erasetime&quot;: null
     }
   ]
 }

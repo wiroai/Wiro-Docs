@@ -412,7 +412,7 @@ The response has `workflowrun` and `workflowrunnodes`. Runs are private: the per
 | `startedAt` | Start time in milliseconds. `resumedAt` is added when the run was resumed. |
 | `elapsedseconds` | Running time, summed over resumes. |
 | `keepseconds` | How long the run's content is kept after the run ends, in seconds, when a [Data Retention](/docs/data-retention) rule covers it. `null` when no rule does. |
-| `erasetime` | When a rule deleted the run's content, in Unix seconds. `null` while the content is still there. |
+| `erasetime` | When a rule deleted the run's content, in Unix seconds: `contents` is then `null` and no step has `outputs`. `null` while the content is still there. |
 | `failedNodeCount`, `abortedNodeCount`, `cancelledNodeCount` | Step counts. |
 
 | `workflowrunnodes` field | Description |
@@ -504,7 +504,7 @@ Shows what one model step received and returned, to debug a failed step.
 |-----------|------|----------|-------------|
 | `tasktoken` | string | Yes | The step's `tasktoken` from RunDetail. |
 
-The response's `workflowrunnode` has the step's RunDetail fields plus `taskDetail`: the `parameters` the model received, its `debugoutput`, `taskStatus`, and `modelslugowner` and `modelslugproject`. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers `You don't have any permission for this action.` So does a step of another project's run, for a Run Access key.
+The response's `workflowrunnode` has the step's RunDetail fields plus `taskDetail`: the `parameters` the model received, its `debugoutput`, `taskStatus`, and `modelslugowner` and `modelslugproject`. `workflowrunnode` also has the run's `keepseconds` and `erasetime`: once the run's content is deleted, `parameters` is `{}`, `debugoutput` is `""` and the step has no `outputs`. Utility steps have no task to read. When the workflow's steps are hidden from you, it answers `You don't have any permission for this action.` So does a step of another project's run, for a Run Access key.
 
 ## **POST** /Workflow/RunHistory
 
@@ -575,6 +575,7 @@ Business errors come back with HTTP 200, `result: false` and an `errors` array, 
 | `Only people who can edit this workflow can stop a run at a step` | 0 | `breakpointNodeId` from someone who cannot edit the workflow. |
 | `There is no workflow run yet.` | 0 | An unknown run token. |
 | `Only a failed or stopped run can be resumed` | 0 | RunResume on a run that is running or completed. |
+| `The content of this run was deleted by a Data Retention rule, so it cannot be run again.` | 0 | RunResume on a run whose content is deleted (see `erasetime` on RunDetail). |
 
 Authentication errors are listed in the [Error Reference](/docs/error-reference).
 
