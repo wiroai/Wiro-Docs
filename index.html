@@ -12051,7 +12051,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li>Training runs and the models you trained</li>
                       <li>What you published</li>
                     </ul>
-                    <p>A file you used in a run goes from Uploaded Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back.</p>
+                    <p>A file you used in a run goes from Uploaded Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back. For a while, a technical log can still hold words of runs and messages from before you added the rule.</p>
 
                     <h3 id="data-retention-when">When It Happens</h3>
                     <p>The time counts from the end of the run:</p>
@@ -12198,7 +12198,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       <li><strong>When</strong>: a message goes once it is older than the rule says, 1 day after it was sent at the earliest. An agent answers from what was said before, so without that day it would lose track in the middle of a chat. What is past its time goes within minutes, and in a chat you still use within about an hour.</li>
                       <li><strong>What goes with it</strong>: everything before it in the chat, the answers, the runs the agent started for it, the files in it and the values that <a href="/docs/pii-protection">PII Protection</a> hid in it. When no message is left, the chat leaves your list with its name.</li>
                       <li><strong>What the agent forgets</strong>: its own copy of the chat goes too, with the lines of its <a href="/docs/agent-logs">activity log</a> about it. An agent that is stopped forgets them once it runs again. In a long chat it can keep a short summary of its own, which goes once that is past its time too.</li>
-                      <li><strong>What stays</strong>: your newer messages, the agent's memory and the files in its own <a href="/docs/agent-overview#disk-space">workspace</a>. To have an agent forget something it saved in its memory, tell it so. For a while, a technical log can still hold the first words of messages that no rule covered when they were sent.</li>
+                      <li><strong>What stays</strong>: your newer messages, the agent's memory and the files in its own <a href="/docs/agent-overview#disk-space">workspace</a>. To have an agent forget something it saved in its memory, tell it so.</li>
                     </ul>
                     <p>A chat you delete yourself goes from the agent the same way, with or without a rule.</p>
 
