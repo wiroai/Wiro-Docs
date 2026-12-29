@@ -55,7 +55,6 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | **Model API Reference** | | |
 | Models | `/docs/models` | [models.md](./markdown/models.md) |
 | Run a Model | `/docs/run-a-model` | [run-a-model.md](./markdown/run-a-model.md) |
-| PII Protection | `/docs/pii-protection` | [pii-protection.md](./markdown/pii-protection.md) |
 | Direct LLM Gateway | `/docs/completions-api` | [completions-api.md](./markdown/completions-api.md) |
 | Model Parameters | `/docs/model-parameters` | [model-parameters.md](./markdown/model-parameters.md) |
 | Tasks | `/docs/tasks` | [tasks.md](./markdown/tasks.md) |
@@ -70,7 +69,6 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | Concurrency Limits | `/docs/concurrency-limits` | [concurrency-limits.md](./markdown/concurrency-limits.md) |
 | Spend Limits | `/docs/spend-limits` | [spend-limits.md](./markdown/spend-limits.md) |
 | Model Access | `/docs/model-access` | [model-access.md](./markdown/model-access.md) |
-| Data Retention | `/docs/data-retention` | [data-retention.md](./markdown/data-retention.md) |
 | Error Reference | `/docs/error-reference` | [error-reference.md](./markdown/error-reference.md) |
 | FAQ | `/docs/faq` | [faq.md](./markdown/faq.md) |
 | **Workflow & Studio API Reference** | | |
@@ -90,6 +88,9 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | Agent Transactions | `/docs/agent-transactions` | [agent-transactions.md](./markdown/agent-transactions.md) |
 | Agent Logs | `/docs/agent-logs` | [agent-logs.md](./markdown/agent-logs.md) |
 | Agent Use Cases | `/docs/agent-use-cases` | [agent-use-cases.md](./markdown/agent-use-cases.md) |
+| **Data & Privacy** | | |
+| Data Retention | `/docs/data-retention` | [data-retention.md](./markdown/data-retention.md) |
+| PII Protection | `/docs/pii-protection` | [pii-protection.md](./markdown/pii-protection.md) |
 | **Organizations & Teams** | | |
 | Overview | `/docs/organizations-overview` | [organizations-overview.md](./markdown/organizations-overview.md) |
 | Managing Teams | `/docs/organizations-managing-teams` | [organizations-managing-teams.md](./markdown/organizations-managing-teams.md) |
