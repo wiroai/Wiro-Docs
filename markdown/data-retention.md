@@ -44,7 +44,7 @@ The time counts from the end of the run:
 | A run with a [`callbackUrl`](/docs/model-parameters#callback-url) | Not before Wiro has sent the webhook |
 | A file you uploaded | With the last run that used it, and at the earliest 15 minutes after that run ended, so that you can use one upload in several runs in a row |
 | The steps of a [workflow](/docs/workflows) run, and the runs of one comparison on wiro.ai | All together. The time counts from the end of the whole workflow run, or of the comparison's last run, so a later step can still read what an earlier step made |
-| An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools) | Not before the turn that answers them, for an hour at most, so that your tools have time to finish |
+| An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools), and the turns before it in the conversation | Not before the turn that answers the tool calls, for an hour at most, so that your tools have time to finish |
 | The runs of your agents, of [Studio](/docs/studio) and of the [Workflow Agent](/docs/workflow-agent) | After at least 3 days, so that they can finish their work. A shorter rule counts as 3 days there |
 | A file you gave an agent, Studio or the [Workflow Agent](/docs/workflow-agent), or a file an agent made | After at least 3 days too, counted from the last time it was used: the message it came with, or the last run that used it |
 
@@ -107,9 +107,9 @@ Some rules cover more than runs:
 | What | Covered by a rule for | Kept for at least |
 |------|-----------------------|-------------------|
 | Your agents' conversations and their [activity logs](/docs/agent-logs) | The whole account or team, the `agent` surface or one agent | 30 days |
-| What Wiro Enterprise keeps for a team: copies of its members' chats, its log, its requests and its group chats | The whole team or the `apps` surface | 7 days |
+| What Wiro's own apps keep for a team: copies of its members' chats, the apps' log, requests and group chats | The whole team or the `apps` surface | 7 days |
 
-A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
+A shorter rule counts as 30 or 7 days there. These records go by their own age: what is older than the rule's time is deleted within a day, with or without `earlier`. [`/DataRetention/Preview`](#data-retention-preview) counts what would go. An activity log goes after 180 days in any case, as it does without a rule. A rule doesn't delete an agent's memory, the files in its own [workspace](/docs/agent-overview#disk-space) or the [who-did-what rows](/docs/agent-logs#who-did-what-rows) of its activity log. The values that [PII Protection](/docs/pii-protection) hid in an agent's Telegram, Slack and Discord chats stay until the agent is deleted.
 
 The messages you send [Studio](/docs/studio#post-studiomessagedeletesession) and the [Workflow Agent](/docs/workflow-agent#post-studioworkflowmessagedeletesession) stay until you delete them.
 
@@ -159,7 +159,7 @@ All of these give you links to the files a run made, not the files. Download a f
 | `keepseconds` | `number \| null` | How long this run's content is kept after the run ends, in seconds. `null` when no rule covers the run. It says what really happens: an agent's run under a rule of 5 minutes shows `259200`, which is 3 days |
 | `erasetime` | `number \| null` | When the content was deleted, in Unix seconds. `null` while the content is still there |
 
-A [workflow run](/docs/workflows#post-workflowrundetail) has the same two fields.
+A [workflow run](/docs/workflows#post-workflowrundetail), each of [its steps](/docs/workflows#post-workflowrunnodedetail) and the tasks of [`/Studio/Tasks`](/docs/studio#post-studiotasks) have the same two fields.
 
 After the content is deleted, `parameters` is `{}`, `debugoutput` is `""` and `outputs` is `[]`. The rest of the run stays, and `/Task/Detail` answers for example:
 
@@ -205,7 +205,7 @@ Each turn of a conversation is a run with its own time: under a rule of 5 minute
 | `previous_response_id` on [`/v1/responses`](/docs/completions-api#gateway-responses) of the LLM gateway | The request is refused with `response_not_found`. `GET /v1/responses/{response_id}` answers the same for a deleted response |
 | `messages` on [`/v1/chat/completions`](/docs/completions-api#gateway-chat) and [`/v1/messages`](/docs/completions-api#gateway-anthropic) of the LLM gateway | Nothing changes: every request carries the whole conversation itself. A `session_id` there doesn't bring deleted turns back |
 
-A turn that ended with tool calls waits for the turn that answers them, for an hour at most, so a tool-call round trip works under a short rule too.
+A turn that ended with tool calls waits for the turn that answers them, for an hour at most, and the turns before it wait with it, so a tool-call round trip works under a short rule too.
 
 On `/v1/responses`, a response never stays longer than the response it continues, so a conversation there ends when its first response is deleted. With a time of `0`, right away, a response is not stored at all: it says `store: false`, also when the request asked for `store: true`.
 
@@ -404,7 +404,7 @@ Every error comes with `result: false` and code `0`, and with HTTP `200` unless 
 
 ## **POST** /DataRetention/Preview
 
-Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`, `target` and `keepseconds` and checks them the same way, so only the people who can change rules can call it. Use it to see the rule the change would replace and how many of your earlier runs it could also cover.
+Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`, `target` and `keepseconds` and checks them the same way, so only the people who can change rules can call it. Use it to see the rule the change would replace, how many of your earlier runs it could also cover, and how many messages and other [records](#data-retention-records) it would delete.
 
 ### Example
 
@@ -437,6 +437,12 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
   "earlier": {
     "runs": 1284,
     "capped": false
+  },
+  "records": {
+    "agentmessages": 0,
+    "agentchats": 0,
+    "teamactivity": 0,
+    "capped": false
   }
 }
 ```
@@ -446,6 +452,9 @@ Shows what `/DataRetention/Set` would do, and changes nothing. It takes `scope`,
 | `replaces` | The current rule with the same `scope` and `target`, shaped like a row of `/DataRetention/List`, or `null` when there is none |
 | `earlier.runs` | How many runs the rule covers that have ended and still have their content. With `earlier: true`, `/DataRetention/Set` uses the rule for these runs too |
 | `earlier.capped` | `true` when there are more such runs than `earlier.runs`: Wiro stops counting at that number. `earlier: true` covers all of them |
+| `records.agentmessages`, `records.agentchats` | How many messages of your agents, and in how many chats, the change would delete because they are already older than the rule keeps them. They go within a day after you save the rule, with or without `earlier`. A chat that has newer messages too stays, with those. What the rules you have now delete anyway is not counted, and neither are the days of an activity log. `0` for a rule that doesn't cover agents' conversations, like the one in this example |
+| `records.teamactivity` | The same for what Wiro's own apps keep for a team: its chats, messages, log lines and requests, counted together. `0` in a personal account |
+| `records.capped` | `true` when there can be more than these numbers: Wiro stops counting at 10,000 of a kind, or when counting takes too long |
 
 The errors are those of `/DataRetention/Set`, except that Preview does not count toward the hourly cap on changes made with API keys.
 
