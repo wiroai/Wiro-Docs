@@ -41,7 +41,7 @@ You can also create organizations from the [Dashboard](https://wiro.ai/panel/org
 
 ## **POST** /Team/Create
 
-Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs is kept, [Data Retention](/docs/data-retention) rules.
+Creates a team inside an organization. Only the organization owner can create teams. The team is created with its own wallet (starting at $0.00) and the caller is automatically added as an admin. To choose which models the team can run, add [Model Access](/docs/model-access) rules, and to choose how long the content of its runs and chats is kept, [Data Retention](/docs/data-retention) rules.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
