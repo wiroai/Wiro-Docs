@@ -50,21 +50,19 @@ Other members can see the team's rules but can't change them.
 
 ## **POST** /Team/Update
 
-Updates a team: its name and description, how long its agents' records are kept, and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set), [`/ModelAccess/Set`](/docs/model-access#model-access-set), [`/DataRetention/Set`](/docs/data-retention#data-retention-set) and [`/PiiProtection/Set`](/docs/pii-protection#pii-protection-set).
+Updates a team: its name, its description and its [client and project codes](/docs/spend-limits#codes). Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP `401`. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with [`/SpendLimit/Set`](/docs/spend-limits#spend-limit-set), [`/ModelAccess/Set`](/docs/model-access#model-access-set), [`/DataRetention/Set`](/docs/data-retention#data-retention-set) and [`/PiiProtection/Set`](/docs/pii-protection#pii-protection-set).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `teamguid` | string | Yes | Team guid |
 | `name` | string | No | New team name |
 | `description` | string | No | Team description |
-| `agentrecorddays` | number\|null | No | [Keep Records](/docs/agent-overview#keep-records) for all of the team's agents: after how many days their chats and activity logs are deleted, for good. A whole number from 30 to 3650; `null` removes the number. [`/UserAgent/OlderRecords`](/docs/agent-overview#post-useragentolderrecords) counts what a number would delete now |
 | `codes` | object\|null | No | The team's [client and project codes](/docs/spend-limits#codes): `{ "list": [{ "id", "name" }], "required" }`. It replaces the whole list, and `null` empties it. An `id` is what a call names: 1 to 40 letters, digits, dots, hyphens and underscores, starting with a letter or a digit. A `name` has at most 80 characters; a code sent without one gets its `id` as its name. Up to 500 codes. With `required: true`, people choose a code for each piece of work they start in the dashboard |
 
 ```json
 // Request
 {
   "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
-  "agentrecorddays": 90,
   "codes": {
     "list": [
       { "id": "ACME-2026", "name": "Acme website" },
@@ -75,11 +73,10 @@ Updates a team: its name and description, how long its agents' records are kept,
 }
 ```
 
-The answer's `team` holds the team as it now is, with `agentrecorddays` and, as `settings.codes`, its codes. `/Team/List` returns both too.
+The answer's `team` holds the team as it now is, with its codes as `settings.codes`. `/Team/List` returns them too.
 
 | Error | When |
 |-------|------|
-| `agentrecorddays must be null or a whole number of days from 30 to 3650` | `agentrecorddays` is anything else |
 | `codes.list can have at most 500 codes` | The list is longer |
 | `codes.list needs an id of letters, digits, dots and hyphens for every code` | An `id` is missing or has another character |
 | `codes.list names ACME-2026 twice` | Two ids are the same, or differ only in capitals |

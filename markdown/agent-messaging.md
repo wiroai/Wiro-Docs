@@ -434,7 +434,7 @@ Two tool blocks from a `timeline[]`:
 
 ## **POST** /UserAgent/Message/History
 
-Retrieves conversation history for a specific agent and session. Messages are returned **newest-first** with cursor-based pagination. Messages older than the agent's [Keep Records](/docs/agent-overview#keep-records) number are deleted, so they no longer come back here.
+Retrieves conversation history for a specific agent and session. Messages are returned **newest-first** with cursor-based pagination. Messages that a [Data Retention rule](/docs/agent-overview#how-long-chats-are-kept) has deleted no longer come back here.
 
 At `"ai"`, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At `"client"` and `"live"` Wiro keeps no value, so you read the placeholders and your client fills them in.
 
