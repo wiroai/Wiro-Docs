@@ -429,6 +429,7 @@ Lists the model runs Studio started for you in the key's workspace, newest first
 | `socketaccesstoken` | While the run is active, a token for the task [WebSocket](/docs/websocket); empty once it finished. |
 | `createtime`, `starttime`, `endtime` | Unix seconds. |
 | `elapsedseconds` | How long the run took. |
+| `keepseconds`, `erasetime` | How long the run's content is kept, and when it was deleted, under a [Data Retention](/docs/data-retention#data-retention-fields) rule; both `null` without one. |
 
 ### Response
 
@@ -465,7 +466,9 @@ Lists the model runs Studio started for you in the key's workspace, newest first
       "createtime": "1761902420",
       "starttime": "1761902421",
       "endtime": "1761902452",
-      "elapsedseconds": "31.0000"
+      "elapsedseconds": "31.0000",
+      "keepseconds": null,
+      "erasetime": null
     }
   ]
 }
