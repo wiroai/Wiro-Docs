@@ -113,7 +113,7 @@ A rule for a member or an API key covers each chat they write in, up to their la
 - **When**: a message goes once it is older than the rule says, 1 day after it was sent at the earliest. An agent answers from what was said before, so without that day it would lose track in the middle of a chat. What is past its time goes within minutes, and in a chat you still use within about an hour.
 - **What goes with it**: everything before it in the chat, the answers, the runs the agent started for it, the files in it and the values that [PII Protection](/docs/pii-protection) hid in it. When no message is left, the chat leaves your list with its name.
 - **What the agent forgets**: its own copy of the chat goes too, with the lines of its [activity log](/docs/agent-logs) about it. An agent that is stopped forgets them once it runs again. In a long chat it can keep a short summary of its own, which goes once that is past its time too.
-- **What stays**: your newer messages, the agent's memory and the files in its own [workspace](/docs/agent-overview#disk-space). To have an agent forget something it saved in its memory, tell it so.
+- **What stays**: your newer messages, the agent's memory and the files in its own [workspace](/docs/agent-overview#disk-space). To have an agent forget something it saved in its memory, tell it so. For a while, a technical log can still hold the first words of messages that no rule covered when they were sent.
 
 A chat you delete yourself goes from the agent the same way, with or without a rule.
 
