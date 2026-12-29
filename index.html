@@ -12142,6 +12142,7 @@ curl -X POST "https://api.wiro.ai/v1/File/FolderCreate" \
                       </div>
                     </div>
                     <p>A <code>project</code> rule covers everything its key starts, its saved-workflow runs included, while a <code>surface</code> rule does not follow the key: the key's saved-workflow runs count as the <code>workflow</code> surface, not the <code>api</code> surface.</p>
+                    <p>When an API key's project or an agent moves to another workspace, its own rule is turned off, and from then on the rules of the new workspace apply. Give it a new rule there if it needs one.</p>
 
                     <h3 id="data-retention-shortest">When Several Rules Apply</h3>
                     <p>A run can meet several rules of its wallet: the whole account's, the member's in a team, the API key's, the surface's and the agent's. Every rule that applies counts, and the shortest time wins:</p>
@@ -46468,7 +46469,7 @@ Organization (created by you)
                             </tr>
                             <tr>
                               <td><code>failed</code></td>
-                              <td>The project isn't in the new workspace and could not be disconnected: the agent still runs its models with it, on that workspace's wallet. <code>notes</code> holds <code>The agent still runs its models with a project of another workspace, so that workspace's spend limits and Model Access rules still apply to it. Check the agent's Wiro project: it should be a project of its new workspace.</code></td>
+                              <td>The project isn't in the new workspace and could not be disconnected: the agent still runs its models with it, on that workspace's wallet. <code>notes</code> holds <code>The agent still runs its models with a project of another workspace, so that workspace's spend limits, Model Access rules and Data Retention rules still apply to it. Check the agent's Wiro project: it should be a project of its new workspace.</code></td>
                             </tr>
                           </tbody>
                         </table>

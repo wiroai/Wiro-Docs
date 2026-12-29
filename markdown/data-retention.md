@@ -66,6 +66,8 @@ Each rule covers one scope, the same scopes as [Model Access](/docs/model-access
 
 A `project` rule covers everything its key starts, its saved-workflow runs included, while a `surface` rule does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface.
 
+When an API key's project or an agent moves to another workspace, its own rule is turned off, and from then on the rules of the new workspace apply. Give it a new rule there if it needs one.
+
 <a id="data-retention-shortest"></a>
 
 ### When Several Rules Apply

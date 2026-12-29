@@ -303,7 +303,7 @@ The answer's `wiroproject` says what happened to the agent's Wiro project, the p
 | `none` | The agent has no Wiro project, or its key belongs to no project any more. |
 | `kept` | The project is in the new workspace, so the agent keeps it. |
 | `cleared` | The project isn't in the new workspace, so the agent was disconnected from it, and its `wiro` connection was deleted. `notes` holds `The agent's Wiro project belongs to another workspace, so the agent was disconnected from it. Pick a project of its new workspace so the agent can run models again.` |
-| `failed` | The project isn't in the new workspace and could not be disconnected: the agent still runs its models with it, on that workspace's wallet. `notes` holds `The agent still runs its models with a project of another workspace, so that workspace's spend limits and Model Access rules still apply to it. Check the agent's Wiro project: it should be a project of its new workspace.` |
+| `failed` | The project isn't in the new workspace and could not be disconnected: the agent still runs its models with it, on that workspace's wallet. `notes` holds `The agent still runs its models with a project of another workspace, so that workspace's spend limits, Model Access rules and Data Retention rules still apply to it. Check the agent's Wiro project: it should be a project of its new workspace.` |
 
 ## **POST** /Team/TransferProject
 
