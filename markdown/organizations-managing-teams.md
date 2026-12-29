@@ -290,7 +290,7 @@ When an agent is transferred:
 
 - The agent's `teamguid` is updated
 - Active subscriptions move with the agent, and its plan and its AI usage past the plan are paid from the wallet of its new workspace
-- Its chat history moves with it. From then on its chats and activity log follow the [Keep Records](/docs/agent-overview#keep-records) number of the new workspace, which is the team's or, outside a team, the agent's own. When that deletes its older ones, `notes` says after how many days
+- Its chat history moves with it. From then on its chats and activity log follow the [Data Retention](/docs/agent-overview#how-long-chats-are-kept) rules of the new workspace, and a rule of its own is turned off. `notes` says so, and after how many days its older ones go when the new workspace deletes them sooner
 - The agent is restarted with the new context
 - Future billing is charged to the new workspace's wallet
 - When the agent's Wiro project isn't in the new workspace, the agent is disconnected from it, and its [Wiro AI Models (`wiro`)](/docs/agent-connectors#moving-the-agent-to-another-workspace) connector is disconnected too (see `wiroproject` below)

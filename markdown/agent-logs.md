@@ -6,7 +6,7 @@ Per-instance activity feed (tool calls, Scheduled Task runs, message exchanges, 
 
 Every Wiro agent appends one structured `ActivityEvent` JSON line per tool call, LLM turn boundary, scheduled task run and billed turn, plus each message that arrives on a connected Telegram, Slack or Discord channel. Secrets (matched by field name and by high-entropy value), internal tool-call IDs and API credentials are redacted before an event is written, so what shows up in `Logs` is safe to show end users.
 
-A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when [Keep Records](/docs/agent-overview#keep-records) is set to fewer days.
+A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when a [Data Retention rule](/docs/agent-overview#how-long-chats-are-kept) keeps them for fewer days.
 
 The feed also lists what people and API keys did to the agent: starts and stops, renames, skill, connector and billing changes, connections, Screen views and Take Control sessions, browser resets, and deleted log days, each with who did it. These [who-did-what rows](#who-did-what-rows) don't depend on the agent running.
 
@@ -136,7 +136,7 @@ A title names what changed as the agent's page does: a Skill by its title, a set
 | `AGENT_RUNNING` | `Agent running: started in 32 seconds` (written by Wiro once a start has the agent running, whatever started it: the first start after a deploy, a restart to load a change or a `Start`; `summary.seconds` is how long the start took, and without it the title reads `Agent running`) |
 | `AGENT_RENAMED` | `Agent renamed from "Inbox Bot" to "Inbox Watcher"` |
 | `AGENT_UPDATED` | `Agent details updated: description, cover` |
-| `AGENT_SETTINGS_UPDATED` | `Agent settings updated: Time Zone (Europe/Istanbul)`, `Agent settings updated: Screen (off)`, `Agent settings updated: Allowed Sites (only 3 sites)`, `Agent settings updated: Keep Records (90 days)` |
+| `AGENT_SETTINGS_UPDATED` | `Agent settings updated: Time Zone (Europe/Istanbul)`, `Agent settings updated: Screen (off)`, `Agent settings updated: Allowed Sites (only 3 sites)` |
 | `AGENT_TRANSFERRED` | `Agent moved to a team workspace`, `Agent moved to the personal workspace`; the system's rows when the agent's team or organization is deleted read `Agent moved to the personal workspace: its team was deleted` and `Agent moved to the personal workspace: its organization was deleted` |
 | `AGENT_INSTRUCTION_ADDED`, `AGENT_INSTRUCTION_UPDATED`, `AGENT_INSTRUCTION_RENAMED`, `AGENT_INSTRUCTION_DELETED`, `AGENT_INSTRUCTION_REVERTED` | `Custom skill added: Brand voice for social posts`, `Scheduled task updated: Weekly inbox health check (text, schedule 0 9 * * 1)`, `Custom skill renamed: Brand Voice to House Style`, `Scheduled task deleted: Weekly inbox health check`, `Custom skill reverted to its preset: Brand voice for social posts` |
 | `AGENT_SKILLS_UPDATED` | `Skills updated: Diagrams on, Weather off` |
@@ -350,7 +350,7 @@ Returns the dates that have activity for this agent: days with a log file and da
 }
 ```
 
-Each entry exposes `date` (`YYYY-MM-DD`, sorted newest-first), `sizeBytes` (raw byte size on disk; compressed size when `compressed: true`), and `compressed` (`true` once the day's log has been compressed to `<date>.jsonl.gz`; `false` for the active day's plain `.jsonl`). `sizeBytes` is `0` on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via `LogsFile` returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when [Keep Records](/docs/agent-overview#keep-records) is set to fewer; older dates are removed and won't appear here.
+Each entry exposes `date` (`YYYY-MM-DD`, sorted newest-first), `sizeBytes` (raw byte size on disk; compressed size when `compressed: true`), and `compressed` (`true` once the day's log has been compressed to `<date>.jsonl.gz`; `false` for the active day's plain `.jsonl`). `sizeBytes` is `0` on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via `LogsFile` returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when a [Data Retention rule](/docs/agent-overview#how-long-chats-are-kept) deletes them sooner; older dates are removed and won't appear here.
 
 **Reading a stopped agent.** When the agent isn't running, or its host doesn't answer, and it has who-did-what days, `LogsList` still answers `result: true` with those days and two more fields:
 
@@ -614,7 +614,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/LogsDelete" \
 | Day 7-180 | File is gzipped (`YYYY-MM-DD.jsonl.gz`). Reads are transparently decompressed; size in `LogsList` reports the on-disk compressed bytes. |
 | Day 181+ | File is deleted by the agent's daily maintenance. `LogsList` no longer surfaces the date. |
 
-When [Keep Records](/docs/agent-overview#keep-records) is set to fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever Keep Records says.
+When a [Data Retention rule](/docs/agent-overview#how-long-chats-are-kept) keeps the log for fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever the rule says.
 
 > **Persistence is per-agent.** If Wiro re-allocates the agent's runtime (rare; happens during platform maintenance), the activity history starts fresh from that point. For long-term audit trails, schedule a daily `LogsFile` download to your own storage.
 

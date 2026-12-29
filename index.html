@@ -19853,7 +19853,7 @@ import type {
 <p>These reach a running agent live when they change something: the connector calls <code>ConnectorConnect</code>, <code>ConnectorSetAccounts</code>, <code>ConnectorDisconnect</code> and <code>ConnectorSetPermissions</code>, and a connector's sign-in when it comes back (see <a href="/docs/agent-connectors#live-changes-and-restarts">Agent Connectors</a>), <code>SkillsApply</code> and <code>SkillToggle</code> (except for the Skills <code>util-voice-receptionist</code>, <code>util-twilio-channel</code>, <code>util-web-channel</code> and <code>util-newsletter-compose</code>), <code>CustomSkillUpsert</code> (a new custom skill or scheduled task, its text, description, <code>interval</code> or <code>enabled</code> state, <code>cs-approval-policy</code> included), <code>CustomSkillRename</code>, <code>CustomSkillDelete</code>, <code>CustomSkillRevert</code>, <code>Update</code> with a changed <code>title</code>, <code>UpdateSettings</code> with a changed <a href="#allowed-sites">Allowed Sites</a> rule, and a setup card applied from chat that makes one of these changes (see <a href="/docs/agent-messaging#setup-from-chat">Setup From Chat</a>).</p>
 <p>These restart a starting or running agent when they change something: <code>CredentialUpsert</code>, <code>CredentialFileUpload</code>, <code>CredentialProjectBind</code> (when the project changes), <code>UpdateSettings</code> (a new time zone, Chat Mode, model, slash-command list or Wiro API path list, or turning <code>chatsetup</code> on or off), <code>Update</code> with a body that names no field, which is how you ask for a restart, turning one of the four Skills above on or off, and a setup card that sets the time zone. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> restarts a starting or running agent every time: the browser is reset as the agent starts again.</p>
 <p>The answer says which happened: <code>live: true</code> (<code>restart: "live"</code> on the connector calls) when the running agent got the change with no restart, and <code>restarting: true</code> (<code>restart: "scheduled"</code>) when it restarts. A live change that can't be applied in full restarts the agent instead, by itself. A change saved while the agent is still stopping or queued for a restart loads with that restart. One saved while it is starting reaches it once it runs: live, with no second restart, or with one more restart when the change needs one; its answer reads <code>restarting: true</code>. The agent's activity log records each one: <code>AGENT_CHANGE_APPLIED</code> for a change it got with no restart, and <code>AGENT_CHANGE_RESTARTED</code> when it restarted to load one (see <a href="/docs/agent-logs#who-did-what-rows">Who-did-what rows</a>).</p>
-<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code>, <code>pii</code> or <code>records</code> change through <code>UpdateSettings</code>, and a description, categories or cover edit through <code>Update</code>.</p>
+<p>These never restart a running agent: a plan change, a renewal or a cancellation, moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code>, a <code>screen</code> or <code>pii</code> change through <code>UpdateSettings</code>, a changed <a href="#how-long-chats-are-kept">Data Retention rule</a>, and a description, categories or cover edit through <code>Update</code>.</p>
 <h2 id="screen-and-take-control">Screen and Take Control</h2>
 <p>Every agent has its own computer in the cloud: a 1920 x 1080 desktop that holds the agent's web browser, where its browser and desktop tools do their work. In the Wiro panel, the people who manage an agent can open its <strong>Screen</strong> beside the chat and watch that computer live while the agent works. The owner of a personal agent that has never been in a team, or whose browser was reset after it last left one, can also press <strong>Take Control</strong> and use the keyboard and mouse there, for example to sign in to a site for the agent or to finish a step by hand.</p>
 <p>The Screen opens in the Wiro panel at <a href="https://wiro.ai/panel/agents">wiro.ai/panel/agents</a> for people signed in there, and in your own product through the API: your backend asks for it with your project API key through <a href="#post-useragentrealtimescreeninfo"><code>ScreenInfo</code></a> and <a href="#post-useragentrealtimescreenstart"><code>ScreenStart</code></a>, and your page shows it, Take Control included (see <a href="#screen-in-your-own-app">Screen in Your Own App</a>). Chats in Telegram, Slack and Discord never show it. The <code>screen</code> setting on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a> and <a href="#post-useragentdetail"><code>Detail</code></a> turns it off or on for an agent, and the agent's <a href="#screen-in-the-activity-log">activity log</a> records who watched and who took control. <a href="#post-useragentresetbrowser"><code>ResetBrowser</code></a> signs the agent's browser out of every site, which is also how an agent that was in a team gets Take Control back (see <a href="#resetting-the-browser">Resetting the Browser</a>).</p>
@@ -20267,15 +20267,12 @@ import type {
 }
 </code></pre>
 <p>Read the rule back as <code>sites</code> on <a href="#post-useragentdetail"><code>Detail</code></a>. A change writes an <code>AGENT_SETTINGS_UPDATED</code> row, such as <code>Agent settings updated: Allowed Sites (only 3 sites)</code>, which gives the number of sites and never their names. Studio and the Workflow Agent open every site.</p>
-<h2 id="keep-records">Keep Records</h2>
-<p>Keep Records deletes an agent's chats and activity log once they are older than a number of days you choose, from 30 to 3650. No number is set by default, and then this setting deletes nothing.</p>
-<ul>
-<li><strong>A personal agent:</strong> its owner sets the number under <strong>Keep Records</strong> on the agent's <strong>Settings</strong> tab, or with <code>records</code> on <a href="#post-useragentupdatesettings"><code>UpdateSettings</code></a>.</li>
-<li><strong>A team's agents:</strong> a team admin or the organization owner sets one number for all of them, in <strong>Team Settings</strong> or with <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>. <code>records</code> is refused on a team's agent.</li>
-</ul>
-<p>What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts. The activity log goes back 180 days at most, whatever the number.</p>
-<p>Keep Records doesn't delete tasks and their results, usage, invoices, the agent's memory and files, or the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted.</p>
-<p><a href="#post-useragentolderrecords"><code>OlderRecords</code></a> counts what a number would delete now, so you can show it before you save. Saving a number never restarts the agent. An agent that moves into a team, or out of one, follows the number of its new workspace, and the answer of <a href="/docs/organizations-managing-teams#transferring-agents"><code>/Team/TransferAgent</code></a> says so in <code>notes</code> when its older records go because of the move. Read the number back as <code>records</code> on <a href="#post-useragentdetail"><code>Detail</code></a>.</p>
+<h2 id="how-long-chats-are-kept">How Long Chats Are Kept</h2>
+<p>An agent's chats stay until someone deletes them, and its activity log goes back 180 days. <a href="/docs/data-retention">Data Retention</a> rules can delete both sooner. Three rules count here: the one for the whole account or team, the one for the <code>agent</code> surface and the agent's own. The shortest time wins, and nothing goes before it is 30 days old: a shorter rule counts as 30 days here.</p>
+<p>What is older goes within a day, for good. Each message goes by its own age, and a chat goes once it has no message left. A chat in use keeps its newer messages, and the agent keeps its own short summary of the older ones. A stopped agent deletes its own copy after it next starts.</p>
+<p>Usage, invoices, the agent's memory, the files in its own <a href="#disk-space">workspace</a> and the <a href="/docs/agent-logs#who-did-what-rows">who-did-what rows</a> of its activity log stay. The values that PII Protection hid in Telegram, Slack and Discord chats stay until the agent is deleted. The agent's model runs and the files of its chats follow the same rules, but can go sooner, after 3 days at the earliest (see <a href="/docs/data-retention#data-retention-when">When It Happens</a>).</p>
+<p>The account's owner, or in a team an admin or the organization owner, sets the rules under <a href="https://wiro.ai/panel/controls/data-retention">Controls &gt; Data Retention</a> or with <a href="/docs/data-retention#data-retention-set"><code>/DataRetention/Set</code></a>. <a href="/docs/data-retention#data-retention-preview"><code>/DataRetention/Preview</code></a> counts the messages and chats a rule would delete, so you can show it before you save. A rule never restarts the agent.</p>
+<p>An agent that moves into a team, or out of one, follows the rules of its new workspace, and a rule of its own is turned off. The answer of <a href="/docs/organizations-managing-teams#transferring-agents"><code>/Team/TransferAgent</code></a> says so in <code>notes</code>, and also when its older records go because of the move. Read what counts for the agent now as <code>records</code> on <a href="#post-useragentdetail"><code>Detail</code></a>.</p>
 <h2 id="endpoints">Endpoints</h2>
 <h3 id="browse-the-catalog">Browse the Catalog</h3>
 <h4 id="post-agentlist"><strong>POST</strong> /Agent/List</h4>
@@ -21709,7 +21706,7 @@ for the channel contract.</p>
 <tr>
 <td><code>records</code></td>
 <td><code>object|null</code></td>
-<td>After how many days the agent's chats and activity log are deleted: <code>{ "days": 90, "source": "agent" }</code>. <code>days</code> is a whole number from 30 to 3650, or <code>null</code> when no number is set. <code>source</code> is <code>"team"</code> on a team's agent, where the team's number counts, and <code>"agent"</code> on any other. Write it with <a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a>, or for a team's agents with <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>. <code>null</code> when it could not be read. See <a href="#keep-records">Keep Records</a>.</td>
+<td>How long the agent's chats and activity log are kept under the <a href="/docs/data-retention#data-retention-records">Data Retention</a> rules of its workspace: <code>{ "days": 90, "rule": { "guid": "5d0f7c1e-93a2-4b6c-8f15-2e7a9c4b1d30", "scope": "account", "keepseconds": 7776000 } }</code>. <code>days</code> is at least 30. <code>rule</code> is the rule that decides, with <code>scope</code> <code>"account"</code>, <code>"surface"</code> or <code>"agent"</code>. Both are <code>null</code> when no rule covers the agent's chats, as on Studio and the Workflow Agent. It is read only here: <a href="/docs/data-retention#data-retention-set"><code>/DataRetention/Set</code></a> changes the rules. <code>null</code> when it could not be read. See <a href="#how-long-chats-are-kept">How Long Chats Are Kept</a>.</td>
 </tr>
 <tr>
 <td><code>disk</code></td>
@@ -22279,7 +22276,7 @@ for the channel contract.</p>
 <td><a href="#post-useragentcover"><code>POST /UserAgent/Cover</code></a></td>
 </tr>
 <tr>
-<td>Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat, Screen, Allowed Sites and Keep Records</td>
+<td>Per-agent settings: time zone, Chat Mode, models, slash commands, Wiro API paths, Setup From Chat, Screen and Allowed Sites</td>
 <td><a href="#post-useragentupdatesettings"><code>POST /UserAgent/UpdateSettings</code></a></td>
 </tr>
 <tr>
@@ -22287,8 +22284,8 @@ for the channel contract.</p>
 <td><a href="#post-useragentresetbrowser"><code>POST /UserAgent/ResetBrowser</code></a></td>
 </tr>
 <tr>
-<td>Count what a Keep Records number would delete</td>
-<td><a href="#post-useragentolderrecords"><code>POST /UserAgent/OlderRecords</code></a></td>
+<td>How long its chats and activity log are kept</td>
+<td><a href="/docs/data-retention#data-retention-set"><code>POST /DataRetention/Set</code></a></td>
 </tr>
 <tr>
 <td>View / download / delete activity logs</td>
@@ -22375,9 +22372,9 @@ for the channel contract.</p>
 <p><strong><code>restarting</code> and <code>live</code>.</strong> <code>restarting</code> is <code>true</code> when this call restarts the agent, <code>false</code> otherwise. With <code>true</code>, the row shows the transition mid-flight: <code>status: 1</code> (Stopping) with a fresh <code>stoppingat</code> timestamp, and Wiro re-queues the agent once it has stopped, so it comes back with what was saved. <code>live</code> is <code>true</code> when a running agent got the new <code>title</code> with no restart. A restart request that can't be carried out answers <code>Failed to restart user agent</code>; try again.</p>
 </blockquote>
 <h4 id="post-useragentupdatesettings"><strong>POST</strong> /UserAgent/UpdateSettings</h4>
-<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (the IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>), <code>sites</code> (<a href="#allowed-sites">Allowed Sites</a>: every site, only the listed ones, or all but the listed ones), and <code>records</code> (<a href="#keep-records">Keep Records</a>: after how many days a personal agent's chats and activity log are deleted). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
+<p>Writes per-agent preference toggles that are not credentials and not skill rows. Exposes <code>timezone</code> (the IANA zone the agent uses for scheduled tasks and voice calls), <code>teamsessionmode</code> (the one Chat Mode for team web-chat history and external-channel DMs), the four <strong>model overrides</strong> (<code>chatmodel</code>, <code>cronmodel</code>, <code>voiceprepmodel</code>, <code>voicepostcallmodel</code>) that choose which LLM the agent uses for chat replies, scheduled (cron) turns, voice-call prep, and the post-call summary turn, <code>enabledcommands</code> (the in-chat slash-command allowlist), <code>wiroapiallowedpaths</code> (the Wiro API endpoints the agent may call with its own Wiro project key), <code>chatsetup</code> (where people can change the agent's setup from chat), <code>screen</code> (whether the agent's <a href="#screen-and-take-control">Screen</a> opens, in the Wiro panel and in your own app, for watching its computer live and for Take Control), <code>pii</code> (<a href="/docs/agent-chat-integration#pii-protection">PII Protection</a>: the level of a message that names none, and the lowest level any message may use, each <code>"off"</code>, <code>"ai"</code>, <code>"client"</code> or <code>"live"</code>), and <code>sites</code> (<a href="#allowed-sites">Allowed Sites</a>: every site, only the listed ones, or all but the listed ones). Submit any subset in the same call: partial updates are supported and untouched fields keep their current value.</p>
 <p><strong>Permission</strong>: owner or team admin only, as for <code>/UserAgent/Update</code>. Team members cannot change these settings.</p>
-<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code>, <code>pii</code> or <code>records</code> never restarts it, and a running agent gets a changed <code>sites</code> rule live. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
+<p><strong>Restart</strong>: if the agent is <strong>starting (status <code>3</code>)</strong> or <strong>running (status <code>4</code>)</strong> and the call changes a setting, the agent restarts so it applies: a new time zone, Chat Mode (<code>teamsessionmode</code>), model, slash-command list (<code>enabledcommands</code>) or Wiro API path list (<code>wiroapiallowedpaths</code>), or turning <code>chatsetup</code> on or off. Moving <code>chatsetup</code> between <code>"all"</code> and <code>"webchat"</code> doesn't restart it: Wiro checks that difference on each message. Changing <code>screen</code> or <code>pii</code> never restarts it, and a running agent gets a changed <code>sites</code> rule live. A call that changes nothing restarts nothing. For agents in status <code>0</code>/<code>1</code>/<code>2</code>/<code>5</code>/<code>6</code> the change applies on the next start. The response says what the call did to the agent: <code>restart</code> is <code>scheduled</code> (it restarts to apply the change), <code>live</code> (a running agent got it with no restart), <code>none</code> (nothing for the agent to load, or it isn't starting or running) or <code>failed</code> (the change is saved, but the restart could not be scheduled: restart the agent yourself), with <code>restarting: true</code> for <code>scheduled</code> and <code>live: true</code> for <code>live</code>.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
 <table>
@@ -22467,12 +22464,6 @@ for the channel contract.</p>
 <td>object|null</td>
 <td>No</td>
 <td>Allowed Sites: <code>{ "rule": rule, "list": [name, …] }</code>, always both. The rule is <code>"all"</code> (every site, the default), <code>"only"</code> (the sites in <code>list</code> and no others) or <code>"except"</code> (every site but the ones in <code>list</code>). Write each name without <code>https://</code> and without a path, like <code>example.com</code>: it covers the sites under it too. Up to 500 names; the list you send replaces the stored one, and a name sent twice is stored once. <code>"only"</code> with an empty <code>list</code> opens no site. With <code>"all"</code> the list is stored and not used, so you can turn a rule off and on again. <code>null</code> clears it back to <code>{ "rule": "all", "list": [] }</code>. A running agent gets it live, with no restart. Read it back as <code>sites</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="#allowed-sites">Allowed Sites</a>.</td>
-</tr>
-<tr>
-<td><code>records</code></td>
-<td>object|null</td>
-<td>No</td>
-<td>Keep Records: <code>{ "days": 90 }</code>, a whole number from 30 to 3650. The agent's chats and activity log older than that are deleted within a day, for good; count them first with <a href="#post-useragentolderrecords"><code>OlderRecords</code></a>. <code>{ "days": null }</code> or <code>null</code> removes the number. Only for an agent outside a team: a team's agents follow <code>agentrecorddays</code> on <a href="/docs/organizations-billing#team-update"><code>/Team/Update</code></a>, and <code>records</code> is refused on them. It never restarts the agent. Read it back as <code>records</code> on <a href="#post-useragentdetail"><code>UserAgent/Detail</code></a>. See <a href="#keep-records">Keep Records</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -22576,15 +22567,6 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
     &quot;sites&quot;: { &quot;rule&quot;: &quot;only&quot;, &quot;list&quot;: [&quot;example.com&quot;, &quot;docs.example.org&quot;] }
   }'
 
-# Delete a personal agent's chats and activity log once they are 90 days old
-curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
-  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
-  -H &quot;Content-Type: application/json&quot; \
-  -d '{
-    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
-    &quot;records&quot;: { &quot;days&quot;: 90 }
-  }'
-
 # Update both preference toggles in one call
 curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
   -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
@@ -22629,7 +22611,7 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <tr>
 <td>0</td>
 <td><code>No fields supplied to update.</code></td>
-<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code>, <code>screen</code>, <code>pii</code>, <code>sites</code> or <code>records</code>).</td>
+<td>Body had none of the recognised fields (<code>timezone</code>, <code>teamsessionmode</code>, a model override, <code>enabledcommands</code>, <code>wiroapiallowedpaths</code>, <code>chatsetup</code>, <code>screen</code>, <code>pii</code> or <code>sites</code>).</td>
 </tr>
 <tr>
 <td>0</td>
@@ -22700,21 +22682,6 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <td>0</td>
 <td><code>sites.list can hold up to 500 sites</code></td>
 <td><code>sites.list</code> had more than 500 names.</td>
-</tr>
-<tr>
-<td>0</td>
-<td><code>records must be null or { days }, with days a whole number from 30 to 3650 or null</code></td>
-<td><code>records</code> had another shape.</td>
-</tr>
-<tr>
-<td>0</td>
-<td><code>records.days must be null or a whole number of days from 30 to 3650</code></td>
-<td><code>records.days</code> wasn't <code>null</code> or a whole number in that range.</td>
-</tr>
-<tr>
-<td>0</td>
-<td><code>This agent belongs to a team, and the team's admins choose how long its records are kept (Team/Update agentrecorddays)</code></td>
-<td><code>records</code> was sent for a team's agent.</td>
 </tr>
 <tr>
 <td>95</td>
@@ -22851,137 +22818,6 @@ curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/UpdateSettings&quot; \
 <td><code>The browser could not be reset just now. Try again in a minute.</code></td>
 <td>0</td>
 <td>The reset could not be started. Try again in a minute</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<h4 id="post-useragentolderrecords"><strong>POST</strong> /UserAgent/OlderRecords</h4>
-<p>Counts what a <a href="#keep-records">Keep Records</a> number would delete now: the messages older than that many days and the chats they are in. It deletes and saves nothing. Call it before you save a number, so the person who chooses it sees what goes. The days of the activity log aren't in the count; <a href="#post-useragentlogslist"><code>LogsList</code></a> lists them.</p>
-<p><strong>Permission</strong>: for one agent, its owner or a team admin, as for <code>UpdateSettings</code>; for a team, its admins and the organization owner. Call it signed in or with a project API key, which counts only the agents of its own workspace.</p>
-<div class="docs-param-table">
-<div class="docs-param-table-wrapper">
-<table>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>Type</th>
-<th>Required</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>useragentguid</code></td>
-<td>string</td>
-<td>One of the two</td>
-<td>One agent.</td>
-</tr>
-<tr>
-<td><code>teamguid</code></td>
-<td>string</td>
-<td>One of the two</td>
-<td>All of a team's agents.</td>
-</tr>
-<tr>
-<td><code>days</code></td>
-<td>number</td>
-<td>Yes</td>
-<td>A whole number from 30 to 3650.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<h5 id="olderrecords-request">Request</h5>
-<pre><code class="language-bash">curl -X POST &quot;https://api.wiro.ai/v1/UserAgent/OlderRecords&quot; \
-  -H &quot;Authorization: Bearer $WIRO_API_KEY&quot; \
-  -H &quot;Content-Type: application/json&quot; \
-  -d '{
-    &quot;useragentguid&quot;: &quot;f8e7d6c5-b4a3-2190-fedc-ba0987654321&quot;,
-    &quot;days&quot;: 90
-  }'
-</code></pre>
-<h5 id="olderrecords-response">Response</h5>
-<pre><code class="language-json">{
-  &quot;result&quot;: true,
-  &quot;errors&quot;: [],
-  &quot;messages&quot;: 1240,
-  &quot;chats&quot;: 37,
-  &quot;capped&quot;: false
-}
-</code></pre>
-<div class="docs-param-table">
-<div class="docs-param-table-wrapper">
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>messages</code></td>
-<td>number</td>
-<td>The messages older than <code>days</code>, counted up to 10,000.</td>
-</tr>
-<tr>
-<td><code>chats</code></td>
-<td>number</td>
-<td>The chats those messages are in. A chat that also has newer messages stays, with those.</td>
-</tr>
-<tr>
-<td><code>capped</code></td>
-<td>boolean</td>
-<td><code>true</code> when there are more than 10,000 such messages.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<h5 id="olderrecords-errors">Common errors</h5>
-<div class="docs-param-table">
-<div class="docs-param-table-wrapper">
-<table>
-<thead>
-<tr>
-<th>Error</th>
-<th>Code</th>
-<th>When</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Request parameter [useragentguid or teamguid] required</code></td>
-<td>0</td>
-<td>Neither of the two was sent, or both were</td>
-</tr>
-<tr>
-<td><code>days must be a whole number from 30 to 3650</code></td>
-<td>0</td>
-<td><code>days</code> is missing or out of range</td>
-</tr>
-<tr>
-<td><code>User agent not found</code></td>
-<td>95</td>
-<td>Unknown guid, or the agent has been deleted</td>
-</tr>
-<tr>
-<td><code>You don't have access to this user agent</code></td>
-<td>96</td>
-<td>The caller is neither the agent's owner nor on its team</td>
-</tr>
-<tr>
-<td><code>Only a team admin can perform this action on a team-owned agent.</code></td>
-<td>97</td>
-<td>The caller is a plain member of the agent's team</td>
-</tr>
-<tr>
-<td><code>You don't have any permission for this action.</code></td>
-<td>0</td>
-<td>With <code>teamguid</code>: the caller doesn't manage that team, or the API key belongs to another workspace</td>
 </tr>
 </tbody>
 </table>
@@ -25150,7 +24986,7 @@ channel-enable endpoint or persisted switch.</p>
   ]
 }
 </code></pre>
-<p>The host retains activity files for 180 days (rolling), or for fewer when <a href="#keep-records">Keep Records</a> is set to fewer; older dates are removed and won't appear here.</p>
+<p>The host retains activity files for 180 days (rolling), or for fewer when a <a href="#how-long-chats-are-kept">Data Retention rule</a> deletes them sooner; older dates are removed and won't appear here.</p>
 <h4 id="post-useragentlogsdelete"><strong>POST</strong> /UserAgent/LogsDelete</h4>
 <p>Deletes the agent's own turns and tool calls for one date, plain or compressed, without waiting for the 180-day rotation. Who-did-what rows stay: the date can stay in <code>LogsList</code> with <code>sizeBytes: 0</code>, and reads of an earlier day you deleted start with a <code>runtime_log_deleted</code> note that says when.</p>
 <div class="docs-param-table">
@@ -28361,7 +28197,7 @@ print(response.body);
 ]
 </code></pre>
 <h2 id="post-useragentmessagehistory"><strong>POST</strong> /UserAgent/Message/History</h2>
-<p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination. Messages older than the agent's <a href="/docs/agent-overview#keep-records">Keep Records</a> number are deleted, so they no longer come back here.</p>
+<p>Retrieves conversation history for a specific agent and session. Messages are returned <strong>newest-first</strong> with cursor-based pagination. Messages that a <a href="/docs/agent-overview#how-long-chats-are-kept">Data Retention rule</a> has deleted no longer come back here.</p>
 <p>At <code>"ai"</code>, the text you read back here has its values filled in for the people who may read that chat; the agent's AI model only ever got the placeholders. At <code>"client"</code> and <code>"live"</code> Wiro keeps no value, so you read the placeholders and your client fills them in.</p>
 <div class="docs-param-table">
 <div class="docs-param-table-wrapper">
@@ -44463,7 +44299,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                   <section id="logs-overview">
                     <h2>Overview</h2>
                     <p>Every Wiro agent appends one structured <code>ActivityEvent</code> JSON line per tool call, LLM turn boundary, scheduled task run and billed turn, plus each message that arrives on a connected Telegram, Slack or Discord channel. Secrets (matched by field name and by high-entropy value), internal tool-call IDs and API credentials are redacted before an event is written, so what shows up in <code>Logs</code> is safe to show end users.</p>
-                    <p>A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer days.</p>
+                    <p>A daily JSONL file is written for each calendar day; files older than 7 days are gzipped, files older than 180 days are deleted by the agent's daily maintenance, and sooner when a <a href="/docs/agent-overview#how-long-chats-are-kept">Data Retention rule</a> keeps them for fewer days.</p>
                     <p>The feed also lists what people and API keys did to the agent: starts and stops, renames, skill, connector and billing changes, connections, Screen views and Take Control sessions, browser resets, and deleted log days, each with who did it. These <a href="#who-did-what-rows">who-did-what rows</a> don't depend on the agent running.</p>
                     <p>The endpoints below are <strong>owner-or-team-admin</strong> scoped. Plain members of the agent's team get code <code>97</code> (<code>Only a team admin can perform this action on a team-owned agent.</code>); outside callers get code <code>96</code> (<code>You don't have access to this user agent</code>).</p>
                     <div class="docs-param-table">
@@ -44602,7 +44438,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
                             <tr><td><code>AGENT_RUNNING</code></td><td><code>Agent running: started in 32 seconds</code> (written by Wiro once a start has the agent running, whatever started it: the first start after a deploy, a restart to load a change or a <code>Start</code>; <code>summary.seconds</code> is how long the start took, and without it the title reads <code>Agent running</code>)</td></tr>
                             <tr><td><code>AGENT_RENAMED</code></td><td><code>Agent renamed from "Inbox Bot" to "Inbox Watcher"</code></td></tr>
                             <tr><td><code>AGENT_UPDATED</code></td><td><code>Agent details updated: description, cover</code></td></tr>
-                            <tr><td><code>AGENT_SETTINGS_UPDATED</code></td><td><code>Agent settings updated: Time Zone (Europe/Istanbul)</code>, <code>Agent settings updated: Screen (off)</code>, <code>Agent settings updated: Allowed Sites (only 3 sites)</code>, <code>Agent settings updated: Keep Records (90 days)</code></td></tr>
+                            <tr><td><code>AGENT_SETTINGS_UPDATED</code></td><td><code>Agent settings updated: Time Zone (Europe/Istanbul)</code>, <code>Agent settings updated: Screen (off)</code>, <code>Agent settings updated: Allowed Sites (only 3 sites)</code></td></tr>
                             <tr><td><code>AGENT_TRANSFERRED</code></td><td><code>Agent moved to a team workspace</code>, <code>Agent moved to the personal workspace</code>; the system's rows when the agent's team or organization is deleted read <code>Agent moved to the personal workspace: its team was deleted</code> and <code>Agent moved to the personal workspace: its organization was deleted</code></td></tr>
                             <tr><td><code>AGENT_INSTRUCTION_ADDED</code>, <code>AGENT_INSTRUCTION_UPDATED</code>, <code>AGENT_INSTRUCTION_RENAMED</code>, <code>AGENT_INSTRUCTION_DELETED</code>, <code>AGENT_INSTRUCTION_REVERTED</code></td><td><code>Custom skill added: Brand voice for social posts</code>, <code>Scheduled task updated: Weekly inbox health check (text, schedule 0 9 * * 1)</code>, <code>Custom skill renamed: Brand Voice to House Style</code>, <code>Scheduled task deleted: Weekly inbox health check</code>, <code>Custom skill reverted to its preset: Brand voice for social posts</code></td></tr>
                             <tr><td><code>AGENT_SKILLS_UPDATED</code></td><td><code>Skills updated: Diagrams on, Weather off</code></td></tr>
@@ -44843,7 +44679,7 @@ foreach (array_slice($resp['rows'], 0, 10) as $row) {
     { "date": "2026-05-01", "sizeBytes": 0,      "compressed": false }
   ]
 }</code></pre>
-                    <p>Each entry exposes <code>date</code> (<code>YYYY-MM-DD</code>, sorted newest-first), <code>sizeBytes</code> (raw byte size on disk; compressed size when <code>compressed: true</code>), and <code>compressed</code> (<code>true</code> once the day's log has been compressed to <code>&lt;date&gt;.jsonl.gz</code>; <code>false</code> for the active day's plain <code>.jsonl</code>). <code>sizeBytes</code> is <code>0</code> on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via <code>LogsFile</code> returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer; older dates are removed and won't appear here.</p>
+                    <p>Each entry exposes <code>date</code> (<code>YYYY-MM-DD</code>, sorted newest-first), <code>sizeBytes</code> (raw byte size on disk; compressed size when <code>compressed: true</code>), and <code>compressed</code> (<code>true</code> once the day's log has been compressed to <code>&lt;date&gt;.jsonl.gz</code>; <code>false</code> for the active day's plain <code>.jsonl</code>). <code>sizeBytes</code> is <code>0</code> on a day with who-did-what rows and no log file, for example a day whose log was deleted. Reading either form via <code>LogsFile</code> returns the same decoded events. The host retains activity files for 180 days (rolling), or for fewer when a <a href="/docs/agent-overview#how-long-chats-are-kept">Data Retention rule</a> deletes them sooner; older dates are removed and won't appear here.</p>
                     <p><strong>Reading a stopped agent.</strong> When the agent isn't running, or its host doesn't answer, and it has who-did-what days, <code>LogsList</code> still answers <code>result: true</code> with those days and two more fields:</p>
                     <pre><code class="language-json">{
   "result": true,
@@ -45135,7 +44971,7 @@ for e in cron_runs:
                         </table>
                       </div>
                     </div>
-                    <p>When <a href="/docs/agent-overview#keep-records">Keep Records</a> is set to fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever Keep Records says.</p>
+                    <p>When a <a href="/docs/agent-overview#how-long-chats-are-kept">Data Retention rule</a> keeps the log for fewer days, a day's file goes once it is that old. Who-did-what rows are kept for the same 180 days, whatever the rule says.</p>
                     <div class="info-callout"><strong>Persistence is per-agent.</strong> If Wiro re-allocates the agent's runtime (rare; happens during platform maintenance), the activity history starts fresh from that point. For long-term audit trails, schedule a daily <code>LogsFile</code> download to your own storage.</div>
                   </section>
 
@@ -45829,7 +45665,7 @@ Organization (created by you)
                             <tr>
                               <td><strong>Admin</strong></td>
                               <td>Team</td>
-                              <td>Edit team settings (name, description and how long its agents' records are kept); set the team's spend limits, member limits and departments included, and its Model Access, Data Retention and PII Protection rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay</td>
+                              <td>Edit team settings (name and description); set the team's spend limits, member limits and departments included, and its Model Access, Data Retention and PII Protection rules; keep its client and project codes; invite members and cancel invitations; change roles; remove members; deploy and manage team agents; edit and delete team projects; transfer agents, projects, and credit; redeem coupons into the team wallet; set up, change, and turn off the team wallet's auto-pay</td>
                             </tr>
                             <tr>
                               <td><strong>Member</strong></td>
@@ -46539,7 +46375,7 @@ Organization (created by you)
                     <ul>
                       <li>The agent's <code>teamguid</code> is updated</li>
                       <li>Active subscriptions move with the agent, and its plan and its AI usage past the plan are paid from the wallet of its new workspace</li>
-                      <li>Its chat history moves with it. From then on its chats and activity log follow the <a href="/docs/agent-overview#keep-records">Keep Records</a> number of the new workspace, which is the team's or, outside a team, the agent's own. When that deletes its older ones, <code>notes</code> says after how many days</li>
+                      <li>Its chat history moves with it. From then on its chats and activity log follow the <a href="/docs/agent-overview#how-long-chats-are-kept">Data Retention</a> rules of the new workspace, and a rule of its own is turned off. <code>notes</code> says so, and after how many days its older ones go when the new workspace deletes them sooner</li>
                       <li>The agent is restarted with the new context</li>
                       <li>Future billing is charged to the new workspace's wallet</li>
                       <li>When the agent's Wiro project isn't in the new workspace, the agent is disconnected from it, and its <a href="/docs/agent-connectors#moving-the-agent-to-another-workspace">Wiro AI Models (<code>wiro</code>)</a> connector is disconnected too (see <code>wiroproject</code> below)</li>
@@ -46704,7 +46540,7 @@ Organization (created by you)
                       <span class="endpoint-badge post">POST</span>
                       /Team/Update
                     </h2>
-                    <p>Updates a team: its name and description, how long its agents' records are kept, and its <a href="/docs/spend-limits#codes">client and project codes</a>. Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP <code>401</code>. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a>, <a href="/docs/model-access#model-access-set"><code>/ModelAccess/Set</code></a>, <a href="/docs/data-retention#data-retention-set"><code>/DataRetention/Set</code></a> and <a href="/docs/pii-protection#pii-protection-set"><code>/PiiProtection/Set</code></a>.</p>
+                    <p>Updates a team: its name, its description and its <a href="/docs/spend-limits#codes">client and project codes</a>. Only what you send changes. Only the organization owner and team admins can call it, and only while signed in: with an API key it fails with HTTP <code>401</code>. Spend limits and Model Access, Data Retention and PII Protection rules are not team settings: set them with <a href="/docs/spend-limits#spend-limit-set"><code>/SpendLimit/Set</code></a>, <a href="/docs/model-access#model-access-set"><code>/ModelAccess/Set</code></a>, <a href="/docs/data-retention#data-retention-set"><code>/DataRetention/Set</code></a> and <a href="/docs/pii-protection#pii-protection-set"><code>/PiiProtection/Set</code></a>.</p>
 
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
@@ -46737,12 +46573,6 @@ Organization (created by you)
                               <td>Team description</td>
                             </tr>
                             <tr>
-                              <td><code>agentrecorddays</code></td>
-                              <td>number|null</td>
-                              <td>No</td>
-                              <td><a href="/docs/agent-overview#keep-records">Keep Records</a> for all of the team's agents: after how many days their chats and activity logs are deleted, for good. A whole number from 30 to 3650; <code>null</code> removes the number. <a href="/docs/agent-overview#post-useragentolderrecords"><code>/UserAgent/OlderRecords</code></a> counts what a number would delete now</td>
-                            </tr>
-                            <tr>
                               <td><code>codes</code></td>
                               <td>object|null</td>
                               <td>No</td>
@@ -46755,7 +46585,6 @@ Organization (created by you)
                     <pre><code class="language-json">// Request
 {
   "teamguid": "0d9aade4-d31b-4b97-88f3-a90482f080ea",
-  "agentrecorddays": 90,
   "codes": {
     "list": [
       { "id": "ACME-2026", "name": "Acme website" },
@@ -46764,7 +46593,7 @@ Organization (created by you)
     "required": false
   }
 }</code></pre>
-                    <p>The answer's <code>team</code> holds the team as it now is, with <code>agentrecorddays</code> and, as <code>settings.codes</code>, its codes. <code>/Team/List</code> returns both too.</p>
+                    <p>The answer's <code>team</code> holds the team as it now is, with its codes as <code>settings.codes</code>. <code>/Team/List</code> returns them too.</p>
                     <div class="docs-param-table">
                       <div class="docs-param-table-wrapper">
                         <table>
@@ -46775,10 +46604,6 @@ Organization (created by you)
                             </tr>
                           </thead>
                           <tbody>
-                            <tr>
-                              <td><code>agentrecorddays must be null or a whole number of days from 30 to 3650</code></td>
-                              <td><code>agentrecorddays</code> is anything else</td>
-                            </tr>
                             <tr>
                               <td><code>codes.list can have at most 500 codes</code></td>
                               <td>The list is longer</td>
