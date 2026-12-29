@@ -429,7 +429,7 @@ Adds a spend limit to the call's workspace, or changes the existing limit with t
 | `A team can have at most 100 departments.` | A new department in a team that already has 100 |
 | `That API key's project is not in this workspace.` | A `project` limit for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` limit for an agent of another workspace |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
 
 <a id="spend-limit-preview"></a>
 
@@ -527,7 +527,7 @@ Removes a spend limit from the call's workspace. Removing a department's limit d
 | `Only a team admin or the organization owner can change this limit.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this limit.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /SpendLimit/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads limits but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
-| `Too many changes to Spend Limits and Model Access in the last hour. Try again later.` | With API keys, this workspace's spend limits and rules have been changed 60 times in the last hour |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
 
 ## **POST** /SpendLimit/Usage
 
