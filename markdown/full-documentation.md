@@ -13690,7 +13690,7 @@ So a rule can shorten what a wider rule allows, but never lengthen it. "5 minute
 
 A run gets its time when it starts. When you change the rules:
 
-- **A new rule or a shorter time** counts for the runs that start after it. To use it for your earlier runs too, send `earlier: true` with [`/DataRetention/Set`](#data-retention-set), or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. [`/DataRetention/Preview`](#data-retention-preview) counts these runs first.
+- **A new rule or a shorter time** counts for the runs that start after it. To use it for your earlier runs too, send `earlier: true` with [`/DataRetention/Set`](#data-retention-set), or choose it in the dashboard before you save. Their time also counts from the end of each run, so the content of a run that ended longer ago than that is deleted soon after you save. With many earlier runs this takes a while. [`/DataRetention/Preview`](#data-retention-preview) counts these runs first. Most runs from before November 2026 don't say which surface they came from, so a rule for a `surface` leaves them alone. A rule for the `account` or a `project` covers them.
 - **A longer time** counts at once, also for the runs whose content is still there.
 - **Removing a rule** keeps the content of the runs that were still waiting, unless another rule covers them.
 
