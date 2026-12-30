@@ -2590,7 +2590,8 @@ The supported routes are:
 - `GET /v1/files` lists files in the authenticated project's upload folder.
 - `GET /v1/files/{file_id}` returns file metadata.
 - `GET /v1/files/{file_id}/content` checks ownership, then redirects with
-  `307` to the validated public CDN URL.
+  `307` to the file's public URL, on `cdn1.wiro.ai` or, for a file
+  [stored in Istanbul](/docs/data-storage#data-storage-links), on `api.wiro.ai`.
 - `DELETE /v1/files/{file_id}` deletes the project file.
 
 File IDs use `file-...` form and are valid only inside the project whose

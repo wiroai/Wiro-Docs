@@ -211,10 +211,10 @@ to retrieve the persisted task.
 
 ### Final Result
 
-`task_postprocess_end` is the event you should listen for. The `message` contains the `outputs` array. Each file in it has `id`, `name`, `contenttype`, `size` and `url`. `id` is the file's id, the same value [Task/Detail](/docs/tasks#task-detail) returns for that output. An LLM entry (`contenttype: "raw"`) has no `id`:
+`task_postprocess_end` is the event you should listen for. The `message` contains the `outputs` array. Each file in it has `id`, `name`, `contenttype`, `size` and `url`. The `url` begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file [stored in Istanbul](/docs/data-storage#data-storage-links). `id` is the file's id, the same value [Task/Detail](/docs/tasks#task-detail) returns for that output. An LLM entry (`contenttype: "raw"`) has no `id`:
 
 ```json
-// Standard model — file outputs with CDN URLs
+// Standard model: file outputs with their URLs
 {
   "type": "task_postprocess_end",
   "id": "534574",
@@ -231,7 +231,7 @@ to retrieve the persisted task.
   "exitCode": 0
 }
 
-// LLM model — structured raw content
+// LLM model: structured raw content
 {
   "type": "task_postprocess_end",
   "id": "534574",

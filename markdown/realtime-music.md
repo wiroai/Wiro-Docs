@@ -317,7 +317,7 @@ All three are 320 kbps, 48 kHz stereo MP3 files of the same length, so they line
 }
 ```
 
-The files can come in any order: find them by `name`.
+The files can come in any order: find them by `name`. Each `url` begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file [stored in Istanbul](/docs/data-storage#data-storage-links).
 
 ## Ending a Session
 

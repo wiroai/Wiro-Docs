@@ -13,7 +13,7 @@ The region belongs to the model, so it is the same on wiro.ai, through the API, 
 
 A model can have several regions. A tool such as Video Trim can run in Istanbul, Finland or Spain, and an app that uses several models has the regions of all of them. A region changes when a model moves to other servers, so read the list again before you rely on it.
 
-A region says where the model runs. How long Wiro keeps what a run was given and what it made is your [Data Retention](/docs/data-retention) setting, and [PII Protection](/docs/pii-protection) keeps the personal data in your text away from the model.
+A region says where the model runs. How long Wiro keeps what a run was given and what it made is your [Data Retention](/docs/data-retention) setting, and [PII Protection](/docs/pii-protection) keeps the personal data in your text away from the model. Where Wiro stores the files is your [Data Storage](/docs/data-storage) setting: it doesn't change where a model runs.
 
 <a id="model-region-regions"></a>
 

@@ -26,9 +26,13 @@ Use the [POST /Tool/Detail](/docs/models) endpoint. The response includes the mo
 
 Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. A [Data Retention](/docs/data-retention) rule deletes the files of your runs sooner. See [How Long Files Are Kept](/docs/files#files-retention).
 
+## Where does Wiro store my files?
+
+On Wiro CDN in Paris, France. With a [Data Storage](/docs/data-storage) rule under [Controls > Data Storage](https://wiro.ai/panel/controls/data-storage) they are stored in Istanbul, Türkiye instead, and a copy of them can go to a storage of your own: an S3 bucket or an SFTP server. Links to files in Istanbul begin with `https://api.wiro.ai/v1/File/` instead of `https://cdn1.wiro.ai/`. A model still runs where its [Model Region](/docs/model-region) says.
+
 ## Can Wiro delete my prompts and results sooner?
 
-Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price. Chats with agents, Studio and the Workflow Agent go by the same rules, after 1 day at the earliest.
+Yes. Add a [Data Retention](/docs/data-retention) rule under [Controls > Data Retention](https://wiro.ai/panel/controls/data-retention) and choose a time, from right away to 10 years. When a run's time is up, Wiro deletes what the run was given and what it made: the prompt, the settings, the files and the answer. The run's line stays in your history with its model, time, status and price. Chats with agents, Studio and the Workflow Agent go by the same rules, after 1 day at the earliest. A copy in a [storage of your own](/docs/data-storage#data-storage-own) stays there until you delete it.
 
 ## Can I keep personal data away from the model?
 
@@ -36,11 +40,11 @@ Yes. PII Protection swaps names, emails, phone numbers and other personal values
 
 ## Where do the models run?
 
-On Wiro's servers in Istanbul, Finland and Spain, or at the model's provider. [Model Regions](https://wiro.ai/product/model-regions) lists every model by region, and a [Model Access](/docs/model-access) rule can let an API key run only the models of the regions you choose. See [Model Region](/docs/model-region).
+On Wiro's servers in Istanbul, Finland and Spain, or at the model's provider. [Model Regions](https://wiro.ai/product/model-regions) lists every model by region, and a [Model Access](/docs/model-access) rule can let an API key run only the models of the regions you choose. See [Model Region](/docs/model-region). Where your files are stored is a setting of its own: [Data Storage](/docs/data-storage).
 
 ## Are generated file URLs public?
 
-Yes. Output URLs returned by Wiro are publicly accessible. Anyone with the URL can access the file. If you need private storage, download the files to your own infrastructure.
+Yes. Output URLs returned by Wiro are publicly accessible. Anyone with the URL can access the file. If you need private storage, have a copy sent to a storage of your own with a [Data Storage](/docs/data-storage) rule, or download the files to your own infrastructure. The URL at Wiro stays public until the file is deleted.
 
 ## What happens when I delete my account?
 

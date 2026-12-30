@@ -79,7 +79,7 @@ A new or removed rule counts for the runs that start after it. When a [Data Rete
 
 A personal account's owner, and in a team a team admin or the organization owner. Every team member can read the team's rules with `/PiiProtection/List`. A deployed agent's own calls to the `/PiiProtection` endpoints are refused with HTTP `403`, reads included.
 
-`/PiiProtection/Set` and `/PiiProtection/Remove` work in the dashboard, with a signed-in user's Bearer token (in a team, with the team's guid in the `x-team-guid` header) and with a Full Access API key, which acts as the person who created its project, in that project's workspace. A Run Access key can read rules but not change them, and a Read Access key can't call these endpoints (see [Key Access](https://wiro.ai/docs/projects#key-access)). Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Each change is recorded with who made it and how.
+`/PiiProtection/Set` and `/PiiProtection/Remove` work in the dashboard, with a signed-in user's Bearer token (in a team, with the team's guid in the `x-team-guid` header) and with a Full Access API key, which acts as the person who created its project, in that project's workspace. A Run Access key can read rules but not change them, and a Read Access key can't call these endpoints (see [Key Access](https://wiro.ai/docs/projects#key-access)). Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention, PII Protection and Data Storage rules together. Each change is recorded with who made it and how.
 
 <a id="pii-protection-list"></a>
 
@@ -204,7 +204,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /PiiProtection/Set. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](https://wiro.ai/docs/projects#key-access-refusal)) |
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
-| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention, PII Protection and Data Storage count together |
 | `The rule is saved, but it could not be shown. List the rules to see it.` | The rule counts. Read it with `/PiiProtection/List` |
 
 Every error comes with `result: false` and code `0`, and with HTTP `200` unless its row says otherwise. A message that ends in `Try again in a moment.`, such as `The rule could not be saved. Try again in a moment.`, means that Wiro could not do it just then and nothing changed: send the call again.

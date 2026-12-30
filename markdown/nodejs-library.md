@@ -249,7 +249,7 @@ import {
 | `RunModelResult` | Response from `runModel()`: `taskid`, `socketaccesstoken`. |
 | `TaskDetailResponse` | Response from `getTask()` / `waitForTask()`: contains `tasklist` array. |
 | `Task` | Individual task object: `status`, `pexit`, `outputs`, `debugoutput`, etc. |
-| `TaskOutput` | Output entry: file (`name`, `url`) or LLM (`contenttype: "raw"`, `content`). |
+| `TaskOutput` | Output entry: file (`name`, `url`) or LLM (`contenttype: "raw"`, `content`). A file's `url` begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file [stored in Istanbul](/docs/data-storage#data-storage-links). |
 | `ToolListResponse` | Response from `searchModels()`: contains `tool` array. |
 | `ToolDetailResponse` | Response from `getModelSchema()`: contains model with parameters. |
 | `SearchModelsParams` | Search parameters: `search`, `categories`, `slugowner`, `limit`, etc. |

@@ -98,7 +98,7 @@ When the agent finishes, Wiro sends a **POST** request to your `callbackurl` wit
 | `messageguid` | string | Unique identifier of the message. Use this to correlate with your records. |
 | `status` | string | Final status: `agent_end`, `agent_error`, or `agent_cancel`. |
 | `content` | string | The original user message you sent. |
-| `response` | string | The agent's full response text on success. For errors, contains the error message. For cancellation, contains the abort reason. |
+| `response` | string | The agent's full response text on success. A file the agent made is a web address in this text, on `cdn1.wiro.ai` or, for a file [stored in Istanbul](/docs/data-storage#data-storage-links), on `api.wiro.ai`. For errors, contains the error message. For cancellation, contains the abort reason. |
 | `debugoutput` | string | Same as `response`: the full accumulated output text. Included for consistency with the polling API. |
 | `metadata` | object | Structured answer data, performance metrics, and raw text. Timeline blocks are not embedded in webhooks. Empty object (`{}`) for `agent_cancel` and for an `agent_error` that cut the turn off; see [The `metadata` Object](#the-metadata-object). |
 | `endedat` | number | Unix timestamp (UTC seconds) when processing finished. |

@@ -441,6 +441,8 @@ For real-time streaming, use the WebSocket connection with the `socketaccesstoke
 
 When a [Data Retention](/docs/data-retention) rule covers the run, read the result before its time is up. [Read a Result in Time](/docs/data-retention#data-retention-read-in-time) lists the ways that always give you the whole result.
 
+Take each file's `url` from the answer as it is. It begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file [stored in Istanbul](/docs/data-storage#data-storage-links). If your program checks where a link leads, allow both.
+
 ## Code Examples
 
 ### curl (JSON)

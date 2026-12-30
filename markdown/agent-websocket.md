@@ -549,7 +549,7 @@ Each message added to that session afterwards arrives as an `agent_message_inser
     "uuid": "ada-uuid",
     "sessionkey": "user-42",
     "content": "",
-    "response": "Your product video is ready: https://cdn.wiro.ai/…/video.mp4",
+    "response": "Your product video is ready: https://cdn1.wiro.ai/…/video.mp4",
     "status": "agent_end",
     "metadata": { "type": "subagent" },
     "createdat": 1743350700,

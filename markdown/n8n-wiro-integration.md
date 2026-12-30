@@ -61,7 +61,7 @@ The node returns the task with its output files and cost:
 | `taskId` | The ID of the Wiro task |
 | `status` | `queued`, `running`, `completed`, `failed` or `cancelled` |
 | `model` | The model, as `owner/model` |
-| `url` | The first output file |
+| `url` | The first output file. The link begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file [stored in Istanbul](/docs/data-storage#data-storage-links) |
 | `urls` | Every output file |
 | `text` | The reply of a text model |
 | `costUsd` | What the task cost, in US dollars |

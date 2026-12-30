@@ -278,7 +278,7 @@ Returns one message and its reply. Poll it until `status` is `agent_end`, `agent
 |-------|-------------|
 | `status` | `agent_queue`, `agent_start`, `agent_output`, then `agent_end`; or `agent_error` or `agent_cancel`. |
 | `content` | Your message. |
-| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL. Once a file is deleted, its URL stays in the text but stops working. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
+| `response` | The final reply, set when the turn ends. Each file Studio made is on its own line as a public URL, on `cdn1.wiro.ai` or, for a file [stored in Istanbul](/docs/data-storage#data-storage-links), on `api.wiro.ai`. Once a file is deleted, its URL stays in the text but stops working. After `agent_error` or `agent_cancel` it holds a coded failure message, such as `[AGENT_UNAVAILABLE] Agent is temporarily unavailable. Please try again shortly.` (see [Failed turns](/docs/agent-messaging#failed-turns)). |
 | `debugoutput` | The reply text so far while the turn runs, the final text after. |
 | `timeline` | The ordered reasoning, answer and tool blocks of the turn, as described in [Agent Messaging](/docs/agent-messaging). Tool labels are display names: show them, but do not parse them. |
 | `attachments` | The files you attached, listed as under [Message/SendForm](#post-studiomessagesendform). |

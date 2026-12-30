@@ -2185,7 +2185,7 @@ curl -X POST "https://api.wiro.ai/v1/UserAgent/CredentialFileUpload" \
 {
   "result": true,
   "errors": [],
-  "url": "https://cdn.wiro.ai/uploads/users/.../holdaudio_1714694400_8273645.mp3",
+  "url": "https://cdn1.wiro.ai/.../twilio-voice-holdaudio_1714694400123_8273645.mp3",
   "credentialkey": "twilio-voice",
   "fieldname": "holdaudio"
 }
