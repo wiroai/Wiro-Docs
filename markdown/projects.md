@@ -50,8 +50,8 @@ A project's Key Access decides what its API key can do. Set it under **Key Acces
 
 | Level | `keyaccess` | What the key can do |
 |-------|-------------|---------------------|
-| **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, the rules of Model Access, Data Retention and PII Protection, and projects. It is the default for every project, new and existing, so existing keys work as before |
-| **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and the rules of Model Access, Data Retention and PII Protection. It changes nothing that controls money, permissions or keys |
+| **Full Access** | `full` | Everything an API key can do, including changing Spend Limits, the rules of Model Access, Data Retention, PII Protection and Data Storage, and projects. It is the default for every project, new and existing, so existing keys work as before |
+| **Run Access** | `run` | Find and run models and saved workflows, follow its own tasks and workflow runs, stop its own tasks, upload input files, and read the balance, Spend Limits and the rules of Model Access, Data Retention, PII Protection and Data Storage. It changes nothing that controls money, permissions or keys |
 | **Read Access** | `read` | Find models, read their schemas and prices, read saved workflows, and read its own tasks and the balance. It runs nothing and changes nothing, apart from deleting the project's stored [LLM gateway](/docs/completions-api#gateway-key-access) responses |
 
 Key Access applies wherever the project's key is used: direct API calls, the [MCP server](/docs/wiro-mcp-server#mcp-key-access), the [LLM gateway](/docs/completions-api#gateway-key-access) and the agents that run models with the project (see [The Agent's Wiro Project](/docs/agent-credentials#the-agents-wiro-project)).
@@ -68,13 +68,13 @@ A Full Access key can call every endpoint an API key can call. A Run Access or R
 | Stopping its tasks | `/Task/Cancel`, `/Task/Kill` | Yes | No |
 | Input files | `/File/Upload` | Yes, with [limits](/docs/projects#key-access-field-limits) | No |
 | Balance | `/Wallet/List` | Yes | Yes |
-| Spend Limits, Model Access, Data Retention and PII Protection, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List`, `/PiiProtection/List` | Yes | No |
+| Spend Limits, Model Access, Data Retention, PII Protection and Data Storage, read only | `/SpendLimit/List`, `/SpendLimit/Usage`, `/SpendLimit/Codes`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List`, `/PiiProtection/List`, `/DataStorage/List` | Yes | No |
 | Saved workflows | `/Workflow/List`, `/Workflow/Detail` | Yes | Yes |
 | Workflow runs | `/Workflow/Run`, `/Workflow/RunResume`, `/Workflow/RunDetail`, `/Workflow/RunHistory`, `/Workflow/RunNodeDetail` | Yes | No |
 
 Everything else is refused to a Run Access or Read Access key. That includes:
 
-- changing Spend Limits and the rules of Model Access, Data Retention and PII Protection: `/SpendLimit/Set`, `/SpendLimit/Preview`, `/SpendLimit/Remove`, `/ModelAccess/Set`, `/ModelAccess/Preview`, `/ModelAccess/Remove`, `/DataRetention/Set`, `/DataRetention/Preview`, `/DataRetention/Remove`, `/PiiProtection/Set` and `/PiiProtection/Remove`
+- changing Spend Limits and the rules of Model Access, Data Retention, PII Protection and Data Storage: `/SpendLimit/Set`, `/SpendLimit/Preview`, `/SpendLimit/Remove`, `/ModelAccess/Set`, `/ModelAccess/Preview`, `/ModelAccess/Remove`, `/DataRetention/Set`, `/DataRetention/Preview`, `/DataRetention/Remove`, `/PiiProtection/Set`, `/PiiProtection/Remove`, `/DataStorage/Set` and `/DataStorage/Remove`
 - every `/Project/...` endpoint, `/Project/List` included, because it carries project keys
 - wallet transactions, payments, coupons and billing, and account settings
 - deployed agents (`/UserAgent/...`)
@@ -139,7 +139,7 @@ For a saved workflow's file inputs, a Run Access key sends URLs, for example the
 
 ### Spend Limits and Rules
 
-A Run Access key can read [Spend Limits](/docs/spend-limits) and the rules of [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) with `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List` and `/PiiProtection/List`, but it can never change them, in a personal account too. In the `List` answers, `workspace.canmanage` is `false` for it, and `caller.keyaccess` gives the calling key's level. Changing limits and rules with an API key needs a Full Access key, and the person who created the key's project must be a personal account's owner, a team admin or the organization owner.
+A Run Access key can read [Spend Limits](/docs/spend-limits) and the rules of [Model Access](/docs/model-access), [Data Retention](/docs/data-retention), [PII Protection](/docs/pii-protection#pii-protection-rules) and [Data Storage](/docs/data-storage) with `/SpendLimit/List`, `/SpendLimit/Usage`, `/ModelAccess/List`, `/ModelAccess/Check`, `/DataRetention/List`, `/PiiProtection/List` and `/DataStorage/List`, but it can never change them, in a personal account too. In the `List` answers, `workspace.canmanage` is `false` for it, and `caller.keyaccess` gives the calling key's level. Changing limits and rules with an API key needs a Full Access key, and the person who created the key's project must be a personal account's owner, a team admin or the organization owner.
 
 To give an agent or another automation a budget, give it the key of a project of its own with Run Access, and set the agent's [Spend Limit](/docs/spend-limits#how-spend-limits-work) and [Model Access](/docs/model-access#how-model-access-works) rules on that project (the API key scope, `project`). A project-scoped limit or rule covers everything the key starts, its saved-workflow runs included. A limit or rule scoped to a surface does not follow the key: the key's saved-workflow runs count as the `workflow` surface, not the `api` surface. The agent can then spend inside the limit but can't change it.
 

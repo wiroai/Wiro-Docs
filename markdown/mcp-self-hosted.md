@@ -170,7 +170,7 @@ Add `WIRO_API_SECRET` to the `env` block of your MCP config and restart the clie
 
 ## Available Tools
 
-The self-hosted server provides the same 62 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
+The self-hosted server provides the same 64 typed tools, playbooks and prompts as the [hosted MCP server](/docs/wiro-mcp-server). Successful calls include `structuredContent` for LLM chaining plus text content for compatibility. Completed media calls return standard MCP resource links and an assistant-audience delivery instruction so the assistant can present image previews and clickable media links in its user-facing response even when the client does not render media inside its tool card.
 
 All four tool groups load by default. To load fewer tools, set `WIRO_TOOLSETS` (see [Environment Variables](#environment-variables)). `get_account`, `get_playbook` and `search_docs` are always available.
 
@@ -249,16 +249,17 @@ The conversation tools call the matching `Message/*` route of [Studio](/docs/stu
 
 ### Controls
 
-These tools read and change the workspace's [spend limits](/docs/spend-limits) and its [Model Access](/docs/model-access), [Data Retention](/docs/data-retention) and [PII Protection](/docs/pii-protection#pii-protection-rules) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. Data Retention and PII Protection rules come with 2.14.0 and later, and the `level` of a PII Protection rule with 2.15.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
+These tools read and change the workspace's [spend limits](/docs/spend-limits) and its [Model Access](/docs/model-access), [Data Retention](/docs/data-retention), [PII Protection](/docs/pii-protection#pii-protection-rules) and [Data Storage](/docs/data-storage) rules. They come with `@wiro-ai/wiro-mcp` 1.9.0 and later, and departments with 2.13.0 and later. Data Retention and PII Protection rules come with 2.14.0 and later, the `level` of a PII Protection rule with 2.15.0 and later, and Data Storage rules with 2.16.0 and later. The self-hosted server's calls count on the `mcp` surface (before 2.0.0: `api`, as calls with its API key), except its messages to Studio and the Workflow Agent and its workflow runs, which count on `studio`, `workflow-agent` and `workflow` (see [Surfaces](/docs/tasks#task-surfaces)). Its Controls tools change limits and rules only when the key's project has Full Access and the person who created it can change them: a personal account's owner, or in a team a team admin or the organization owner.
 
 | Tool | API Endpoint | What it does |
 |------|-------------|-------------|
-| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/DataRetention/List`, `/PiiProtection/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access, Data Retention and PII Protection rules, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
+| `get_controls` | `POST /SpendLimit/List`, `/ModelAccess/List`, `/DataRetention/List`, `/PiiProtection/List`, `/DataStorage/List`, `/SpendLimit/Usage` | Read the workspace's spend limits, with what each has used and when it resets, a team's departments with who is in them and what each person spent, its Model Access, Data Retention, PII Protection and Data Storage rules, its connected storages and whether they take files, and whether this connection can change them; on request, also this month's or today's spending by surface, member, API key and agent. |
 | `check_model_access` | `POST /ModelAccess/Check` | Explain whether a model may run here and why, rule by rule. Nothing runs and nothing is charged. |
 | `manage_spend_limit` | `POST /SpendLimit/List`, `/SpendLimit/Preview`, `/SpendLimit/Set`, `/SpendLimit/Remove` | Set or remove a spend limit, or make, change or delete a department. It shows a change summary first and changes nothing until you confirm. |
 | `manage_model_access` | `POST /ModelAccess/List`, `/ModelAccess/Preview`, `/ModelAccess/Set`, `/ModelAccess/Remove` | Update, replace or remove a Model Access rule. It shows a change summary first and changes nothing until you confirm. |
 | `manage_data_retention` | `POST /DataRetention/List`, `/DataRetention/Preview`, `/DataRetention/Set`, `/DataRetention/Remove` | Set or remove a Data Retention rule, which says how long the content of runs and chats with agents is kept. It shows a change summary first and changes nothing until you confirm. |
 | `manage_pii_protection` | `POST /PiiProtection/List`, `/PiiProtection/Set`, `/PiiProtection/Remove` | Set or remove a PII Protection rule, which sets the lowest level for every text model run it covers and hides the personal data in it from the model. It shows a change summary first and changes nothing until you confirm. |
+| `manage_data_storage` | `POST /DataStorage/List`, `/DataStorage/Set`, `/DataStorage/Remove` | List, set or remove Data Storage rules, which say where files are stored and which storage of your own gets a copy of them. It shows a change summary first and changes nothing until you confirm. You connect a storage on wiro.ai, not with a tool. |
 
 ### Account and guides
 
@@ -292,7 +293,7 @@ Some clients work best with fewer tools. Set `WIRO_TOOLSETS` to load only the gr
 
 `get_account`, `get_playbook` and `search_docs` are always available, and
 `workflows` also brings the model search tools it needs. `controls` loads the
-six Controls tools. The conversation tools for Studio and the Workflow Agent,
+seven Controls tools. The conversation tools for Studio and the Workflow Agent,
 with `save_workflow_from_agent`, come with either `workflows` or `agents`, and
 each prompt appears only when its tools are loaded. If a job needs a tool from a group that is not loaded, the server
 instructions tell the assistant to say so.

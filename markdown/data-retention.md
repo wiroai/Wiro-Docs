@@ -29,6 +29,9 @@ Manage rules in the dashboard under [Controls > Data Retention](https://wiro.ai/
 - Saved [workflows](/docs/workflows) and their files
 - Training runs and the models you trained
 - What you published
+- Copies in a [storage of your own](/docs/data-storage#data-storage-own)
+
+> **Your own copies stay.** Data Retention deletes files from Wiro's servers and CDN. A copy in a storage of your own stays there until you delete it. See [Data Storage](/docs/data-storage#data-storage-retention).
 
 A file you used in a run goes from Uploaded Files too, so keep your own copy of a file you want to use again later. Deleted content can't be brought back. For a while, a technical log can still hold words of runs and messages from before you added the rule.
 
@@ -43,6 +46,7 @@ The time counts from the end of the run:
 | A run whose time is `0`, right away | About half a minute after the run ended |
 | A run with a [`callbackUrl`](/docs/model-parameters#callback-url) | Not before Wiro has sent the webhook |
 | A file you uploaded | With the last run that used it, and at the earliest 15 minutes after that run ended, so that you can use one upload in several runs in a row |
+| A run or an upload whose copy is still on its way to a [storage of your own](/docs/data-storage#data-storage-own) | When the copy is there, and an hour after its time is up at the latest |
 | The steps of a [workflow](/docs/workflows) run, and the runs of one comparison on wiro.ai | All together. The time counts from the end of the whole workflow run, or of the comparison's last run, so a later step can still read what an earlier step made |
 | An LLM turn that ended with [tool calls](/docs/run-a-model#run-llm-tools), and the turns before it in the conversation | Not before the turn that answers the tool calls, for an hour at most, so that your tools have time to finish |
 | A message in a [chat with an agent, Studio or the Workflow Agent](#data-retention-chats) | After at least 1 day, counted from when it was sent, because an agent answers from what was said before. A shorter rule counts as 1 day there |
@@ -150,7 +154,7 @@ Every team member can read the team's rules with `/DataRetention/List`. A member
 - **With an API key**, the key's project needs Full Access (see [Key Access](/docs/projects#key-access)), and the call acts as the person who created the key's project, in that project's workspace: the creator's personal account for a personal project, the team for a team project. The key follows its creator's current role: while the creator is a team member who is not an admin, the key can read rules but not change them. A Run Access or Read Access key gets HTTP `403` from these three endpoints, in a personal account too; a Run Access key can still read rules with `/DataRetention/List`.
 - **With a Bearer token**, the call acts as you, in your personal account. To work in a team, send the team's guid in the `x-team-guid` header. A call whose `x-team-guid` names a team you are not a member of, and whose organization you don't own, is refused with `You are not a member of this team.` Calls with an API key ignore this header.
 
-`/DataRetention/List` returns the `workspace` it works in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention and PII Protection rules together. Preview does not count. Each change is recorded with who made it and how.
+`/DataRetention/List` returns the `workspace` it works in, so you can check where a change lands before you make it. Changes made with API keys are limited to 60 per workspace in any hour, counting spend limits and Model Access, Data Retention, PII Protection and Data Storage rules together. Preview does not count. Each change is recorded with who made it and how.
 
 <a id="data-retention-read-in-time"></a>
 
@@ -414,7 +418,7 @@ Adds a rule to the call's workspace, or replaces the rule with the same `scope` 
 | `That person is not an active member of this team.` | A `member` rule for someone who is not an active member of the team |
 | `That API key's project is not in this workspace.` | A `project` rule for a project of another workspace |
 | `That agent is not in this workspace.` | An `agent` rule for an agent of another workspace |
-| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention, PII Protection and Data Storage count together |
 | `The rule is saved, but it could not be applied to earlier runs. Save it again.` | The rule counts from now on. Send the same call again to finish the change for runs that have already ended |
 
 Every error comes with `result: false` and code `0`, and with HTTP `200` unless its row says otherwise. A message that ends in `Try again in a moment.`, such as `The rule could not be saved. Try again in a moment.`, means that Wiro could not do it just then and nothing changed: send the call again.
@@ -504,7 +508,7 @@ Removes a rule from the call's workspace. The content of runs that were still wa
 | `Only a team admin or the organization owner can change this rule.` | In a team, a signed-in caller is not a team admin or the organization owner |
 | `This API key acts as the person who created it, who is a member of this team. Only a team admin or the organization owner can change this rule.` | With an API key, the person who created the key's project is a team member who is not an admin |
 | `This project's API key has Run access: it can find and run models and track its tasks, but it can't call /DataRetention/Remove. A signed-in owner or admin can change the project's Key Access.` | HTTP `403`. The key's project has Run Access, which reads rules but can't change them. A Read Access key gets the Read Access message (see [Key Access](/docs/projects#key-access-refusal)) |
-| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention and PII Protection count together |
+| `Too many changes to Controls in the last hour. Try again later.` | API keys have changed this workspace's Controls 60 times in the last hour: spend limits and the rules of Model Access, Data Retention, PII Protection and Data Storage count together |
 | `The rule is removed, but it could not be taken off the runs that still wait for their time. Set the rule again and remove it once more.` | The rule is gone, but runs that ended under it may still lose their content at the time it set |
 
 ## Code Examples

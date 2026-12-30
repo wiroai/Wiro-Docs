@@ -22,11 +22,7 @@ Access key none of them (see [Key Access](/docs/projects#key-access)).
   See [Authentication](/docs/authentication) for signature generation.
 - **Dashboard requests:** use the signed-in user's Bearer token.
 
-The URL returned for an uploaded file is intentionally different:
-`GET /File/:accessKey/:fileName` remains public so browsers, AI model workers,
-and external clients can display the file without forwarding account
-credentials. Possession of the generated access key grants read access; it
-does not grant permission to manage files.
+A file's URL is public: anyone who has it can open the file, with no account and no API key. It gives no right to manage files. Use the URL as the answer gives it and don't build one yourself: it begins with `https://cdn1.wiro.ai/`, or with `https://api.wiro.ai/v1/File/` for a file stored in Istanbul (see [Where Files Are Stored](/docs/files#files-storage)).
 
 ## **POST** /File/FolderCreate
 
@@ -103,11 +99,19 @@ You don't always need to upload files first. Most models take a public URL in pl
 }
 ```
 
+## Where Files Are Stored
+
+Wiro stores the files you upload and the files your runs produce on Wiro CDN in Paris, France. With a [Data Storage](/docs/data-storage) rule they are stored in Istanbul, Türkiye instead, and a copy of them can go to a storage of your own: an S3 bucket or an SFTP server.
+
+A program that lets only `cdn1.wiro.ai` through has to allow `api.wiro.ai` too before you save a rule for Istanbul (see [Links to Your Files](/docs/data-storage#data-storage-links)).
+
 ## How Long Files Are Kept
 
 Wiro keeps the files you upload and the files your runs produce for 1 month. A file that nobody has used for 1 month is deleted and its URL stops working, so download the outputs you want to keep. Files that belong to something you still have are kept as long as it exists: a workflow's inputs and examples, the files of your published posts and comments, and an agent's credential files. To delete a run's files sooner, call [Task/InputOutputDelete](/docs/tasks#task-inputoutputdelete).
 
 A [Data Retention](/docs/data-retention) rule deletes files sooner by itself. When a run's time is up, the files the run was given and the files it made are deleted, files you uploaded with `/File/Upload` included. An upload goes with the last run that used it, at the earliest 15 minutes after that run ended. An upload you never used in a run follows the 1 month above.
+
+Files stored in Istanbul are kept for the same times. A copy in a [storage of your own](/docs/data-storage#data-storage-own) is yours: it stays there until you delete it.
 
 ## Code Examples
 
