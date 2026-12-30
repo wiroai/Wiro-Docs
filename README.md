@@ -90,6 +90,7 @@ One row per page, in sidebar order. Each path is live under `https://wiro.ai`.
 | Agent Use Cases | `/docs/agent-use-cases` | [agent-use-cases.md](./markdown/agent-use-cases.md) |
 | **Data & Privacy** | | |
 | Data Retention | `/docs/data-retention` | [data-retention.md](./markdown/data-retention.md) |
+| Data Storage | `/docs/data-storage` | [data-storage.md](./markdown/data-storage.md) |
 | PII Protection | `/docs/pii-protection` | [pii-protection.md](./markdown/pii-protection.md) |
 | Model Region | `/docs/model-region` | [model-region.md](./markdown/model-region.md) |
 | **Organizations & Teams** | | |
