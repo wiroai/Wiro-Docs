@@ -98,6 +98,23 @@ fails before it is sent. Type it with `RequestHeadersHook`. This option replaces
 `trustedProxy`, which was removed in 1.5.0: a client created with
 `trustedProxy` throws.
 
+### Addresses Not to Download From
+
+`uploadFile()`, and the MCP tools that take a link to a file, download it where
+your code runs, and only from public addresses. To refuse more addresses, list
+them in `refusedAddresses`:
+
+```javascript
+const client = new WiroClient('your-api-key', 'your-api-secret', undefined, {
+  refusedAddresses: ['203.0.113.7']
+});
+```
+
+The list takes single IPv4 and IPv6 addresses, no ranges and no host names. It
+counts for the link itself, for every address its host name resolves to and for
+every redirect. Any other entry throws when the client is created. The option
+needs version 2.17.0 or later.
+
 ## Available Methods
 
 | Method | Description |

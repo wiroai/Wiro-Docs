@@ -17836,6 +17836,13 @@ if (task.pexit === '0') {
   requestHeaders: () => ({ 'x-app-name': 'my-app' })
 });</code></pre>
                     <p>The function runs for every request the client sends, JSON and multipart, and gets one object, <code>{ pathname, apiKey }</code>, where <code>pathname</code> includes the base path, such as <code>/v1/Tool/List</code>. It returns a plain object of string values, and those headers are sent after the client's own. It cannot set <code>x-api-key</code>, <code>x-signature</code>, <code>x-nonce</code> or <code>Content-Type</code>, in any letter case: such a request fails before it is sent. Type it with <code>RequestHeadersHook</code>. This option replaces <code>trustedProxy</code>, which was removed in 1.5.0: a client created with <code>trustedProxy</code> throws.</p>
+
+                    <h3>Addresses Not to Download From</h3>
+                    <p><code>uploadFile()</code>, and the MCP tools that take a link to a file, download it where your code runs, and only from public addresses. To refuse more addresses, list them in <code>refusedAddresses</code>:</p>
+                    <pre><code>const client = new WiroClient('your-api-key', 'your-api-secret', undefined, {
+  refusedAddresses: ['203.0.113.7']
+});</code></pre>
+                    <p>The list takes single IPv4 and IPv6 addresses, no ranges and no host names. It counts for the link itself, for every address its host name resolves to and for every redirect. Any other entry throws when the client is created. The option needs version 2.17.0 or later.</p>
                   </section>
 
                   <section id="nodejs-methods">
